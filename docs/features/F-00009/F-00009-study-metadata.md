@@ -3,7 +3,7 @@ schema: 3
 uid: F-00009
 type: feature
 slug: study-metadata
-state: planned
+state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6

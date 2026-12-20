@@ -3,7 +3,7 @@ schema: 3
 uid: F-00006
 type: feature
 slug: disclosure-regression
-state: planned
+state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6

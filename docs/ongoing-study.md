@@ -19,7 +19,7 @@ The following examples use the [pinned Pharmaverse RDS inputs](metadata-assessme
 
 ## Configure a minimal ADAE example
 
-These fragments assume the operator already has a workspace and administrative grants. Use the actual operator-controlled path in `workspace.toml`.
+For a fresh workspace, follow the [operator setup and recovery exercise](operator-setup.md). These fragments assume the operator already has a workspace and administrative grants. Use the actual operator-controlled path in `workspace.toml`.
 
 ```toml
 [sources.ADAE]
