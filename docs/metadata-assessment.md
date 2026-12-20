@@ -1,6 +1,6 @@
 # What a clinical programmer can learn before writing code
 
-**Scope.** Initial review of the public preview at `b1fcae5` on 20 December 2026. The clinical reader checks below use `241cca2`. The proposed validation operation is still planned.
+**Scope.** Initial review of the public preview at `b1fcae5` on 20 December 2026. The clinical reader checks below use `241cca2`. The [development build](ongoing-study.md#validate-the-selection) now provides validation.
 
 ## A concrete programming task
 
@@ -24,7 +24,7 @@ Whether anyone meets the condition is a different question. The agent does not n
 | Interpret fields | Labels, formats, physical types, time zones and reader provenance depend on the source and attribute grants. | Document which attributes each reader can supply. Treat an omitted attribute as unknown unless availability is explicitly disclosed. |
 | Resolve a study code | Codelist availability and access to its terms are separately controlled. A released list includes source, ID, version and code-meaning pairs. | Use exact codes and versions. Distinguish a code absent from a visible list from an inaccessible declaration. |
 | Plan a cross-dataset operation | The response has no explicit relationship, key uniqueness, population definition or derivation contract. | Require study documentation or an approved declaration before generating a join. Keep execution in the downstream analysis environment. |
-| Check a proposed selection | A query checks permissions and types during execution. A successful reference query returns a handle. | Add [non-executing validation](features/F-00013/F-00013-query-validation.md) before expanding the expression language. |
+| Check a proposed selection | The development build checks types, grants and authorized codes without executing a query. | Use [validation](features/F-00013/F-00013-query-validation.md) and keep execution as a separate action. |
 
 Code references include [request handling](../src/gateway/mod.rs), [metadata filtering](../src/gateway/schema.rs), [source inspection](../src/gateway/source.rs), [query compilation](../src/gateway/query.rs) and [query execution](../src/gateway/tasks.rs).
 
@@ -89,9 +89,9 @@ The [Pharmaverse runner](../tests/pharmaverse.py) expects `pharmaversesdtm.tar.g
 
 The public fixtures are regression cases. Follow-up [installed-package checks](plans/phase-1-checks.md) cover synthetic studies on both platforms. Independent evaluation, broader SAS7BDAT and XPT v8 coverage, large-file memory use and host isolation remain open.
 
-## Proposed acceptance cases for validation
+## Acceptance cases for validation
 
 1. Return separate conclusions for structure, computation permission and authorized terminology evidence. A caller should know which assumption needs operator input.
 2. For an authorized list, distinguish “declared” and “absent from this version”. Absence alone does not prove that a value is invalid unless the study explicitly declares the list exhaustive. For withheld evidence, report only what the caller may know.
 3. Give the same public response for hidden and absent fields. Never reveal samples, observed values, match counts or subject membership. Pair the tests across zero and nonzero matches.
-4. Check permissions again at execution. A previous validation result conveys no grant. Make the difference between checking a selection and running one explicit in the [agent skill](../skills/rowdalf/SKILL.md) when validation ships.
+4. Check permissions again at execution. A previous validation result conveys no grant. Make the difference between checking a selection and running one explicit in the [agent skill](../skills/rowdalf/SKILL.md) when drafting downstream code.

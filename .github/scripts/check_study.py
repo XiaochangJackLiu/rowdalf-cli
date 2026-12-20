@@ -52,7 +52,7 @@ def check_study(binary):
         first = Study(binary, root, "trialA").exercise("Y")
         second = Study(binary, root, "trialB").exercise("N")
         require(first == second, "Paired responses differ")
-        print("Paired installed study checks passed for metadata, queries, tasks, audit and revocation.")
+        print("Paired installed study checks passed for metadata, validation, queries, tasks, audit and revocation.")
     finally:
         config.write_text(demo)
         os.umask(old_mask)
@@ -113,6 +113,10 @@ class Study:
             time.sleep(0.1)
         raise SystemExit("Worker did not finish")
 
+    def assess(self, selection, structure="valid", compute="permitted", terminology="unverified"):
+        expected = dict(kind="validation", structure=structure, compute=compute, terminology=terminology)
+        require(self.call("validate", **selection) == expected, "Unexpected validation response")
+
     def readers(self):
         # Also exercise explicit delivery on trial design, with the same
         # predicate denied against the corresponding demographics dataset.
@@ -134,6 +138,7 @@ class Study:
                     {"name": "ARMCD", "data_type": "string", "provenance": fmt, "label": "Planned Arm Code"},
                     {"name": "ARM", "data_type": "string"}]}, "Unexpected SAS field metadata")
                 selection = dict(dataset=dataset, equals={"column": "ARMCD", "value": "01"}, columns=["ARM"])
+                self.assess(selection)
                 if dataset == "DM":
                     opaque(self.call("query", **selection), "handle", "handle")
                     self.call("query", **selection, output="rows", status=3)
@@ -153,6 +158,7 @@ class Study:
              "codelist_availability": "not_present"},
             {"name": "AEDECOD", "data_type": "string"}]}, "Unexpected JSON field metadata")
         selection = dict(QUERY, dataset="JSONAE")
+        self.assess(selection)
         opaque(self.call("query", **selection), "handle", "handle")
         self.call("query", **selection, output="rows", status=3)
         require(self.call("discover") == {"kind": "discovery", "datasets": ["ADAE", "DM", "JSONAE", "TA"]},
@@ -179,6 +185,11 @@ class Study:
         require(event["phase"] == "completed" and event["op"] == "describe", "Missing audit pair")
         require(self.call("audit", event=event["event_id"]) == {"kind": "audit", "decision": "allow"},
                 "Unexpected audit view")
+        self.assess(QUERY)
+        self.assess(dict(QUERY, equals={"column": "TRTEMFL", "value": 1}), structure="literal_type_mismatch")
+        self.call("validate", **QUERY, output="rows", status=2)
+        for name in ("USUBJID", "ABSENT"):
+            self.call("validate", **dict(QUERY, columns=[name]), status=3)
         parent = opaque(self.call("query", **QUERY), "handle", "handle")
         refine = dict(result_ref=parent, equals=QUERY["equals"], columns=["AEDECOD"])
         child = opaque(self.call("query", **refine), "handle", "handle")
@@ -206,6 +217,12 @@ class Study:
         self.apply("activate_policy", "ADAE", 2)
         require(self.call("describe", dataset="ADAE") == {"kind": "description", "fields": [
             {"name": "TRTEMFL", "data_type": "string"}]}, "Revocation failed")
+        self.call("validate", **QUERY, status=3)
+        self.assess(dict(QUERY, columns=["TRTEMFL"]), compute="denied")
+        assessment = json.loads(self.audit.read_bytes().splitlines()[-1])
+        require(assessment["phase"] == "completed" and assessment["op"] == "validate",
+                "Missing validation decision")
+        self.call("audit", event=assessment["event_id"], status=3)
         self.call("query", **QUERY, status=3)
         self.call("query", **refine, status=3)
         self.call("expose", task_id=task, status=3)
@@ -221,6 +238,7 @@ class Study:
         source.write_bytes((FIXTURES / f"synthetic-rds/adae-{other}.rds").read_bytes())
         self.call("describe", dataset="ADAE", status=3)
         self.call("query", **QUERY, status=3)
+        self.call("validate", **QUERY, status=3)
         self.apply("activate_policy", "ADAE", 4, status=3)
         for version, revision in (("1", 4), ("2", 7)):
             terms = ", ".join(f'{{code="{t["code"]}",meaning="{t["meaning"]}"}}' for t in TERMS)
@@ -235,10 +253,17 @@ class Study:
             field["codelist_availability"] = "present"
             field.pop("codelist", None)
             require(self.call("describe", dataset="ADAE") == expected, "Withheld terminology escaped")
+            self.assess(QUERY)
             policy.write_text(POLICY + f"[codelists]\nTRTEMFL='{version}'\n")
             self.apply("activate_policy", "ADAE", revision + 2)
             field["codelist"] = dict(source="Study protocol", id="FLAGS", version=version, terms=TERMS)
             require(self.call("describe", dataset="ADAE") == expected, "Wrong terminology version")
+            self.assess(QUERY, terminology="declared")
+            assessment = json.loads(self.audit.read_bytes().splitlines()[-1])
+            require(assessment["op"] == "validate" and self.call("audit", event=assessment["event_id"]) ==
+                    {"kind": "audit", "decision": "allow"}, "Unexpected validation audit view")
+            self.assess(dict(QUERY, equals={"column": "TRTEMFL", "value": "AB"}),
+                        terminology="absent_from_version")
 
         self.config.write_text(self.identity + "async_idle_seconds=1\n")
         expired = opaque(self.call("open_async_session"), "session", "async_session")
@@ -251,6 +276,7 @@ class Study:
         try:
             self.audit.mkdir()
             self.call("describe", dataset="ADAE", status=1)
+            self.call("validate", **QUERY, status=1)
         finally:
             if self.audit.is_dir():
                 self.audit.rmdir()

@@ -1,4 +1,6 @@
 //! Check the data interface in a disposable workspace, independent of the user's home.
+mod validation;
+
 use super::request;
 use crate::gateway::{
     Interface, Principal, process,
@@ -328,6 +330,18 @@ fn exercise(study: &Study, dataset: &str) {
         "adae" => ("TRTEMFL", "AEDECOD", "Y"),
         _ => return,
     };
+    let scans = SCANS.get();
+    let validation = study.call(
+        json!({"op":"validate","dataset":"DATA",
+        "equals":{"column":field,"value":literal},"columns":[projection]}),
+        0,
+    );
+    assert_eq!(
+        validation["result"],
+        json!({"kind":"validation","structure":"valid",
+        "compute":"permitted","terminology":"unverified"})
+    );
+    assert_eq!(scans, SCANS.get());
     study.check_filter(field, projection, literal, true);
 }
 
@@ -443,6 +457,16 @@ fn cdisc_pairs() {
         }))
         .unwrap();
         for reader in [&study, &json_study] {
+            let validation = reader.call(
+                json!({"op":"validate","dataset":"DATA",
+                "equals":{"column":field,"value":literal},"columns":[project]}),
+                0,
+            );
+            assert_eq!(
+                validation["result"],
+                json!({"kind":"validation","structure":"valid",
+                "compute":"permitted","terminology":"unverified"})
+            );
             reader.check_filter(field, project, literal, true);
         }
         json_study.verify_selection(&plan, &rows);

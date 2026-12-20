@@ -1,14 +1,15 @@
 ---
 name: rowdalf
-description: Resolve a declared study code and query a governed Rowdalf result by
-  reference.
+description: Discover approved study metadata, validate a proposed selection and
+  query a governed Rowdalf result by reference.
 ---
 
 # Rowdalf CLI skill
 
-Use the governed CLI to obtain query handles when an analysis needs a subset
-of a protected dataset. Keep intermediate results inside the workspace.
-This example uses protocol v1 and a synthetic adverse-events dataset.
+Use the governed CLI to draft a downstream program from permitted study facts.
+Use `validate` for a proposed selection. Only request a query handle when the
+task calls for execution. Keep intermediate results inside the workspace.
+These examples use protocol v1 and synthetic datasets.
 
 ## Install the project skill
 
@@ -56,7 +57,65 @@ the caller's launch environment and verify `command -v rowdalf` resolves
 to the supplied executable. The Python examples require Python 3 on the
 caller. The installed CLI itself runs without it.
 
-## Run the example
+## Draft a selection without running it
+
+This operation requires a matching development build. The published
+`v0.1.0-rc.1` binary predates it. If the CLI rejects the operation, stop and
+check the version with the operator. Never substitute an executed query.
+
+1. Use `discover`, then `describe` the authorized dataset. Do not guess a
+   hidden field, inspect study files, enumerate observed codes or infer a join.
+2. Check the exact source, list ID, version and meaning of the predicate code
+   in the disclosed field. Preserve case and leading zeros. If a meaning
+   maps to multiple codes, ask the operator to resolve it.
+3. Send one equality and a nonempty list of distinct fields to `validate`.
+   Use a dataset name. Omit handles, mode, output and session options.
+
+```sh
+printf '%s\n' '{"version":1,"command":{"op":"describe","dataset":"ADAE"}}' |
+  "$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE"
+printf '%s\n' '{"version":1,"command":{"op":"validate","dataset":"ADAE","equals":{"column":"TRTEMFL","value":"Y"},"columns":["AEDECOD"]}}' |
+  "$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE"
+```
+
+An example assessment is
+
+```json
+{"version":1,"result":{"kind":"validation","structure":"valid","compute":"permitted","terminology":"declared"}}
+```
+
+Check every field even on exit 0.
+
+- **structure** must be `valid`. For `literal_type_mismatch`, check the visible
+  field type. For `unsupported_type`, stop and explain the reader limitation.
+- **compute** must be `permitted` for a Rowdalf query. With `denied`, report the
+  grant needed without attempting execution or another route.
+- **terminology** applies to the predicate. `declared` confirms exact code
+  membership in a released list. Cite its disclosed definition and version.
+  `absent_from_version` means the code was absent from that release.
+  `unverified` provides no support for the meaning. Leave an unresolved
+  code as a parameter and ask for a reviewed definition.
+
+Exit 3 is inconclusive. Do not distinguish a hidden field from an absent one.
+Validation can read source bytes for integrity and schema checks. It produces
+no matches, count, handle or lasting grant. If the source, policy or list
+changes, refresh the description and reassess the proposal.
+
+Example downstream R code for an authorized environment, after the operator
+confirms the flag definition and the agent checks the selection
+
+```r
+select_events <- function(adae, flag_code) {
+  keep <- !is.na(adae$TRTEMFL) & adae$TRTEMFL == flag_code
+  adae[keep, "AEDECOD", drop = FALSE]
+}
+```
+
+Supply the verified code in that environment. Never request patient rows
+to test the draft. State any population, derivation or linkage assumptions
+that the supplied metadata cannot establish.
+
+## Execute a separate synthetic query
 
 Each request below starts a separate CLI process in the operator-configured environment.
 The operator supplies workspace `study` with dataset `AE`, compute access to

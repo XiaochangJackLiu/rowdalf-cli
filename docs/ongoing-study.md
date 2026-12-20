@@ -70,7 +70,26 @@ For this configuration the agent can report “ADAE exposes two text fields, `TR
 | Availability and terms are both omitted | The caller cannot tell whether a list exists. |
 | A versioned mapping is visible | Use the exact declared code and cite the source, ID and version. A declaration provides no evidence about occurrence. |
 
-A field missing from a filtered description could be hidden or absent. A successful query can return a handle even when nothing matches. Do not probe the data for possible codes. The proposed [validation operation](features/F-00013/F-00013-query-validation.md) is still planned.
+A field missing from a filtered description could be hidden or absent. A successful query can return a handle even when nothing matches. Do not probe the data for possible codes. Use the [validation operation](features/F-00013/F-00013-query-validation.md) in the development build to assess a proposed selection.
+
+## Validate the selection
+
+With the initial policy above and no terminology declaration, send
+
+```sh
+printf '%s\n' '{"version":1,"command":{"op":"validate","dataset":"ADAE","equals":{"column":"TRTEMFL","value":"Y"},"columns":["AEDECOD"]}}' |
+  rowdalf --workspace "$ROWDALF_WORKSPACE"
+```
+
+The expected response is
+
+```json
+{"version":1,"result":{"kind":"validation","structure":"valid","compute":"permitted","terminology":"unverified"}}
+```
+
+Exit 0 means Rowdalf assessed the request. A valid shape and sufficient permissions still leave the meaning of `Y` unresolved. Leave the code as a parameter until the operator supplies a reviewed mapping. After releasing the declaration below, run the same assessment again and expect `declared`. A code outside the released list yields `absent_from_version`. A policy that retains both metadata grants and removes computation changes `compute` to `denied`.
+
+Rowdalf checks the current source against the registration, inspects its schema and verifies the source again before delivery. Some readers decode the entire file. Validation never compares the predicate to patient values or creates a handle. A hidden or missing field and a changed file produce the same denial. The caller must refresh the description when the study changes. A later query independently checks all permissions.
 
 ## Dataset-JSON scope
 
@@ -115,7 +134,7 @@ If Define-XML arrives later, the operator can compare it with the cut and approv
 
 ## When the study delivers a new cut
 
-1. Review the new file, its header and the applicable definitions. Replacing registered bytes can invalidate `describe` and `query` even with an identical header. Discovery alone cannot confirm freshness.
+1. Review the new file, its header and the applicable definitions. Replacing registered bytes can invalidate `describe`, `validate` and `query` even with an identical header. Discovery alone cannot confirm freshness.
 2. Register the verified source at the current revision. Re-registration clears the dataset policy. Recheck field names, code versions and disclosure grants before activating the policy against the new revision.
 3. Verify the permitted description again. Use fresh queries and confirm that a handle from the previous revision cannot be reused.
 

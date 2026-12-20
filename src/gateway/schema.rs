@@ -102,12 +102,7 @@ impl Field {
             }
         }
         let codelist = declared
-            .filter(|list| {
-                policy
-                    .codelists
-                    .get(&self.name)
-                    .is_some_and(|version| list.is_version(version))
-            })
+            .filter(|list| policy.releases(&self.name, list))
             .cloned();
         Some(DisclosedField {
             codelist,

@@ -55,7 +55,7 @@ The [metadata assessment](metadata-assessment.md) compares the preview with a pr
 
 ### First end-to-end exercise
 
-Ask a fresh agent to draft the selection for a downstream adverse-event program and explain its assumptions. Give it the approved metadata and validation interface. Keep patient files and the independent reference outside its reach. The proposed validation operation is not available in the current preview.
+Ask a fresh agent to draft the selection for a downstream adverse-event program and explain its assumptions. Give it the approved metadata and validation interface. Keep patient files and the independent reference outside its reach. The [validation example](ongoing-study.md#validate-the-selection) requires the development build. The released preview predates it.
 
 | Request | Expected result under the proposed fixture policy |
 | --- | --- |

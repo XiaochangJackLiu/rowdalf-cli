@@ -97,6 +97,7 @@ impl Command {
                 data::Command::EndAsyncSession { .. } => "end_async_session",
                 data::Command::Discover {} => "discover",
                 data::Command::Describe { .. } => "describe",
+                data::Command::Validate { .. } => "validate",
                 data::Command::Query(_) => "query",
                 data::Command::Expose { .. } => "expose",
                 data::Command::Audit { .. } => "audit",
@@ -112,6 +113,7 @@ impl Command {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Approved {
+    Validation(query::Validation),
     Exposure {
         columns: Vec<String>,
         rows: Vec<Vec<serde_json::Value>>,
@@ -225,28 +227,30 @@ impl Context<'_> {
                 data::Command::Discover {} => Ok(Approved::Discovery {
                     datasets: store::visible_ids(tx)?,
                 }),
-                data::Command::Describe { dataset } => {
+                data::Command::Describe { dataset } | data::Command::Validate { dataset, .. } => {
                     event.evidence.dataset_hash = Some(hash(dataset.as_bytes()));
                     let record = store::current(tx, dataset)?
                         .filter(|r| r.policy.visible)
                         .ok_or(Error::Denied)?;
                     event.evidence.record_version(&record);
-                    let (fresh, schema) = record
-                        .source
-                        .binding
-                        .inspect_schema()
-                        .map_err(|_| Error::Denied)?;
-                    if fresh.content != record.source.content
-                        || fresh.columns != record.source.columns
+                    if let data::Command::Validate {
+                        equals, columns, ..
+                    } = op
                     {
-                        return Err(Error::Denied);
+                        let plan = query::Plan {
+                            equals: equals.clone(),
+                            columns: columns.clone(),
+                            inherited: Vec::new(),
+                        };
+                        return plan.validate(&record).map(Approved::Validation);
                     }
+                    let schema = record.source.current_schema()?;
                     Ok(Approved::Description {
                         fields: schema
                             .fields
                             .into_iter()
                             .filter_map(|field| {
-                                let codelist = fresh.binding.codelist(&field.name);
+                                let codelist = record.source.binding.codelist(&field.name);
                                 field.disclose(&record.policy, codelist)
                             })
                             .collect(),
@@ -399,6 +403,7 @@ fn reply(approved: Result<Approved>) -> (Vec<u8>, u8, &'static str) {
                 Approved::Handle { .. } => "handle",
                 Approved::Discovery { .. } => "discovery",
                 Approved::Description { .. } => "description",
+                Approved::Validation(_) => "validation",
                 Approved::Acknowledged => "acknowledged",
                 Approved::Revision { .. } => "revision",
                 Approved::AuditRoute { .. } => "audit_route",

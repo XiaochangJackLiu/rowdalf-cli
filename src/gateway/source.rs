@@ -52,6 +52,10 @@ struct Term {
 }
 
 impl Codelist {
+    pub fn contains(&self, code: &str) -> bool {
+        self.terms.iter().any(|term| term.code == code)
+    }
+
     pub fn is_version(&self, version: &str) -> bool {
         self.version == version
     }
@@ -120,6 +124,14 @@ pub(super) struct Policy {
 }
 
 impl Policy {
+    pub fn releases(&self, column: &str, list: &Codelist) -> bool {
+        self.metadata.contains(column)
+            && self
+                .codelists
+                .get(column)
+                .is_some_and(|version| list.is_version(version))
+    }
+
     pub fn proposed(workspace: &Path, uid: Principal, id: &str) -> Result<Self> {
         let mut dir = workspace.join("policies");
         super::config::owned(&dir, uid, true)?;
@@ -222,6 +234,19 @@ struct Inspected {
 }
 
 impl Source {
+    pub fn current_schema(&self) -> Result<Schema> {
+        let (_, inspected) = self
+            .binding
+            .with_inputs(Some(&self.content), |file, catalog| {
+                self.binding.read_schema(file, catalog)
+            })
+            .map_err(|_| Error::Denied)?;
+        if inspected.columns != self.columns {
+            return Err(Error::Denied);
+        }
+        Ok(inspected.schema)
+    }
+
     pub fn verify(&self) -> Result<()> {
         self.binding
             .with_inputs(Some(&self.content), |_, _| Ok(()))?;

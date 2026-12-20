@@ -14,9 +14,9 @@ evidence: []
 
 A clinical programmer asks an agent to draft an R, Python or SAS program. The agent needs to know whether a proposed selection is consistent with the study definition and its permissions. It does not need to know whether any participant matches.
 
-## Proposed first scope
+## Phase 1 scope
 
-Validate one named dataset, one equality predicate and a list of projected fields using the same types and compute rules as an ordinary reference query. Start with the existing query shape. Defer new operators, joins, counts and script execution. The proposed operation name is `validate`. The proposed protocol below needs owner agreement before implementation.
+Validate one named dataset, one equality predicate and a list of projected fields using the same types and compute rules as an ordinary reference query. Start with the existing query shape. Defer new operators, joins, counts and script execution. The `validate` operation uses live source inspection and reports structure, computation permission and terminology independently.
 
 Use the [permitted study inventory](../F-00009/F-00009-study-metadata.md "F-00009") and [declared terminology](../F-00011/F-00011-declared-terminology.md "F-00011"). Check permission to disclose a fact separately from permission to compute with a field. Follow the [disclosure contract](../F-00004/F-00004-disclosure-contract.md "F-00004") for diagnostics.
 
@@ -40,7 +40,7 @@ An approved synthetic ADAE dictionary declares `TRTEMFL` as text and maps `Y` to
 - Check stale revisions, invalid types and policy changes. Validation grants no future authority. An actual query must independently check the current source, caller and policy.
 - Have a fresh agent prepare a downstream code example from permitted facts alone and flag any unsupported assumptions. Evaluate the draft independently with synthetic fixtures outside the agent’s access.
 
-## Proposed protocol for review
+## Validation protocol
 
 Use a version 1 request on the data interface. Require exactly one named dataset, one equality predicate and a nonempty projection of distinct names. Reject result handles, row output, async options and extra command keys as invalid requests.
 
@@ -54,18 +54,18 @@ For a visible, authorized selection and the declared code in the example, return
 {"version":1,"result":{"kind":"validation","structure":"valid","compute":"permitted","terminology":"declared"}}
 ```
 
-| Signal | Proposed values and interpretation |
+| Signal | Values and interpretation |
 | --- | --- |
 | `structure` | `valid`, `literal_type_mismatch` or `unsupported_type`. Check supported predicate and projected types before comparing the literal type. |
 | `compute` | `permitted` or `denied` for the whole selection under the active policy. A denied selection can still be well typed. |
 | `terminology` | `declared` or `absent_from_version` only for a compatible text code and a list whose exact version is released. Otherwise return `unverified`, including for a missing or withheld list. Match exact codes without case folding or conversion. |
 
-Exit 0 means the assessment succeeded. Check the three fields separately before using it. The data interface can already supply an authorized definition and its version via `describe`. The validator should never echo a literal or include mapping text. A missing declaration leaves meaning unresolved. An absent code alone does not establish that a list is exhaustive.
+Exit 0 means the assessment succeeded. Check the three fields separately before using it. The data interface can already supply an authorized definition and its version via `describe`. The validator omits the literal and mapping text. A missing declaration leaves meaning unresolved. An absent code alone does not establish that a list is exhaustive.
 
 If the dataset or any field is absent or outside metadata access, return exit 3 and `{"version":1,"error":"denied"}` before producing diagnostics, even if computation is allowed. Use the same response if the registered source cannot be verified. Validate request syntax independently of file contents. No response grants execution authority.
 
-## Freshness decision for review
+## Live source inspection
 
-Reuse the [current reader](../../../src/gateway/source.rs) to inspect the registered binding against its fingerprint and column list. Hold the current revision through assessment and recheck source integrity before delivery. This can read or decode the entire source, including the rows of RDS or Dataset-JSON. Never call the query executor, evaluate a predicate against observations or create a result. Record the operation and decision without input literals. A successful assessment is auditable as a permitted metadata call even when the reported computation is denied.
+Reuse the [current reader](../../../src/gateway/source.rs) to inspect the registered binding against its fingerprint and column list. Hold the current revision through assessment and recheck source integrity before delivery. This can read or decode the entire source, including the rows of RDS or Dataset-JSON. Never call the query executor, evaluate a predicate against observations or create a result. Record the operation and decision without input literals. A successful assessment is auditable as a permitted metadata call even when the reported computation is denied. When the projection is unsupported, terminology can still report the status of a compatible text predicate.
 
-An alternative is to persist an authorized schema snapshot at registration. It could avoid touching the source during validation, but the result would apply only to the registered cut until an operator refreshed it. This requires a storage and invalidation design. Decide between these freshness models before implementing the public operation.
+An alternative is to persist an authorized schema snapshot at registration. It could avoid touching the source during validation, but the result would apply only to the registered cut until an operator refreshed it. This requires a storage and invalidation design. Phase 1 uses live inspection so a stale cut cannot silently pass validation.

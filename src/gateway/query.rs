@@ -61,6 +61,42 @@ pub(super) struct Plan {
     pub columns: Vec<String>,
 }
 
+#[derive(Serialize)]
+pub(super) struct Validation {
+    structure: Structure,
+    compute: Compute,
+    terminology: Terminology,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Structure {
+    Valid,
+    LiteralTypeMismatch,
+    UnsupportedType,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Compute {
+    Permitted,
+    Denied,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Terminology {
+    Declared,
+    AbsentFromVersion,
+    Unverified,
+}
+
+enum CompileFailure {
+    Missing,
+    Unsupported,
+    Literal,
+}
+
 impl Plan {
     fn authorized(&self, policy: &super::source::Policy) -> bool {
         policy.visible
@@ -78,34 +114,91 @@ impl Plan {
             .all(|c| columns.contains(c))
     }
 
+    pub fn validate(&self, record: &store::Revision) -> Result<Validation> {
+        let policy = &record.policy;
+        let column = &self.equals.column;
+        if !policy.visible
+            || !self
+                .columns
+                .iter()
+                .chain([column])
+                .all(|c| policy.metadata.contains(c))
+        {
+            return Err(Error::Denied);
+        }
+        let schema = record.source.current_schema()?;
+        let structure = match self.check(&schema) {
+            Ok(_) => Structure::Valid,
+            Err(CompileFailure::Missing) => return Err(Error::Denied),
+            Err(CompileFailure::Unsupported) => Structure::UnsupportedType,
+            Err(CompileFailure::Literal) => Structure::LiteralTypeMismatch,
+        };
+        let compute = if self.authorized(policy) {
+            Compute::Permitted
+        } else {
+            Compute::Denied
+        };
+        // Terminology concerns the predicate alone, even when a projected
+        // field cannot be represented by the execution engine.
+        let declared = record
+            .source
+            .binding
+            .codelist(column)
+            .filter(|list| policy.releases(column, list));
+        let predicate = schema
+            .fields
+            .iter()
+            .find(|f| f.name == *column)
+            .ok_or(Error::Denied)?;
+        let terminology = match (declared, predicate.data_type, &self.equals.value) {
+            (Some(list), "string" | "factor", Scalar::Text(code)) => {
+                if list.contains(code) {
+                    Terminology::Declared
+                } else {
+                    Terminology::AbsentFromVersion
+                }
+            }
+            _ => Terminology::Unverified,
+        };
+        Ok(Validation {
+            structure,
+            compute,
+            terminology,
+        })
+    }
+
     pub fn compile(&self, schema: &Schema) -> Result<Selection> {
+        self.check(schema).map_err(|_| Error::Denied)
+    }
+
+    fn check(&self, schema: &Schema) -> std::result::Result<Selection, CompileFailure> {
         let position = |name: &str| {
-            schema
+            let i = schema
                 .fields
                 .iter()
                 .position(|f| f.name == name)
-                .ok_or(Error::Denied)
+                .ok_or(CompileFailure::Missing)?;
+            match schema.fields[i].data_type {
+                "string" | "factor" | "integer" | "number" | "boolean" => Ok(i),
+                _ => Err(CompileFailure::Unsupported),
+            }
         };
+        let projection = self
+            .columns
+            .iter()
+            .map(|name| position(name))
+            .collect::<std::result::Result<Vec<_>, _>>()?;
         let predicates = self
             .inherited
             .iter()
             .chain([&self.equals])
             .map(|e| {
                 let i = position(&e.column)?;
-                Ok((i, Cell::literal(&e.value, schema.fields[i].data_type)?))
+                let cell = Cell::literal(&e.value, schema.fields[i].data_type)
+                    .map_err(|_| CompileFailure::Literal)?;
+                Ok((i, cell))
             })
-            .collect::<Result<_>>()?;
-        let projection = self
-            .columns
-            .iter()
-            .map(|name| {
-                let i = position(name)?;
-                match schema.fields[i].data_type {
-                    "string" | "factor" | "integer" | "number" | "boolean" => Ok(i),
-                    _ => Err(Error::Denied),
-                }
-            })
-            .collect::<Result<_>>()?;
+            .collect::<std::result::Result<Vec<_>, _>>()?;
         Ok(Selection {
             predicates,
             projection,

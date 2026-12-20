@@ -205,7 +205,10 @@ pub(super) fn read(
                         && entry["policy_version"].as_u64() == Some(p)
                 })
             && matches!(entry["decision"].as_str(), Some("allow" | "deny"))
-            && matches!(entry["op"].as_str(), Some("describe" | "query" | "expose"))
+            && matches!(
+                entry["op"].as_str(),
+                Some("describe" | "validate" | "query" | "expose")
+            )
         {
             event.evidence.dataset_hash = entry["dataset_hash"].as_str().map(str::to_owned);
             return Ok(super::Approved::Audit {
