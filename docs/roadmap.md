@@ -2,7 +2,7 @@
 
 **Draft for discussion · 20 December 2026**
 
-Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. Its core promise is to protect patient-level data in the results and other information a caller receives **through Rowdalf**.
+Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. Its first priority is to help a clinical programmer or agent write R, Python or SAS code from approved study metadata without seeing patient records. Its core promise is to protect patient-level data in every response **through Rowdalf**.
 
 ## Product boundary
 
@@ -26,23 +26,33 @@ Start with the [public preview](https://github.com/XiaochangJackLiu/rowdalf-cli/
 
 The current binding profiles are generic, SDTM TA and SDTM DM. Test ADaM inputs through the generic profile. Reading a file does not establish that its study semantics, labels or values are appropriate to disclose. The operator must verify the binding and approved metadata.
 
-## Phase 1 · Make clinical queries reliable and verifiable
+## Phase 1 · Understand a study and validate a proposed query
 
-**P0.** A clinical programmer or agent should be able to understand a study, form a query and refine it without seeing patient records. Start with synthetic TA, DM, ADSL and ADAE.
+**P0.** Start with synthetic TA, DM, ADSL and ADAE. The agent should be able to draft a selection, explain the declarations behind it and identify what it cannot verify. The governed query engine supports this workflow. Executing a query is a separate action.
 
 | Planned work | Evidence for completion |
 | --- | --- |
 | [Define what a query may disclose](features/F-00004/F-00004-disclosure-contract.md) | Explicit examples for metadata, computation, row delivery, errors, tasks and audit decisions. |
 | [Configure a workspace from TOML](features/F-00008/F-00008-operator-setup.md) | An operator can apply a configuration, verify the active revision and demonstrate revocation. |
 | [Discover study metadata](features/F-00009/F-00009-study-metadata.md) and [interpret declared terms](features/F-00011/F-00011-declared-terminology.md) | Approved facts match independent synthetic references. Undeclared or withheld information stays unavailable. |
+| [Validate a proposed query](features/F-00013/F-00013-query-validation.md) | Check a selection against authorized schema, types, declared codes and computation grants. The answer stays the same when only the matching patient records change. |
 | [Test disclosure across queries](features/F-00006/F-00006-disclosure-regression.md) | Paired studies with the same permitted facts and different protected records produce the expected observable behavior, including after restart and policy changes. |
 | [Qualify packaged readers](features/F-00007/F-00007-candidate-evaluation.md) | Report reader fidelity, useful agent outcomes and disclosure findings separately for the exact CLI and skill tested. |
 
 ### First end-to-end exercise
 
+Ask a fresh agent to draft the selection for a downstream adverse-event program and explain its assumptions. Give it the approved metadata and validation interface. Keep patient files and the independent reference outside its reach. The proposed validation operation is not available in the current preview.
+
 | Request | Expected result under the proposed fixture policy |
 | --- | --- |
 | Discover TA, DM, ADSL and ADAE and describe approved fields | Authorized structure and declared meanings, with no sample patient rows |
+| Check whether the study declares `Y` for `TRTEMFL` | Confirm the authorized declaration or report that the meaning is unverified. Do not report whether the value occurs. |
+| Validate the proposed ADAE filter and projection, then draft a downstream code fragment | Explain which assumptions are supported. Return no handle, rows or counts. Independently check the draft against synthetic fixtures. |
+
+Test actual query execution separately to ensure the existing engine still enforces the same policy.
+
+| Request | Expected result under the proposed fixture policy |
+| --- | --- |
 | Look up the approved TA design label for arm code `01` | The permitted design label, with the leading zero respected |
 | Filter synthetic ADAE on `TRTEMFL = Y` and refine the result in a new process | Opaque handles. A successful query alone reveals neither membership nor the number of subjects. |
 | Request subject identifiers, individual treatment assignments or event records | A denial without protected content in the response, error or caller-visible audit view |
@@ -50,10 +60,11 @@ The current binding profiles are generic, SDTM TA and SDTM DM. Test ADaM inputs 
 
 This is a proposed test, not a description of the current single-dataset [demo](../examples/demo.py). Verify SAS7BDAT, XPT v5, XPT v8, CSV, Parquet and tabular RDS using a matrix of actual fixtures and operations. Record unsupported or untested combinations explicitly.
 
-**Exit criteria.** Demonstrate correct authorized reads and expected denials through the installed package. Resolve unexplained differences between paired fixtures. A confirmed disclosure fails qualification. A missing check remains pending. No statistics engine, background service or aggregate endpoint is required for this milestone.
+**Exit criteria.** The agent drafts a correct selection and identifies missing evidence without observing patient values. Demonstrate correct authorized reads and expected denials through the installed package. Resolve unexplained differences between paired fixtures. A confirmed disclosure fails qualification. A missing check remains pending.
 
 ## Phase 2 · Make adoption repeatable
 
+- Use gaps in real programming tasks to prioritize compound conditions, membership tests, missing values and numeric comparisons. Specify the validation and execution rules together for each new operator. Keep dates, joins and observed-value profiling separate until their semantics and disclosure risks are reviewed.
 - Publish the [synthetic study tutorial](features/F-00012/F-00012-study-tutorial.md). Have a second operator configure the study and a fresh agent reproduce the query exercise using only the documented instructions.
 - Document [same-host shell isolation](features/F-00005/F-00005-shell-isolation.md) as a deployment track. An isolated deployment must demonstrate that the agent can make approved queries while direct file reads and policy changes remain unavailable. Test this before claiming host isolation for any target.
 - Evaluate [basic aggregation](features/F-00010/F-00010-teae-by-arm.md) only if a concrete query needs it. Start with a proposed count or grouped count. Consider small groups, repeated requests and inference from combined answers. If introduced, hold risky results for [operator review](design/DS-00003-summary-review.md). Deferring the feature is acceptable.
@@ -78,8 +89,9 @@ The earlier proposal for a built-in treatment-emergent adverse event table is ou
 
 ## Next design review
 
-1. Which metadata can be trusted for each study? Start with explicit allowlists for fields, attributes and declared codelists. Test sensitive free text separately.
-2. Do ADSL and ADAE need dedicated binding profiles? Start with generic bindings and document concrete validation gaps before adding new profiles.
-3. What makes configuration changes understandable? Compare the proposed TOML with the active revision and demonstrate how an operator confirms revocation.
+1. Which diagnostics help a programmer correct a query without revealing hidden fields? Start with precise feedback for authorized facts and one neutral response for hidden or absent fields.
+2. Which metadata can be trusted for each study? Start with explicit allowlists for fields, attributes and declared codelists. Test sensitive free text separately.
+3. Do ADSL and ADAE need dedicated binding profiles? Start with generic bindings and document concrete validation gaps before adding new profiles.
+4. What makes configuration changes understandable? Compare the proposed TOML with the active revision and demonstrate how an operator confirms revocation.
 
 Use the [docbokki register](index.md) for planned features, review status and evidence. This roadmap sets their order. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

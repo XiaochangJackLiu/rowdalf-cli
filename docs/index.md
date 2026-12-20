@@ -22,6 +22,7 @@
 - [F-00010 Evaluate basic aggregation for downstream analysis](features/F-00010/F-00010-teae-by-arm.md "F-00010") — planned
 - [F-00011 Explain declared clinical terminology](features/F-00011/F-00011-declared-terminology.md "F-00011") — planned
 - [F-00012 Teach an end-to-end SDTM and ADaM query workflow](features/F-00012/F-00012-study-tutorial.md "F-00012") — planned
+- [F-00013 Validate a proposed query without running it](features/F-00013/F-00013-query-validation.md "F-00013") — planned
 
 ## Designs
 
