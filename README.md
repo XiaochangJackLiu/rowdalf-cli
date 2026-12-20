@@ -1,14 +1,16 @@
 <p align="center">
-  <img src="assets/rowdalf.png" width="224" height="224" alt="Rowdalf, a wizard guarding a bridge against a fire demon">
+  <img src="assets/rowdalf-patient-rows.png" width="224" height="224" alt="Rowdalf blocks patient records at a locked shield, keeping them out of reach of a fire demon">
   <br>
   <strong>YOU SHALL NOT PASS</strong>
 </p>
 
 # Rowdalf CLI
 
-Rowdalf is a local gateway for AI agents working with SDTM and ADaM clinical study datasets. Operators decide which fields an agent can discover, use in a query or receive in a result. Each decision goes into a local audit journal.
+Rowdalf helps prevent patient-level data leaks when AI agents query SDTM and ADaM clinical study datasets.
 
-An agent can filter a dataset and get a [query handle](docs/terms/T-00001-query-handle.md#definition) for follow-up work. Returning the underlying rows requires separate permission.
+By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. Returning patient-level values requires separate permission.
+
+Operators control which fields an agent can discover, use in a query or receive in a result. Rowdalf records each decision in a local audit journal.
 
 ## Install a prebuilt binary
 
