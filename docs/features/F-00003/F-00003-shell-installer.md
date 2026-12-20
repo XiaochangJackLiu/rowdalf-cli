@@ -3,11 +3,18 @@ schema: 3
 uid: F-00003
 type: feature
 slug: shell-installer
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/3
-evidence: []
+evidence:
+- stage: delivery
+  commit: 5f7a79dbef35c90fad717e2588b8ab680dbcd3d3ce6d06aee14282b34870f803
+  path: install.sh
+- stage: acceptance
+  commit: 5f7a79dbef35c90fad717e2588b8ab680dbcd3d3ce6d06aee14282b34870f803
+  path: .github/scripts/test-install.sh
+  command: sh .github/scripts/test-install.sh
 ---
 
 # Install the native preview with one shell command
@@ -17,3 +24,13 @@ Install the [native preview](../F-00002/F-00002-native-preview.md "F-00002") wit
 ## Acceptance
 
 Download the published archive for the native platform and check its pinned SHA-256 digest before extraction. Check a fresh install and repeat install in an isolated home. Reject a damaged archive and protect existing commands. Leave shell configuration and Rowdalf workspaces untouched.
+
+## Verification notes
+
+### Delivery 1
+
+The installer selects the release archive, verifies it before extraction and links the versioned installation into the user’s local bin directory.
+
+### Acceptance 2
+
+On Apple Silicon, the public archive installed twice in an isolated home. The checks rejected a damaged download and preserved an existing command. A separate install with curl and sha256sum absent verified the GNU wget and shasum fallback.
