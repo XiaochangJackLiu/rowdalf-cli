@@ -7,7 +7,10 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
-evidence: []
+evidence:
+- stage: delivery
+  commit: c54783f9ba7aa7cfb47fde31a9eb486691993678ba3ba9f28abc6f71556b7f8d
+  path: .github/scripts/check_study.py
 ---
 
 # Test patient-level disclosure across queries
@@ -24,3 +27,9 @@ Run the [disclosure matrix](../F-00004/F-00004-disclosure-contract.md "F-00004")
 If aggregate output is introduced, extend the suite to repeated groups, complementary counts and the review process.
 
 - [Hold sensitive summaries for operator review](../../design/DS-00003-summary-review.md "DS-00003")
+
+## Verification notes
+
+### Delivery 1
+
+The installed CLI checker compares paired RDS studies across fresh processes, async collection, stale revisions, revocation, session expiry and an unavailable audit destination.

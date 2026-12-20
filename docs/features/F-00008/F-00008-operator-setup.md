@@ -7,7 +7,10 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
-evidence: []
+evidence:
+- stage: delivery
+  commit: 7a1f7546bd4767ad21d189e55c15362e66d8f63de364e4fc3595a42c758c7f15
+  path: docs/operator-setup.md
 ---
 
 # Configure and verify a workspace from TOML
@@ -20,3 +23,9 @@ An operator should be able to review a study configuration in version control an
 - Show how to check proposed changes, register a source, activate a policy and verify the active revision. Distinguish existing admin operations from any proposed validation or preview command.
 - Demonstrate that editing a proposal alone leaves the active revision unchanged. Test an invalid field, stale revision, changed source and a rejected change. Show how to restore a known configuration with an authorized new revision.
 - Confirm the caller’s effective access after revocation and explain which actions require operator grants. Treat a UI or service as an optional deployment choice.
+
+## Verification notes
+
+### Delivery 1
+
+The operator exercise covers a fresh workspace, registration, active revision checks, denied row delivery, rejection, revocation and restoration through a new revision.

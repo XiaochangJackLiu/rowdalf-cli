@@ -7,7 +7,10 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
-evidence: []
+evidence:
+- stage: delivery
+  commit: c54783f9ba7aa7cfb47fde31a9eb486691993678ba3ba9f28abc6f71556b7f8d
+  path: .github/scripts/check_study.py
 ---
 
 # Explain declared clinical terminology
@@ -19,3 +22,9 @@ Extend the [study inventory](../F-00009/F-00009-study-metadata.md "F-00009") so 
 Use examples with leading zeros, mixed case, a missing declaration, an ambiguous label and a withheld mapping. Verify the returned explanation against the authorized dictionary version. Preserve exact codes and distinguish declared meanings from assumptions. Do not enumerate observed patient values to fill gaps. Recheck authorization after a dictionary or policy change.
 
 Include an ongoing study without Define-XML. Start with the file schema alone, then add a versioned operator declaration from a reviewed working specification. Check availability and term access separately. If the approved evidence conflicts or is incomplete, leave the interpretation unresolved until the operator reviews it.
+
+## Verification notes
+
+### Delivery 1
+
+The installed-workspace regression checks missing and withheld terminology, leading zeros, mixed case, repeated meanings and version changes. Interpretation by a fresh agent remains pending.

@@ -87,7 +87,7 @@ python3 tests/cdisc.py --cache /path/to/cdisc
 
 The [Pharmaverse runner](../tests/pharmaverse.py) expects `pharmaversesdtm.tar.gz` and `pharmaverseadam.tar.gz` from the pinned revisions. It calls `Rscript --vanilla`. This local run used R 4.6.0 via webR 0.6.1 with a temporary adapter for that command. The [CDISC runner](../tests/cdisc.py) expects lower-case `.json` and `.xpt` pairs named `dm`, `ae`, `ta`, `adsl` and `adae` together in the cache directory.
 
-The public fixtures are regression cases. Independent evaluation, broader SAS7BDAT and XPT v8 coverage, large-file memory use, host isolation and installed-package tests on both platforms remain open.
+The public fixtures are regression cases. Follow-up [installed-package checks](plans/phase-1-checks.md) cover synthetic studies on both platforms. Independent evaluation, broader SAS7BDAT and XPT v8 coverage, large-file memory use and host isolation remain open.
 
 ## Proposed acceptance cases for validation
 

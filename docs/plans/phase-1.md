@@ -8,6 +8,10 @@ A programmer should be able to draft a downstream ADAE selection from authorized
 
 The [reader checks](../metadata-assessment.md#clinical-reader-checks) cover in-process requests and synthetic fixtures. The branch adds CDISC Dataset-JSON and RDS time metadata. It also tests stale data cuts and documents the [workflow without Define-XML](../ongoing-study.md). The published preview predates these changes.
 
+## Current evidence
+
+The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The [operator walkthrough](../operator-setup.md) covers setup, effective grants, rejected changes, revocation and recovery. The [validation protocol and freshness proposal](../features/F-00013/F-00013-query-validation.md#proposed-protocol-for-review) needs review before implementation. Re-run the checks on the final candidate and complete the independent evaluation before marking this PR ready.
+
 ## Implementation order
 
 | Step | Work | Evidence for final review |
