@@ -67,3 +67,5 @@ jobs:
         env:
           BUILD_HOST: ${{ runner.environment }}
         run: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
+      - name: Check the shell installer against the published release
+        run: sh .github/scripts/test-install.sh

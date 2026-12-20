@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="assets/rowdalf.png" width="112" height="112" alt="Rowdalf">
+  <img src="assets/rowdalf.png" width="224" height="224" alt="Rowdalf, a wizard guarding a bridge against a fire demon">
+  <br>
+  <strong>YOU SHALL NOT PASS</strong>
 </p>
 
 # Rowdalf CLI
@@ -10,58 +12,44 @@ An agent can filter a dataset and get a [query handle](docs/terms/T-00001-query-
 
 ## Install a prebuilt binary
 
-[**v0.1.0-rc.1**](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) is a pre-release for evaluation with synthetic data. No Rust toolchain is required. Each archive contains the CLI, the agent skill, a demo and license notices.
-
-| Platform | Download |
-| --- | --- |
-| Ubuntu 24.04 LTS · x86-64 | [Linux archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-x86_64-unknown-linux-gnu.tar.gz) |
-| macOS 15 · Apple Silicon · experimental | [Mac archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-aarch64-apple-darwin.tar.gz) |
-
-**Mac users** — This build has an ad hoc signature. It has no Apple Developer ID signature or notarization. Gatekeeper may block it. If that happens, keep system protections enabled and [build from source](#build-from-source).
-
-Run the following in Bash or zsh as your ordinary user. It requires a current [GitHub CLI](https://cli.github.com/) authenticated with `gh auth login`. It selects the archive for your machine, verifies its GitHub build provenance and installs it under a new versioned directory. If verification fails, stop.
+Run one command as your ordinary user. Choose **curl** or **wget**.
 
 ```sh
-(
-  set -eu
-  repo=XiaochangJackLiu/rowdalf-cli
-  version=0.1.0-rc.1
-  case "$(uname -s)-$(uname -m)" in
-    Linux-x86_64) target=x86_64-unknown-linux-gnu ;;
-    Darwin-arm64) target=aarch64-apple-darwin ;;
-    *) echo "No binary for this platform" >&2; exit 1 ;;
-  esac
-  name="rowdalf-$version-$target"
-  tmp=$(mktemp -d)
-  gh release download "v$version" --repo "$repo" --pattern "$name.tar.gz" --dir "$tmp"
-  gh attestation verify "$tmp/$name.tar.gz" --repo "$repo" \
-    --signer-workflow "$repo/.github/workflows/candidate.yml" \
-    --source-ref refs/heads/main --deny-self-hosted-runners
-  install_dir="$HOME/.local/opt/rowdalf/$version"
-  mkdir -p "$HOME/.local/opt/rowdalf"
-  mkdir "$install_dir"
-  tar -xzf "$tmp/$name.tar.gz" --strip-components 1 -C "$install_dir"
-  rm "$tmp/$name.tar.gz"
-  rmdir "$tmp"
-)
+curl -fsSL https://raw.githubusercontent.com/XiaochangJackLiu/rowdalf-cli/main/install.sh | sh
 ```
-
-After the install succeeds, add the directory to your current shell.
 
 ```sh
-export ROWDALF_INSTALL="$HOME/.local/opt/rowdalf/0.1.0-rc.1"
-export PATH="$ROWDALF_INSTALL:$PATH"
-command -v rowdalf
+wget -qO- https://raw.githubusercontent.com/XiaochangJackLiu/rowdalf-cli/main/install.sh | sh
 ```
 
-To persist this choice, add the two export lines to `~/.bashrc` or `~/.zshrc`. For manual downloads, compare the archive digest against `SHA256SUMS` on the release page and run the same attestation check before extracting.
+The [installer](install.sh) detects your platform, checks the archive against its pinned SHA-256 digest and links `rowdalf` into `~/.local/bin`. No sudo, GitHub account or Rust toolchain is needed. If that directory is missing from your PATH, run `export PATH="$HOME/.local/bin:$PATH"` and add it to your shell profile.
+
+[**v0.1.0-rc.1**](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) is a pre-release for synthetic evaluation. We tested Ubuntu 24.04 x86-64 (glibc 2.39) and macOS 15 on Apple Silicon.
+
+**macOS is experimental and unnotarized.** The executable has an ad hoc signature. Gatekeeper may block it. Keep protections enabled and [build from source](#build-from-source) if needed.
+
+<details>
+<summary>Manual downloads and optional GitHub provenance verification</summary>
+
+Download the [Ubuntu archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-x86_64-unknown-linux-gnu.tar.gz) or [Apple Silicon archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-aarch64-apple-darwin.tar.gz). Compare it with [SHA256SUMS](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/SHA256SUMS). To check the build origin independently, set `archive` to the downloaded file path and use an authenticated [GitHub CLI](https://cli.github.com/).
+
+```sh
+gh attestation verify "$archive" --repo XiaochangJackLiu/rowdalf-cli \
+  --signer-workflow XiaochangJackLiu/rowdalf-cli/.github/workflows/candidate.yml \
+  --source-ref refs/heads/main --source-digest 43324c67aec9a841eeffa07a385e5431cf0531f7add4975027fda2b1124c8fbb \
+  --deny-self-hosted-runners
+```
+
+After verification, extract the archive with `tar -xzf "$archive"` in an empty directory. The extracted folder contains the binary, demo, agent skill and licenses. Add that folder to your PATH and use its path for the demo below.
+
+</details>
 
 ## Try the CLI with synthetic data
 
 Use a **fresh, ordinary OS account** for this example. The optional demo needs Python 3, creates `~/.rowdalf` in the account’s actual home, and refuses to touch an existing workspace. It leaves a small synthetic trial arms dataset, policy, state and audit records there for the commands below.
 
 ```sh
-python3 "$ROWDALF_INSTALL/demo.py" --create
+python3 "$HOME/.local/opt/rowdalf/0.1.0-rc.1/demo.py" --create
 ```
 
 The demo verifies that an allowed query returns `Design A`, that the restricted `INTERNAL` column stays hidden and that the audit decisions match the CLI responses.
