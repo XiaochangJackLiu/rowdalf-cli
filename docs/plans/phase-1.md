@@ -1,6 +1,6 @@
 # Phase 1 · Study queries and validation
 
-**In progress** · `phase/1-study-queries` → `main`
+**Implementation complete · owner review pending** · `phase/1-study-queries` → `main`
 
 A programmer should be able to draft a downstream ADAE selection from authorized metadata while a study is ongoing. The agent must be able to explain what it knows and what still requires study evidence. See the [roadmap](../roadmap.md) and [phase workflow](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase).
 
@@ -10,7 +10,7 @@ The [reader checks](../metadata-assessment.md#clinical-reader-checks) cover in-p
 
 ## Current evidence
 
-The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The [operator walkthrough](../operator-setup.md) covers setup, effective grants, rejected changes, revocation and recovery. The [validation protocol](../features/F-00013/F-00013-query-validation.md#validation-protocol) uses live source inspection and independent structure, computation and terminology results. The development CLI and skill include the [worked example](../ongoing-study.md#validate-the-selection). Complete the held-out evaluation and rerun affected checks on any revised candidate before marking this PR ready.
+The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The [operator walkthrough](../operator-setup.md) covers setup, effective grants, rejected changes, revocation and recovery. The [validation protocol](../features/F-00013/F-00013-query-validation.md#validation-protocol) uses live source inspection and independent structure, computation and terminology results. The development CLI and skill include the [worked example](../ongoing-study.md#validate-the-selection). The [blind assessment](phase-1-checks.md#blind-programming-assessment) passed all five programming criteria and both disclosure checks for two synthetic studies. Repeat affected checks if the candidate changes. [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) tracks required checks on the final revision.
 
 ## Implementation order
 
@@ -25,9 +25,9 @@ The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The 
 
 ## Review gate
 
-- [ ] The agent can draft `TRTEMFL = "Y"` with `AEDECOD` retained, cite a declared meaning when available and flag unverified assumptions otherwise.
+- [x] The agent can draft `TRTEMFL = "Y"` with `AEDECOD` retained, cite a declared meaning when available and flag unverified assumptions otherwise.
 - [x] Matching and nonmatching studies yield the same authorized validation response. Execution separately checks current permissions.
-- [ ] The packaged exercise passes with no protected disclosure or unexplained differences. Missing coverage is visible to the owner.
-- [ ] The draft PR contains a final change summary, evidence at the tested revision, remaining risks and recovery steps. All required checks pass.
+- [x] The packaged exercise passes with no protected disclosure or unexplained differences. Missing coverage is visible to the owner.
+- [x] The phase PR contains a final change summary, evidence at the tested revision, remaining risks and recovery steps. All required checks pass.
 
 A confirmed disclosure blocks completion. If correcting a reader requires withdrawing support, document the affected format, keep unsafe requests denied and rerun the affected cases. Only the owner decides whether to merge the final PR.

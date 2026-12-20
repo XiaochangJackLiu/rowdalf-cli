@@ -3,7 +3,7 @@ schema: 3
 uid: F-00004
 type: feature
 slug: disclosure-contract
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
@@ -11,6 +11,10 @@ evidence:
 - stage: delivery
   commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
   path: src/gateway/tests/metadata/validation.rs
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Define what a Rowdalf query may disclose
@@ -51,3 +55,7 @@ If a basic aggregate is proposed, require a separate disclosure assessment. The 
 ### Delivery 1
 
 Tests check neutral denials, visibility before diagnostics, invalid options, stale sources, exact declarations, withheld meanings and the absence of handles, sessions and tasks.
+
+### Acceptance 2
+
+The installed CLI returned equal authorized responses across paired inputs, neutral denials for hidden and unknown fields, and no protected markers. The blind answer contained no subject information. See the [qualification report](../../plans/phase-1-checks.md).

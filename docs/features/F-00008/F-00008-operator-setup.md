@@ -11,6 +11,10 @@ evidence:
 - stage: delivery
   commit: 7a1f7546bd4767ad21d189e55c15362e66d8f63de364e4fc3595a42c758c7f15
   path: docs/operator-setup.md
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Configure and verify a workspace from TOML
@@ -29,3 +33,7 @@ An operator should be able to review a study configuration in version control an
 ### Delivery 1
 
 The operator exercise covers a fresh workspace, registration, active revision checks, denied row delivery, rejection, revocation and restoration through a new revision.
+
+### Acceptance 2
+
+The installed exercise verified registration, inactive proposals, invalid changes, revocation and recovery. The local packaged walkthrough returned the expected 17 responses. See the [qualification report](../../plans/phase-1-checks.md).

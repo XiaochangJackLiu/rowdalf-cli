@@ -3,7 +3,7 @@ schema: 3
 uid: F-00006
 type: feature
 slug: disclosure-regression
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
@@ -11,6 +11,10 @@ evidence:
 - stage: delivery
   commit: c54783f9ba7aa7cfb47fde31a9eb486691993678ba3ba9f28abc6f71556b7f8d
   path: .github/scripts/check_study.py
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Test patient-level disclosure across queries
@@ -33,3 +37,7 @@ If aggregate output is introduced, extend the suite to repeated groups, compleme
 ### Delivery 1
 
 The installed CLI checker compares paired RDS studies across fresh processes, async collection, stale revisions, revocation, session expiry and an unavailable audit destination.
+
+### Acceptance 2
+
+Both hosts passed the paired regression with the seeded marker control, policy changes, fresh processes, stale sources, task handling, audit failure and installed reader checks. No unexplained public response difference remained. See the [qualification report](../../plans/phase-1-checks.md).

@@ -3,7 +3,7 @@ schema: 3
 uid: F-00011
 type: feature
 slug: declared-terminology
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
@@ -11,6 +11,10 @@ evidence:
 - stage: delivery
   commit: c54783f9ba7aa7cfb47fde31a9eb486691993678ba3ba9f28abc6f71556b7f8d
   path: .github/scripts/check_study.py
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Explain declared clinical terminology
@@ -28,3 +32,7 @@ Include an ongoing study without Define-XML. Start with the file schema alone, t
 ### Delivery 1
 
 The installed-workspace regression checks missing and withheld terminology, leading zeros, mixed case, repeated meanings and version changes. Interpretation by a fresh agent remains pending.
+
+### Acceptance 2
+
+The installed checks covered withheld mappings and version changes. The fresh agent cited the exact released declaration and requested operator evidence for the unverified code in the other study. See the [qualification report](../../plans/phase-1-checks.md).

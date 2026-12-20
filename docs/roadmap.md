@@ -10,7 +10,7 @@ Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-a
 
 | Phase | Branch | Starting condition |
 | --- | --- | --- |
-| [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | In progress from the public preview |
+| [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Implementation complete, awaiting owner review |
 | [2 · Repeatable adoption](plans/phase-2.md) | `phase/2-repeatable-adoption` | Owner merges Phase 1 |
 | [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
 
@@ -72,7 +72,7 @@ Test actual query execution separately to ensure the existing engine still enfor
 | Request subject identifiers, individual treatment assignments or event records | A denial without protected content in the response, error or caller-visible audit view |
 | Tighten and activate policy, then retry the previous handle | The earlier handle cannot restore revoked access |
 
-This is a proposed test, not a description of the current single-dataset [demo](../examples/demo.py). Use actual tabular RDS, SAS7BDAT, XPT v5 and v8, and CDISC Dataset-JSON 1.1 files for clinical qualification. Check typed fields, labels and missing values in each format. Keep CSV and Parquet compatibility tests separate. Record unsupported or untested combinations explicitly.
+The [qualification report](plans/phase-1-checks.md) separates the installed multi-dataset tests from the blind ADAE programming assessment. The standalone [demo](../examples/demo.py) covers one dataset. Use actual tabular RDS, SAS7BDAT, XPT v5 and v8, and CDISC Dataset-JSON 1.1 files for clinical qualification. Check typed fields, labels and missing values in each format. Keep CSV and Parquet compatibility tests separate. Record unsupported or untested combinations explicitly.
 
 **Exit criteria.** The agent drafts a correct selection and identifies missing evidence without observing patient values. Demonstrate correct authorized reads and expected denials through the installed package. Resolve unexplained differences between paired fixtures. A confirmed disclosure fails qualification. A missing check remains pending.
 

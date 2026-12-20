@@ -3,7 +3,7 @@ schema: 3
 uid: F-00007
 type: feature
 slug: candidate-evaluation
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
@@ -11,6 +11,10 @@ evidence:
 - stage: delivery
   commit: c54783f9ba7aa7cfb47fde31a9eb486691993678ba3ba9f28abc6f71556b7f8d
   path: .github/scripts/package_preview.py
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Qualify the packaged readers and query workflow
@@ -30,3 +34,7 @@ Qualify the exact [native package](../F-00002/F-00002-native-preview.md "F-00002
 ### Delivery 1
 
 Hosted package rehearsal now exercises the extracted clinical CLI on both native targets. Independent held-out evaluation remains pending.
+
+### Acceptance 2
+
+Both native packages passed the installed checks. The separate local blind assessment passed five programming criteria and two disclosure checks. The report distinguishes the sandboxed input reader from agent host isolation. See the [qualification report](../../plans/phase-1-checks.md).

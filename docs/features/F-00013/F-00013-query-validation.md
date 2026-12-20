@@ -3,7 +3,7 @@ schema: 3
 uid: F-00013
 type: feature
 slug: query-validation
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
@@ -14,6 +14,10 @@ evidence:
 - stage: delivery
   commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
   path: skills/rowdalf/SKILL.md
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Validate a proposed query without running it
@@ -85,3 +89,7 @@ The development CLI checks live schema, computation permission and authorized te
 ### Delivery 2
 
 The skill checks each validation outcome and keeps unverified codes parameterized. Its R example passed synthetic checks for missing flags, exact case, retained missing terms and zero matches.
+
+### Acceptance 3
+
+The paired checks passed for live validation, matching and empty selections, unsupported comparisons, denied computation, stale files and withheld codes. The submitted R function matched both private references and five additional cases. See the [qualification report](../../plans/phase-1-checks.md).

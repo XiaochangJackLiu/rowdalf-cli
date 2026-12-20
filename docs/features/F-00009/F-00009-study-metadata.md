@@ -3,7 +3,7 @@ schema: 3
 uid: F-00009
 type: feature
 slug: study-metadata
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
@@ -14,6 +14,10 @@ evidence:
 - stage: delivery
   commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
   path: src/gateway/tests/metadata.rs
+- stage: acceptance
+  commit: 84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea
+  path: .github/scripts/check_study.py
+  command: bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/rehearsal"
 ---
 
 # Discover study metadata within policy
@@ -35,3 +39,7 @@ Native fixtures check the visible inventory, stale cuts, hidden identifiers, lab
 ### Delivery 2
 
 The optional suites passed the filtered inventory on 98 RDS inputs and tested validation with DM, AE, ADSL and ADAE. Five paired XPT and Dataset-JSON inputs passed validation and selection checks.
+
+### Acceptance 3
+
+Both hosts passed the six-dataset inventory and policy changes. The separate blind assessment matched all released field names, types and permitted labels in both ADAE workspaces. See the [qualification report](../../plans/phase-1-checks.md).

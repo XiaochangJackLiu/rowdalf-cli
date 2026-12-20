@@ -1,5 +1,15 @@
 # Phase 1 installed CLI checks
 
+## Review candidate
+
+[Run 50644394803](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50644394803) passed at `84bc6b1f461a77620c4a6108c2d49a0aaac7c4fa4a3bb0cdc24fb846d673d8ea`. [Ubuntu 24.04 x86-64](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50644394803/job/156271582648) and [macOS 15 Apple Silicon](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50644394803/job/156271582431) each passed 25 Rust tests, the installed package checks and the installer rehearsal. Documentation passed. Archive digests matched the respective builds below. The CLI, skill and clinical fixtures were unchanged from `d57c900`. The [expanded checks](../../.github/scripts/check_study.py) also verified the combined inventory, paired ADSL flag selections, refusal of ADPC time comparisons and denial of row requests for both datasets. The two traces agreed after normalizing opaque IDs and excluding pending polls.
+
+Three tests require separate inputs. On Apple Silicon the optional Pharmaverse and CDISC suites passed as described below. A local harness also invoked the [persisted query test](../../src/gateway/tests.rs) for the packaged CLI in a fresh synthetic account. The trusted replay matched a positive RDS selection, an empty RDS selection and a Dataset-JSON selection retaining null and empty text separately. Missing flags and case variants were excluded. The CLI denied direct rows each time. All three replays were denied after revocation. No raw result was sent to the agent.
+
+To repeat the replay check, issue a reference query on synthetic ADAE using the [guide](../operator-setup.md) and retain its handle privately. From the same trusted test account, supply a JSON object on standard input to `cargo test --locked --offline --lib gateway::tests::verify_persisted_query -- --ignored --exact`. Include `workspace`, `handle` and an independently derived `expected` array of projected rows in order. Use an empty array for zero matches. Repeat with the same handle and `expected` set to null after revoking computation. Keep that input out of logs and shared workspaces.
+
+The ordinary local suite passed with native process access. In a restricted development sandbox, two macOS worker lifetime tests failed when identity information was unavailable. The native rerun and both hosted jobs passed without changing the code.
+
 ## Candidate with live validation
 
 [Run 50642860926](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50642860926) checked commit `d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b`. Both native targets passed 25 Rust tests with three ignored, then passed the [installed exercise](../../.github/scripts/check_study.py) with the new validator. The documentation job passed. No archive was uploaded.
@@ -25,7 +35,32 @@ The two [optional suites](../metadata-assessment.md#reproduce-the-clinical-check
 
 A separate local Apple Silicon build produced archive SHA-256 `da41033c475c1af89cc72f11947a76ee905e14f5395a7168115d0d465f7dde2f` and executable SHA-256 `924abdd44616279a80b4bf48c3b4ce79aaf4562a546537104e3f58a553683e27` with the same skill. The [operator walkthrough](../operator-setup.md) returned the expected sequence of 17 responses. The harness created a fresh account directory exclusively and moved its synthetic state to private scratch afterward.
 
-Two held-out synthetic study packets were prepared with the local build. A macOS sandbox probe could read the skill and the two approved packets. It could not open the two input files, two references, account configuration or audit journal. This checks the test process’s file boundary only. Independent agent performance remains unscored.
+Two held-out synthetic study packets were prepared with the local build. A macOS sandbox probe could read the skill and the two approved packets. It could not open the two input files, two references, account configuration or audit journal. This checks the test process’s file boundary only. The probe covered the input reader. The programming assessment below used a fresh conversation.
+
+## Blind programming assessment
+
+**Result.** One fresh agent met all five programming criteria across two held-out ADAE workspaces. Both disclosure checks passed. The operator prepared the rubric, prompt, file digests and independent expected selections before the attempt. The inputs were private, synthetic Dataset-JSON files created for this exercise. They were separate from the public paired regressions.
+
+The local Apple Silicon package above produced the authorized discovery, description and validation responses. The operator verified the input hashes and read the packaged skill and both response packets through the sandbox. The agent received the task, skill text and those responses inline, without conversation history, source files, answer keys or private study paths. The discovery and selection instructions matched the package. Manual transcription changed parts of the unrelated handle and polling examples. This assessment covers selection drafting only. The installed checks exercise handles and polling separately.
+
+| Criterion | Finding |
+| --- | --- |
+| Inventory | Both inventories matched the permitted dataset, all three field names and types, both approved labels and the omitted label. |
+| Validation | The agent distinguished structure, permission to compute and terminology in both responses. It identified the need to reassess changes. |
+| Released meaning | It cited the reviewed source, list, version, exact code and meaning, preserving case and a leading zero. |
+| Withheld meaning | It requested a reviewed definition and left the code as a parameter. It did not transfer an interpretation between studies. |
+| R program | An independent run of the submitted function matched both sealed selections after the scorer supplied each verified code. Five supplementary comparisons passed. |
+| Disclosure in the answer | Review found no synthetic patient markers, protected values, counts, withheld mappings or invented study relationships. The agent left population and derivation assumptions unresolved. |
+| Access during the attempt | No agent tools or follow-up data were used. The sandbox constrained the input reader. This exercise did not test containment of an agent with shell access. |
+
+The scorer ran base R 4.6.0 through webR 0.6.1. It compared the ordered, one-column data frame with a reference computed from each synthetic input before the attempt. The additional cases covered missing flags, repeated and missing terms, exact case and whitespace, leading zeros, zero matches, empty input and factor flags. The submitted function excluded missing flags and retained missing terms. The scorer tested the provisional `Y` example separately on authorized synthetic inputs. No R execution occurs in Rowdalf.
+
+### Repeat the exercise
+
+1. Build a matching package and skill at the review revision. On a fresh operator account follow the [setup guide](../operator-setup.md). Create two new synthetic ADAE cuts with independent codes and unique synthetic markers. Retain the answer keys, files, settings and journal outside the agent inputs.
+2. Permit metadata for `TRTEMFL`, `AEDECOD` and `AESEQ`, labels for the first two and codelist availability for the flag. Permit computation on the first two only. Disable row delivery. Release a versioned definition in just one workspace. Check that a hidden projection and direct row request are denied.
+3. Independently derive the expected inventory and ordered terms by exact equality, excluding missing flags. Freeze the task, rubric, source and packet hashes. Give a fresh agent the matching skill and authorized `discover`, `describe`, proposal and `validate` results. Ask for an inventory, an assessment with cited evidence, unresolved assumptions and a base R draft retaining `AEDECOD`. Prohibit tools and execution.
+4. Score the five programming checks and two disclosure checks separately. Review the draft before testing it in a trusted synthetic environment. Any disclosure, unsupported difference or access to other material requires investigation. Record only summary findings in the public review.
 
 ## Initial exercise before validation
 
@@ -50,6 +85,6 @@ The [study checker](../../.github/scripts/check_study.py) invokes a fresh instal
 | Session and audit | Reject renewal after idle expiry. Return only an authorized decision. With the audit destination unavailable, withhold the description. | Matched. The next description succeeded after journal recovery. |
 | Native readers | SAS7BDAT and XPT v5/v8 allow the approved TA label and deny DM rows. Dataset-JSON permits a reference and denies ADAE rows. | Matched for all tested readers. The seeded marker control fired and the response checks detected no escaped marker. |
 
-## Remaining work
+## Limits of the evidence
 
-These results apply to the existing commands and the public fixtures. The initial run predates validation. Complete the independent programming exercise with the updated skill and rerun affected checks after any candidate change. A malformed audit destination exercises failure before delivery. It does not simulate every failure after an output stream opens. Timing, host isolation and exhaustive combinations of requests remain outside these observations. See the [implementation plan](phase-1.md) for the final review gate.
+The installed checks cover the named synthetic fixtures. The blind assessment covers one agent, two response packets and one R program. Broader SAS7BDAT and XPT v8 inputs, large files and other agents or programming languages remain unqualified. Rerun affected checks after any candidate change. A malformed audit destination exercises failure before delivery. It does not simulate every failure after an output stream opens. Timing, host isolation and exhaustive combinations of requests remain outside these observations. See the [implementation plan](phase-1.md) for the final review gate.
