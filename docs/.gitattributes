@@ -1,0 +1,8 @@
+/.gitattributes text eol=lf
+/docbokki.toml text eol=lf
+/index.md text eol=lf
+features/F-*/F-*-*.md text eol=lf
+decisions/D-*-*.md text eol=lf
+terms/T-*-*.md text eol=lf
+architecture/A-*-*.md text eol=lf
+design/DS-*-*.md text eol=lf
