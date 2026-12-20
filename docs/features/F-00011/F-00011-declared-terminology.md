@@ -1,0 +1,18 @@
+---
+schema: 3
+uid: F-00011
+type: feature
+slug: declared-terminology
+state: planned
+approval: null
+pull_requests: []
+evidence: []
+---
+
+# Explain declared clinical terminology
+
+Extend the [study inventory](../F-00009/F-00009-study-metadata.md "F-00009") so the agent can explain a study code from approved declarations and identify when no supported interpretation is available.
+
+## Acceptance
+
+Use examples with leading zeros, mixed case, a missing declaration, an ambiguous label and a withheld mapping. Verify the returned explanation against the authorized dictionary version. Preserve exact codes and distinguish declared meanings from assumptions. Do not enumerate observed patient values to fill gaps. Recheck authorization after a dictionary or policy change.

@@ -6,17 +6,28 @@
 ## Architecture
 
 - [A-00001 Agent and workspace boundaries](architecture/A-00001-workspace-boundaries.md "A-00001") — active
+- [A-00002 Protect study data from a same-host shell agent](architecture/A-00002-shell-agent-boundary.md "A-00002") — draft
 
 ## Features
 
 - [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — accepted
 - [F-00002 Install and use the native CLI preview](features/F-00002/F-00002-native-preview.md "F-00002") — accepted
 - [F-00003 Install the native preview with one shell command](features/F-00003/F-00003-shell-installer.md "F-00003") — accepted
+- [F-00004 Define what a shell agent may learn](features/F-00004/F-00004-disclosure-contract.md "F-00004") — planned
+- [F-00005 Isolate a shell agent from study files](features/F-00005/F-00005-shell-isolation.md "F-00005") — planned
+- [F-00006 Test patient-level disclosure across requests](features/F-00006/F-00006-disclosure-regression.md "F-00006") — planned
+- [F-00007 Qualify the exact package with an independent agent](features/F-00007/F-00007-candidate-evaluation.md "F-00007") — planned
+- [F-00008 Set up and verify a protected workspace](features/F-00008/F-00008-operator-setup.md "F-00008") — planned
+- [F-00009 Discover study metadata within policy](features/F-00009/F-00009-study-metadata.md "F-00009") — planned
+- [F-00010 Produce a fixed treatment-emergent adverse event table by arm](features/F-00010/F-00010-teae-by-arm.md "F-00010") — planned
+- [F-00011 Explain declared clinical terminology](features/F-00011/F-00011-declared-terminology.md "F-00011") — planned
+- [F-00012 Teach an end-to-end synthetic study workflow](features/F-00012/F-00012-study-tutorial.md "F-00012") — planned
 
 ## Designs
 
 - [DS-00001 Native build and package checks](design/DS-00001-native-checks.md "DS-00001") — active
 - [DS-00002 Verify and promote native archives](design/DS-00002-archive-promotion.md "DS-00002") — active
+- [DS-00003 Hold sensitive summaries for operator review](design/DS-00003-summary-review.md "DS-00003") — draft
 
 ## Decisions
 
