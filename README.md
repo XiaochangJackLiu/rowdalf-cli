@@ -40,6 +40,10 @@ The gateway reads a JSON request from standard input. An operator must set up th
 
 The skill’s installation steps require a separately authenticated offline bundle. This source preview includes no installer, release binaries or signing materials. Use synthetic data until your deployment owner has verified the workspace policy, audit permissions and process isolation.
 
+## Documentation and development
+
+Read the [workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) or browse the [document index](docs/index.md). The [contributor guide](CONTRIBUTING.md) explains how to run native build checks and maintain project records with docbokki.
+
 ## License
 
 Rowdalf is licensed under the [MIT License](LICENSE). Dependency licenses apply separately. The [fixture manifest](tests/fixtures/manifest.json) records the synthetic data sources and the upstream SAS catalog, which retains its [original notices](tests/fixtures/sas/LICENSE.txt).
