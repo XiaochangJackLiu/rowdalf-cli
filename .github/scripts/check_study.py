@@ -117,7 +117,7 @@ class Study:
         expected = dict(kind="validation", structure=structure, compute=compute, terminology=terminology)
         require(self.call("validate", **selection) == expected, "Unexpected validation response")
 
-    def readers(self):
+    def readers(self, flag):
         # Also exercise explicit delivery on trial design, with the same
         # predicate denied against the corresponding demographics dataset.
         binding = self.workspace / "workspace.toml"
@@ -161,7 +161,30 @@ class Study:
         self.assess(selection)
         opaque(self.call("query", **selection), "handle", "handle")
         self.call("query", **selection, output="rows", status=3)
-        require(self.call("discover") == {"kind": "discovery", "datasets": ["ADAE", "DM", "JSONAE", "TA"]},
+        for dataset, filename, column, dtype, value in (
+            ("ADSL", f"adsl-{flag}.rds", "SAFFL", "string", "Y"),
+            ("ADPC", "adpc-secs.rds", "ATM", "time", "01:00:00"),
+        ):
+            path = FIXTURES / "synthetic-rds" / filename
+            binding.write_text(f"[sources.{dataset}]\npath={json.dumps(str(path))}\n"
+                               "format='rds'\nprofile='generic'\n")
+            (self.policies / f"{dataset}.toml").write_text(
+                f"visible=true\nmetadata=['{column}']\ncompute=['{column}']\nexpose=[]\n")
+            self.apply("register", dataset, 0)
+            self.apply("activate_policy", dataset, 1)
+            require(self.call("describe", dataset=dataset) == {"kind": "description", "fields": [
+                {"name": column, "data_type": dtype}]}, "Unexpected RDS metadata")
+            selection = dict(dataset=dataset, equals={"column": column, "value": value}, columns=[column])
+            if dtype == "time":
+                self.assess(selection, structure="unsupported_type")
+                self.call("query", **selection, status=3)
+            else:
+                self.assess(selection)
+                opaque(self.call("query", **selection), "handle", "handle")
+            self.call("query", **selection, output="rows", status=3)
+
+        inventory = ["ADAE", "ADPC", "ADSL", "DM", "JSONAE", "TA"]
+        require(self.call("discover") == {"kind": "discovery", "datasets": inventory},
                 "Unexpected installed inventory")
 
     def exercise(self, flag):
@@ -282,6 +305,6 @@ class Study:
                 self.audit.rmdir()
             saved.rename(self.audit)
         require(self.call("describe", dataset="ADAE") == expected, "Audit recovery failed")
-        self.readers()
+        self.readers(flag)
         require(not protected(self.audit.read_bytes()), "Private marker in audit log")
         return self.trace
