@@ -16,3 +16,5 @@ Help a clinical programmer determine which datasets and variables are available 
 ## Acceptance
 
 Compare the agent’s inventory with an independent list of permitted dataset names, fields, types, labels and declared relationships. Include synthetic SDTM and ADaM examples. Distinguish unavailable metadata from observed facts without revealing hidden fields. Avoid deriving value lists, subject counts or joins from patient observations. Confirm that a narrower grant reduces visible information across fresh and follow-up calls.
+
+Run the inventory without Define-XML or a study dictionary. Check the permitted schema against the supplied files. Repeat after a data cut changes with the same header and after a header changes. Verify the operator can detect stale registration, review the new cut and restore only the intended grants.

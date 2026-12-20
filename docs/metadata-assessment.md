@@ -1,6 +1,6 @@
 # What a clinical programmer can learn before writing code
 
-**Scope.** Review of the public preview at `b1fcae5` on 20 December 2026. The example uses synthetic data. The proposed validation operation is still planned.
+**Scope.** Initial review of the public preview at `b1fcae5` on 20 December 2026. Follow-up regression tests are in `299594d`. The proposed validation operation is still planned.
 
 ## A concrete programming task
 
@@ -42,6 +42,46 @@ A temporary Rust test invoked the gateway request processor with isolated worksp
 | Narrower computation access | Keeping the metadata grants identical while removing computation access left `describe` unchanged. The formerly permitted selection was denied. Explicit ADAE row output was also denied under the original policy. |
 
 These observations cover the in-process request path and these fixtures only. The temporary test is outside the repository. Packaged execution, host isolation, broader reader coverage and independent agent performance remain separate checks.
+
+## Ongoing study regression tests
+
+The [permanent tests](../src/gateway/tests/metadata.rs) use temporary Unix workspaces without Define-XML. They run in the ordinary test suite. To run them alone, use `cargo test --locked --lib ongoing_study`.
+
+- Synthetic ADAE has two permitted text fields. Varying the only record between a matching and a nonmatching flag left descriptions identical. Tests covered a missing declaration, a visible availability indicator with terms withheld, and a released list. Removing computation on either the predicate or the projection prevented the query without changing the description.
+- Replacing synthetic ADSL with the same header and different records blocked description, query and policy activation until registration was refreshed. Re-registration cleared the policy. After activation a new query succeeded and refinement of a previously valid handle was denied. Renaming the flag on another cut prevented activation of the old policy. A revised metadata-only grant revealed the new field and still denied queries.
+
+See the [operator walkthrough](ongoing-study.md) for the TOML and the agent’s interpretation of each case.
+
+## Pharmaverse CSV checks
+
+On Apple Silicon macOS, the in-process request handler was tested against the CSV files directly under `inst/extdata/` in two pinned public repositories. Field totals count header positions before filtering. The packages include variants and lookup files.
+
+| Fixture revision | Files | Fields | Descriptions matching policy | Queries returning handles |
+| --- | ---: | ---: | ---: | ---: |
+| [pharmaversesdtm at 0357d9c](https://github.com/pharmaverse/pharmaversesdtm/tree/0357d9c44f22d2665db2c746fc7aa13b01be736b/inst/extdata) | 67 | 1,229 | 67 | 66 |
+| [pharmaverseadam at c7d3881](https://github.com/pharmaverse/pharmaverseadam/tree/c7d3881173b01504286cf6784622420401ddaa41/inst/extdata) | 22 | 1,793 | 22 | 22 |
+
+Each file ran in its own workspace. The test used the SDTM DM profile for `dm.csv` and generic bindings elsewhere. A Python CSV reader supplied the expected field order. The fixture policy allowed header fields except `USUBJID` and `SUBJID`. This broad test grant is unsuitable as a default for a real study. Descriptions returned the allowed names and string types without entering the query executor. Integrity checks still read source bytes.
+
+For DM, AE, ADSL and ADAE, the test filtered on the first field and projected the second in the [example pairs](ongoing-study.md#start-with-the-current-data-cut). Other cases used the first permitted field for both. The literal `Y` exercises text comparison regardless of its clinical meaning or occurrence. Every direct row request and every attempted exposure of a returned handle was denied. The test checks the public response shape. It cannot establish the correctness of hidden match sets.
+
+**One encoding issue remains.** The header of [SDTM ts.csv](https://github.com/pharmaverse/pharmaversesdtm/blob/0357d9c44f22d2665db2c746fc7aa13b01be736b/inst/extdata/ts.csv) was readable. Its body contained invalid UTF-8. The reference query returned a generic denial. This is an expected negative case in the test and an unresolved reader compatibility issue. Verify the source encoding before converting a copy. Never silently substitute characters.
+
+### Reproduce the CSV checks
+
+From a Unix checkout with Python 3, curl and the locked Rust dependencies cached, run one of the following. Use `cargo fetch --locked` first if the dependency cache is empty.
+
+```sh
+# Fetch the two pinned public archives in a temporary directory.
+python3 tests/pharmaverse.py --download
+
+# Or supply cached pharmaversesdtm.tar.gz and pharmaverseadam.tar.gz.
+python3 tests/pharmaverse.py --archives /path/to/archives
+```
+
+The [runner](../tests/pharmaverse.py) verifies a pinned manifest of CSV names and content hashes before starting the ignored Rust test offline. An empty archive was rejected. Ordinary tests make no Pharmaverse downloads. The runner keeps the data outside the checkout under the system temporary directory.
+
+These are public regression fixtures. Keep independent evaluation cases separate. The run covers CSV only. It leaves R package data files, other readers, installed binaries, Ubuntu and host isolation for separate checks.
 
 ## Proposed acceptance cases for validation
 

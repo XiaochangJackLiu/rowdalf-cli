@@ -16,3 +16,5 @@ Extend the [study inventory](../F-00009/F-00009-study-metadata.md "F-00009") so 
 ## Acceptance
 
 Use examples with leading zeros, mixed case, a missing declaration, an ambiguous label and a withheld mapping. Verify the returned explanation against the authorized dictionary version. Preserve exact codes and distinguish declared meanings from assumptions. Do not enumerate observed patient values to fill gaps. Recheck authorization after a dictionary or policy change.
+
+Include an ongoing study without Define-XML. Start with the file schema alone, then add a versioned operator declaration from a reviewed working specification. Check availability and term access separately. If the approved evidence conflicts or is incomplete, leave the interpretation unresolved until the operator reviews it.

@@ -38,6 +38,8 @@ docbokki check-merge origin/main
 
 Commit the implementation and tests before recording delivery and acceptance evidence. Record the actual command, outcome, path and commit. Review the entire candidate at its exact commit before recording an approval. Preserve the original commits when merging a branch with records or evidence. A squash can remove the history that a receipt needs.
 
+The normal suite includes synthetic ongoing-study tests. The [optional Pharmaverse checks](docs/metadata-assessment.md#reproduce-the-csv-checks) use pinned public CSV files and can run from cached archives.
+
 ## Native builds
 
 [GitHub Actions](.github/workflows/native.yml) checks Ubuntu 24.04 x86-64 and macOS 15 Apple Silicon on pull requests to main, pushes to main and manual runs. Each runner builds both binaries, runs the locked tests and checks a temporary CLI and skill package. The package check needs a clean account with no configured Rowdalf workspace.

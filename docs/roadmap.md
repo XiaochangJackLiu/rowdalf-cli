@@ -30,7 +30,9 @@ The current binding profiles are generic, SDTM TA and SDTM DM. Test ADaM inputs 
 
 **P0.** Start with synthetic TA, DM, ADSL and ADAE. The agent should be able to draft a selection, explain the declarations behind it and identify what it cannot verify. The governed query engine supports this workflow. Executing a query is a separate action.
 
-The [metadata assessment](metadata-assessment.md) compares the preview with a programmer’s needs and records the synthetic checks behind these priorities.
+Treat [ongoing studies without Define-XML](ongoing-study.md) as a first-phase requirement. Start with the permitted file schema. An operator can supply reviewed, versioned terms from a working specification. Keep missing meanings unresolved and repeat the checks on each new cut. Define-XML can inform a later review when available.
+
+The [metadata assessment](metadata-assessment.md) compares the preview with a programmer’s needs. The [Pharmaverse checks](metadata-assessment.md#pharmaverse-csv-checks) exercise public CSV fixtures separately from the held-out evaluation.
 
 | Planned work | Evidence for completion |
 | --- | --- |
