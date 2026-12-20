@@ -10,7 +10,7 @@ The [reader checks](../metadata-assessment.md#clinical-reader-checks) cover in-p
 
 ## Current evidence
 
-The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The [operator walkthrough](../operator-setup.md) covers setup, effective grants, rejected changes, revocation and recovery. The [validation protocol](../features/F-00013/F-00013-query-validation.md#validation-protocol) uses live source inspection and independent structure, computation and terminology results. The development CLI and skill include the [worked example](../ongoing-study.md#validate-the-selection). Re-run the checks on the final candidate and complete the independent evaluation before marking this PR ready.
+The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The [operator walkthrough](../operator-setup.md) covers setup, effective grants, rejected changes, revocation and recovery. The [validation protocol](../features/F-00013/F-00013-query-validation.md#validation-protocol) uses live source inspection and independent structure, computation and terminology results. The development CLI and skill include the [worked example](../ongoing-study.md#validate-the-selection). Complete the held-out evaluation and rerun affected checks on any revised candidate before marking this PR ready.
 
 ## Implementation order
 
@@ -26,7 +26,7 @@ The [installed study checks](phase-1-checks.md) passed on Ubuntu and macOS. The 
 ## Review gate
 
 - [ ] The agent can draft `TRTEMFL = "Y"` with `AEDECOD` retained, cite a declared meaning when available and flag unverified assumptions otherwise.
-- [ ] Matching and nonmatching studies yield the same authorized validation response. Execution separately checks current permissions.
+- [x] Matching and nonmatching studies yield the same authorized validation response. Execution separately checks current permissions.
 - [ ] The packaged exercise passes with no protected disclosure or unexplained differences. Missing coverage is visible to the owner.
 - [ ] The draft PR contains a final change summary, evidence at the tested revision, remaining risks and recovery steps. All required checks pass.
 

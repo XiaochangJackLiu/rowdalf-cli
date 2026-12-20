@@ -11,6 +11,9 @@ evidence:
 - stage: delivery
   commit: 241cca2054e8770cc09a2745578c002eae0cfbd5fff70d28abd10e165eccaf27
   path: src/gateway/tests/metadata.rs
+- stage: delivery
+  commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
+  path: src/gateway/tests/metadata.rs
 ---
 
 # Discover study metadata within policy
@@ -28,3 +31,7 @@ Run the inventory without Define-XML or a study dictionary. Check the permitted 
 ### Delivery 1
 
 Native fixtures check the visible inventory, stale cuts, hidden identifiers, labels and field types. The optional Pharmaverse runner compares filtered metadata against independent R references.
+
+### Delivery 2
+
+The optional suites passed the filtered inventory on 98 RDS inputs and tested validation with DM, AE, ADSL and ADAE. Five paired XPT and Dataset-JSON inputs passed validation and selection checks.

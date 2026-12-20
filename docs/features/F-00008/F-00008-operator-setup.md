@@ -3,7 +3,7 @@ schema: 3
 uid: F-00008
 type: feature
 slug: operator-setup
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6

@@ -7,7 +7,10 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
-evidence: []
+evidence:
+- stage: delivery
+  commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
+  path: src/gateway/tests/metadata/validation.rs
 ---
 
 # Define what a Rowdalf query may disclose
@@ -42,3 +45,9 @@ The existing row exception is narrow. The source profile must be `sdtm_ta`. The 
 If a basic aggregate is proposed, require a separate disclosure assessment. The following design applies only to that optional extension.
 
 - [Hold sensitive summaries for operator review](../../design/DS-00003-summary-review.md "DS-00003")
+
+## Verification notes
+
+### Delivery 1
+
+Tests check neutral denials, visibility before diagnostics, invalid options, stale sources, exact declarations, withheld meanings and the absence of handles, sessions and tasks.

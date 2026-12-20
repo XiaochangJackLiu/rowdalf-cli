@@ -17,7 +17,7 @@
 - [F-00005 Verify isolation for deployments with shell agents](features/F-00005/F-00005-shell-isolation.md "F-00005") — planned
 - [F-00006 Test patient-level disclosure across queries](features/F-00006/F-00006-disclosure-regression.md "F-00006") — active
 - [F-00007 Qualify the packaged readers and query workflow](features/F-00007/F-00007-candidate-evaluation.md "F-00007") — active
-- [F-00008 Configure and verify a workspace from TOML](features/F-00008/F-00008-operator-setup.md "F-00008") — active
+- [F-00008 Configure and verify a workspace from TOML](features/F-00008/F-00008-operator-setup.md "F-00008") — delivered
 - [F-00009 Discover study metadata within policy](features/F-00009/F-00009-study-metadata.md "F-00009") — active
 - [F-00010 Evaluate basic aggregation for downstream analysis](features/F-00010/F-00010-teae-by-arm.md "F-00010") — planned
 - [F-00011 Explain declared clinical terminology](features/F-00011/F-00011-declared-terminology.md "F-00011") — active

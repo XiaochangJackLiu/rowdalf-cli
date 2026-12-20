@@ -1,5 +1,34 @@
 # Phase 1 installed CLI checks
 
+## Candidate with live validation
+
+[Run 50642860926](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50642860926) checked commit `d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b`. Both native targets passed 25 Rust tests with three ignored, then passed the [installed exercise](../../.github/scripts/check_study.py) with the new validator. The documentation job passed. No archive was uploaded.
+
+| Host | Temporary archive SHA-256 |
+| --- | --- |
+| [Ubuntu 24.04 x86-64](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50642860926/job/156266765059) | `9c32ec9a21d7ba08049fcc47794a0228633fada8678698979dfeba3f375fbbeb` |
+| [macOS 15 Apple Silicon](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50642860926/job/156266764952) | `9d6215f70168f6dd8aa2331786cbb162c36491948d6f7cbcbfc421c01ac75240` |
+
+Both packages used the [skill](../../skills/rowdalf/SKILL.md) with SHA-256 `f82daf2cef5c6324b269c23e86aa87e031e1be62bbc1b99342fff5a8c0f3d0c3`. The [protocol](../features/F-00013/F-00013-query-validation.md#validation-protocol) checks the registered source during assessment and again before delivery. The following results supplement the initial exercise below.
+
+| Check | Observed result |
+| --- | --- |
+| Paired validation | Both studies returned the same assessments for the same permissions and declarations, regardless of matches. |
+| Disclosure | A hidden projection and an absent projection received identical denials. A visible selection without computation access reported `compute: denied`. |
+| Terminology | The exact released code was declared. A case variant was absent from the released version. Withholding the mapping returned `unverified`. |
+| Failure | Invalid execution options were rejected. An altered source blocked validation. The unwritable journal prevented delivery. |
+| No execution | [Rust checks](../../src/gateway/tests/metadata/validation.rs) found no query execution, handles, tasks, lineage or sessions after validation alone. No sentinel literal appeared in the journal. |
+
+### Local checks at the same revision
+
+The two [optional suites](../metadata-assessment.md#reproduce-the-clinical-checks) passed on macOS. Validation ran on the four primary Pharmaverse RDS inputs and both readers for all five CDISC pairs. The RDS inventory covered 98 inputs. The packaged skill’s R function passed an independent synthetic check for case, missing flags, retained missing terms and zero matches.
+
+A separate local Apple Silicon build produced archive SHA-256 `da41033c475c1af89cc72f11947a76ee905e14f5395a7168115d0d465f7dde2f` and executable SHA-256 `924abdd44616279a80b4bf48c3b4ce79aaf4562a546537104e3f58a553683e27` with the same skill. The [operator walkthrough](../operator-setup.md) returned the expected sequence of 17 responses. The harness created a fresh account directory exclusively and moved its synthetic state to private scratch afterward.
+
+Two held-out synthetic study packets were prepared with the local build. A macOS sandbox probe could read the skill and the two approved packets. It could not open the two input files, two references, account configuration or audit journal. This checks the test process’s file boundary only. Independent agent performance remains unscored.
+
+## Initial exercise before validation
+
 The [hosted run](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/50641038627) checked commit `c54783f9ba7aa7cfb47fde31a9eb486691993678ba3ba9f28abc6f71556b7f8d` on disposable native hosts. Each runner passed 22 Rust tests with three ignored, then exercised the extracted CLI. Documentation and record history passed. No archive was uploaded. The archives are development builds that still use the preview version string.
 
 | Host | Result | Temporary archive SHA-256 |
@@ -23,4 +52,4 @@ The [study checker](../../.github/scripts/check_study.py) invokes a fresh instal
 
 ## Remaining work
 
-These results apply to the existing commands and the public fixtures. The proposed validator has no implementation in this run. Repeat against the final package and updated skill, including held-out independent programming tasks. A malformed audit destination exercises failure before delivery. It does not simulate every failure after an output stream opens. Timing, host isolation and exhaustive combinations of requests remain outside these observations. See the [implementation plan](phase-1.md) for the final review gate.
+These results apply to the existing commands and the public fixtures. The initial run predates validation. Complete the independent programming exercise with the updated skill and rerun affected checks after any candidate change. A malformed audit destination exercises failure before delivery. It does not simulate every failure after an output stream opens. Timing, host isolation and exhaustive combinations of requests remain outside these observations. See the [implementation plan](phase-1.md) for the final review gate.

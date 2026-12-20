@@ -7,7 +7,13 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
-evidence: []
+evidence:
+- stage: delivery
+  commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
+  path: src/gateway/query.rs
+- stage: delivery
+  commit: d57c900dd206e19d3aea21f8a6ad9f4b5644baf61c1c7741e5421000cab8187b
+  path: skills/rowdalf/SKILL.md
 ---
 
 # Validate a proposed query without running it
@@ -69,3 +75,13 @@ If the dataset or any field is absent or outside metadata access, return exit 3 
 Reuse the [current reader](../../../src/gateway/source.rs) to inspect the registered binding against its fingerprint and column list. Hold the current revision through assessment and recheck source integrity before delivery. This can read or decode the entire source, including the rows of RDS or Dataset-JSON. Never call the query executor, evaluate a predicate against observations or create a result. Record the operation and decision without input literals. A successful assessment is auditable as a permitted metadata call even when the reported computation is denied. When the projection is unsupported, terminology can still report the status of a compatible text predicate.
 
 An alternative is to persist an authorized schema snapshot at registration. It could avoid touching the source during validation, but the result would apply only to the registered cut until an operator refreshed it. This requires a storage and invalidation design. Phase 1 uses live inspection so a stale cut cannot silently pass validation.
+
+## Verification notes
+
+### Delivery 1
+
+The development CLI checks live schema, computation permission and authorized terminology. Validation and execution share type checks. The validator creates no query result.
+
+### Delivery 2
+
+The skill checks each validation outcome and keeps unverified codes parameterized. Its R example passed synthetic checks for missing flags, exact case, retained missing terms and zero matches.
