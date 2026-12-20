@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="128" height="128" role="img" aria-labelledby="title desc">
+  <title id="title">Rowdalf</title>
+  <desc id="desc">A watchful wizard in a folded turquoise hat.</desc>
+  <defs>
+    <g id="rowdalf-small" fill="#102238">
+      <path d="M8 14 24 11 24 15 28 18 25 19Q26 26 20 30L20 28Q15 31 6 31Q10 28 10 24L3 27Q9 19 8 14Z"/>
+      <path fill="#FFF3D8" d="M13 19Q16 21 18 19Q21 17 23 20Q24 23 21 26L21 24Q18 28 10 29Q12 27 12 23L11 23Z"/>
+      <path d="M14 23Q19 23 20 20L24 21V22L20 21.7Q18 24 14 23Z"/>
+      <circle fill="#FFF3D8" cx="17" cy="15" r="3"/>
+      <circle cx="18" cy="15.25" r="1.4"/>
+      <path d="M1 15 9 11 12 7 5 8Q9 3 20 1L24 9 30 10Q19 16 1 15Z"/>
+      <path fill="#12C5B0" d="M10 6Q13 4 19 3L22 9 12 11 16 5Z"/>
+      <path fill="#12C5B0" d="M6 14Q15 10 25 10Q16 14 6 14Z"/>
+    </g>
+  </defs>
+  <!-- A thin ivory edge preserves the silhouette on dark surfaces. -->
+  <use href="#rowdalf-small" stroke="#FFF3D8" stroke-width="1" stroke-linejoin="round"/>
+  <use href="#rowdalf-small"/>
+</svg>

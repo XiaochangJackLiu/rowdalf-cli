@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">Rowdalf</title>
+  <desc id="desc">A wizard stands between three rows of clinical data and the curious eyes of an agent.</desc>
+  <defs>
+    <g id="rowdalf-guardian" fill="#102238">
+      <!-- The rows end behind the cloak. -->
+      <path fill="#12C5B0" d="M7 125h12v12H7zm18 0h56v12H25zM7 143h12v12H7zm18 0h55v12H25zM7 161h12v12H7zm18 0h55v12H25z"/>
+      <!-- Profile -->
+      <path d="M59 109L130 86 133 109 157 129 141 136Q150 184 106 219L105 205Q77 229 36 229Q61 206 61 183L19 201Q61 148 59 109Z"/>
+      <path fill="#12C5B0" d="M43 181Q61 158 65 126L70 136L57 175Z"/>
+      <!-- Windswept beard -->
+      <path fill="#FFF3D8" d="M77 139Q91 150 100 141Q107 125 121 134L133 142Q139 167 115 196L114 185Q92 212 57 218Q71 200 72 169L66 172Z"/>
+      <path d="M88 161Q111 161 118 145Q127 153 136 152L138 159Q128 160 120 155Q107 167 88 161Z"/>
+      <path fill="#FFF3D8" d="m129 116 12 11-14 3z"/>
+      <circle cx="103" cy="113" r="16" fill="#FFF3D8"/>
+      <ellipse cx="111" cy="114" rx="5.5" ry="8"/>
+      <!-- Folded hat -->
+      <path d="M6 114Q27 100 50 91L72 54L30 61Q55 22 113 15L133 69Q148 68 163 78Q125 101 85 108Q40 118 6 114Z"/>
+      <path fill="#12C5B0" d="M46 51Q73 27 108 24L123 69Q88 73 60 85L85 43Z"/>
+      <path fill="#12C5B0" d="M34 107Q89 76 144 80Q98 101 34 107Z"/>
+      <!-- Staff and star -->
+      <path d="M176 49 187 50 174 220 163 226Z"/>
+      <path fill="#12C5B0" d="M184 13Q185 37 207 45Q185 49 180 74Q177 50 155 42Q177 37 184 13Z"/>
+      <!-- Grip -->
+      <path d="M133 166 170 148Q195 143 189 166Q186 181 158 181L124 200Z"/>
+      <path fill="#FFF3D8" d="M158 162 172 156Q187 153 180 165Q176 173 159 172Z"/>
+      <!-- Agent -->
+      <g transform="rotate(-12 220 113)">
+        <path d="M194 102Q194 92 204 92H238Q248 92 248 102V122Q248 132 238 132H204Q194 132 194 122Z"/>
+        <path fill="#FF723D" d="M201 107a6 6 0 0 1 12 0v11a6 6 0 0 1-12 0zm20 3a6 6 0 0 1 12 0v6a6 6 0 0 1-12 0z"/>
+      </g>
+    </g>
+  </defs>
+  <!-- A thin ivory edge preserves the silhouette on dark surfaces. -->
+  <path fill="#FFF3D8" d="M7 125H70V173H7Z"/>
+  <use href="#rowdalf-guardian" stroke="#FFF3D8" stroke-width="6" stroke-linejoin="round"/>
+  <use href="#rowdalf-guardian"/>
+</svg>

@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/rowdalf-patient-rows.png" width="224" height="224" alt="Rowdalf blocks patient records at a locked shield, keeping them out of reach of a fire demon">
+  <img src="assets/rowdalf.svg" width="224" height="224" alt="Rowdalf guards three rows of patient data as an AI agent peers past his staff">
   <br>
   <strong>YOU SHALL NOT PASS</strong>
 </p>
