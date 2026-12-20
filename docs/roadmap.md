@@ -30,6 +30,8 @@ The current binding profiles are generic, SDTM TA and SDTM DM. Test ADaM inputs 
 
 **P0.** Start with synthetic TA, DM, ADSL and ADAE. The agent should be able to draft a selection, explain the declarations behind it and identify what it cannot verify. The governed query engine supports this workflow. Executing a query is a separate action.
 
+The [metadata assessment](metadata-assessment.md) compares the preview with a programmer’s needs and records the synthetic checks behind these priorities.
+
 | Planned work | Evidence for completion |
 | --- | --- |
 | [Define what a query may disclose](features/F-00004/F-00004-disclosure-contract.md) | Explicit examples for metadata, computation, row delivery, errors, tasks and audit decisions. |
