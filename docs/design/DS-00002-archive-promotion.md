@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00002
 type: design
 slug: archive-promotion
-state: draft
-approval: null
+state: active
+approval:
+  commit: ca62fee2f1d5e70d275f0204298b9cfea1df5f0a1759f2eb5c42e28190845db5
+  blob: 80cb9ea0134644c0eaf578571461c5bd059ce08cda3c22ad56b5a0b817af4f9e
 ---
 
 # Verify and promote native archives

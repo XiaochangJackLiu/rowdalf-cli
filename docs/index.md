@@ -10,12 +10,12 @@
 ## Features
 
 - [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — accepted
-- [F-00002 Install and use the native CLI preview](features/F-00002/F-00002-native-preview.md "F-00002") — delivered
+- [F-00002 Install and use the native CLI preview](features/F-00002/F-00002-native-preview.md "F-00002") — accepted
 
 ## Designs
 
 - [DS-00001 Native build and package checks](design/DS-00001-native-checks.md "DS-00001") — active
-- [DS-00002 Verify and promote native archives](design/DS-00002-archive-promotion.md "DS-00002") — draft
+- [DS-00002 Verify and promote native archives](design/DS-00002-archive-promotion.md "DS-00002") — active
 
 ## Decisions
 
