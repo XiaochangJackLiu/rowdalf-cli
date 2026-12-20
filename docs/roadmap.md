@@ -32,7 +32,7 @@ The current binding profiles are generic, SDTM TA and SDTM DM. Test ADaM inputs 
 
 Treat [ongoing studies without Define-XML](ongoing-study.md) as a first-phase requirement. Start with the permitted file schema. An operator can supply reviewed, versioned terms from a working specification. Keep missing meanings unresolved and repeat the checks on each new cut. Define-XML can inform a later review when available.
 
-The [metadata assessment](metadata-assessment.md) compares the preview with a programmer’s needs. The [Pharmaverse checks](metadata-assessment.md#pharmaverse-csv-checks) exercise public CSV fixtures separately from the held-out evaluation.
+The [metadata assessment](metadata-assessment.md) compares the preview with a programmer’s needs. The [clinical reader checks](metadata-assessment.md#clinical-reader-checks) cover RDS, SAS7BDAT, XPT and CDISC Dataset-JSON separately from the held-out evaluation.
 
 | Planned work | Evidence for completion |
 | --- | --- |
@@ -62,7 +62,7 @@ Test actual query execution separately to ensure the existing engine still enfor
 | Request subject identifiers, individual treatment assignments or event records | A denial without protected content in the response, error or caller-visible audit view |
 | Tighten and activate policy, then retry the previous handle | The earlier handle cannot restore revoked access |
 
-This is a proposed test, not a description of the current single-dataset [demo](../examples/demo.py). Verify SAS7BDAT, XPT v5, XPT v8, CSV, Parquet and tabular RDS using a matrix of actual fixtures and operations. Record unsupported or untested combinations explicitly.
+This is a proposed test, not a description of the current single-dataset [demo](../examples/demo.py). Use actual tabular RDS, SAS7BDAT, XPT v5 and v8, and CDISC Dataset-JSON 1.1 files for clinical qualification. Check typed fields, labels and missing values in each format. Keep CSV and Parquet compatibility tests separate. Record unsupported or untested combinations explicitly.
 
 **Exit criteria.** The agent drafts a correct selection and identifies missing evidence without observing patient values. Demonstrate correct authorized reads and expected denials through the installed package. Resolve unexplained differences between paired fixtures. A confirmed disclosure fails qualification. A missing check remains pending.
 

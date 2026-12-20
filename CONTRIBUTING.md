@@ -38,7 +38,7 @@ docbokki check-merge origin/main
 
 Commit the implementation and tests before recording delivery and acceptance evidence. Record the actual command, outcome, path and commit. Review the entire candidate at its exact commit before recording an approval. Preserve the original commits when merging a branch with records or evidence. A squash can remove the history that a receipt needs.
 
-The normal suite includes synthetic ongoing-study tests. The [optional Pharmaverse checks](docs/metadata-assessment.md#reproduce-the-csv-checks) use pinned public CSV files and can run from cached archives.
+The normal suite uses synthetic RDS, SAS7BDAT, XPT and CDISC Dataset-JSON files. The [optional clinical reader checks](docs/metadata-assessment.md#reproduce-the-clinical-checks) use pinned Pharmaverse and CDISC data. They can run from a local cache. Only the Pharmaverse runner needs R.
 
 ## Native builds
 

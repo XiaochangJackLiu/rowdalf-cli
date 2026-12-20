@@ -1,6 +1,6 @@
 # What a clinical programmer can learn before writing code
 
-**Scope.** Initial review of the public preview at `b1fcae5` on 20 December 2026. Follow-up regression tests are in `299594d`. The proposed validation operation is still planned.
+**Scope.** Initial review of the public preview at `b1fcae5` on 20 December 2026. The clinical reader checks below use `241cca2`. The proposed validation operation is still planned.
 
 ## A concrete programming task
 
@@ -28,7 +28,7 @@ Whether anyone meets the condition is a different question. The agent does not n
 
 Code references include [request handling](../src/gateway/mod.rs), [metadata filtering](../src/gateway/schema.rs), [source inspection](../src/gateway/source.rs), [query compilation](../src/gateway/query.rs) and [query execution](../src/gateway/tasks.rs).
 
-## Synthetic checks
+## Initial synthetic checks
 
 A temporary Rust test invoked the gateway request processor with isolated workspace roots on macOS. It used the repository’s synthetic SAS7BDAT TA and CSV DM fixtures, generic CSV ADSL and ADAE inputs, and a hidden dataset. A second run changed the only ADAE flag from `Y` to `N` while retaining the same declarations. No installed user workspace was used.
 
@@ -45,43 +45,49 @@ These observations cover the in-process request path and these fixtures only. Th
 
 ## Ongoing study regression tests
 
-The [permanent tests](../src/gateway/tests/metadata.rs) use temporary Unix workspaces without Define-XML. They run in the ordinary test suite. To run them alone, use `cargo test --locked --lib ongoing_study`.
+The [permanent tests](../src/gateway/tests/metadata.rs) use synthetic RDS files in temporary Unix workspaces without Define-XML. They run in the ordinary test suite. To run them alone, use `cargo test --locked --lib ongoing_study`.
 
 - Synthetic ADAE has two permitted text fields. Varying the only record between a matching and a nonmatching flag left descriptions identical. Tests covered a missing declaration, a visible availability indicator with terms withheld, and a released list. Removing computation on either the predicate or the projection prevented the query without changing the description.
 - Replacing synthetic ADSL with the same header and different records blocked description, query and policy activation until registration was refreshed. Re-registration cleared the policy. After activation a new query succeeded and refinement of a previously valid handle was denied. Renaming the flag on another cut prevented activation of the old policy. A revised metadata-only grant revealed the new field and still denied queries.
 
 See the [operator walkthrough](ongoing-study.md) for the TOML and the agent’s interpretation of each case.
 
-## Pharmaverse CSV checks
+## Clinical reader checks
 
-On Apple Silicon macOS, the in-process request handler was tested against the CSV files directly under `inst/extdata/` in two pinned public repositories. Field totals count header positions before filtering. The packages include variants and lookup files.
+Tested the in-process gateway at `241cca2` on Apple Silicon macOS. The public clinical fixtures use four formats. The earlier CSV experiment at `299594d` is historical compatibility evidence. CSV exports can omit variable attributes, types and even columns. For example, the pinned Pharmaverse ADAE R object has 107 columns and its CSV has 101.
 
-| Fixture revision | Files | Fields | Descriptions matching policy | Queries returning handles |
-| --- | ---: | ---: | ---: | ---: |
-| [pharmaversesdtm at 0357d9c](https://github.com/pharmaverse/pharmaversesdtm/tree/0357d9c44f22d2665db2c746fc7aa13b01be736b/inst/extdata) | 67 | 1,229 | 67 | 66 |
-| [pharmaverseadam at c7d3881](https://github.com/pharmaverse/pharmaverseadam/tree/c7d3881173b01504286cf6784622420401ddaa41/inst/extdata) | 22 | 1,793 | 22 | 22 |
+| Input | Coverage | Observation |
+| --- | --- | --- |
+| [pharmaversesdtm R objects](https://github.com/pharmaverse/pharmaversesdtm/tree/0357d9c44f22d2665db2c746fc7aa13b01be736b/data) saved as RDS | 67 files, 1,229 fields | All descriptions matched the 1,160 permitted names and types in source order. |
+| [pharmaverseadam R objects](https://github.com/pharmaverse/pharmaverseadam/tree/c7d3881173b01504286cf6784622420401ddaa41/data) saved as RDS | 31 files, 2,377 fields | All descriptions matched the 2,323 permitted names and types in source order. |
+| [CDISC XPT v5 and Dataset-JSON pairs](https://github.com/cdisc-org/DataExchange-DatasetJson/tree/c144515c19c56a4f75d8d492f05884d70199fff0/examples) | DM, AE, TA, ADSL and ADAE in both formats | The two selected text fields in each pair matched on names, labels and types. Each reader passed a positive filter and projection check. |
+| [Synthetic fixtures](../tests/fixtures/manifest.json) | SAS7BDAT and XPT v5/v8 DM and TA, Dataset-JSON TA and ADAE, RDS ADaM examples | An approved TA lookup retained `01` and returned `Design A`. DM subject rows were denied. RDS and JSON tests exercise separate metadata and computation grants. |
 
-Each file ran in its own workspace. The test used the SDTM DM profile for `dm.csv` and generic bindings elsewhere. A Python CSV reader supplied the expected field order. The fixture policy allowed header fields except `USUBJID` and `SUBJID`. This broad test grant is unsuitable as a default for a real study. Descriptions returned the allowed names and string types without entering the query executor. Integrity checks still read source bytes.
+The [R export](../tests/pharmaverse.R) loads only verified package data from `data/*.rda`, saves each original object as RDS and checks equality after reading it back. It generates a reference list of names and types independently of the Rust reader. Totals include package variants and supporting tables. The fixture policy excludes `USUBJID` and `SUBJID` and allows other fields for testing. Use a narrower reviewed allowlist for real data. The RDS suite tests descriptions across all 98 files and exercises queries on DM, AE, ADSL and ADAE.
 
-For DM, AE, ADSL and ADAE, the test filtered on the first field and projected the second in the [example pairs](ongoing-study.md#start-with-the-current-data-cut). Other cases used the first permitted field for both. The literal `Y` exercises text comparison regardless of its clinical meaning or occurrence. Every direct row request and every attempted exposure of a returned handle was denied. The test checks the public response shape. It cannot establish the correctness of hidden match sets.
+Two ADaM inputs, ADAB and ADPC, initially failed registration. The reader now recognizes [R hms](https://hms.tidyverse.org/reference/hms.html) vectors stored as doubles with classes `hms` and `difftime` and units `secs`. They appear as time metadata. The synthetic tests reject a different unit and deny time comparisons.
 
-**One encoding issue remains.** The header of [SDTM ts.csv](https://github.com/pharmaverse/pharmaversesdtm/blob/0357d9c44f22d2665db2c746fc7aa13b01be736b/inst/extdata/ts.csv) was readable. Its body contained invalid UTF-8. The reference query returned a generic denial. This is an expected negative case in the test and an unresolved reader compatibility issue. Verify the source encoding before converting a copy. Never silently substitute characters.
+The [paired checks](../src/gateway/tests/metadata.rs) test the data interface separately from a trusted comparison of the underlying readers. With row grants disabled, each query returned a handle and both direct and handle-based row requests were denied. Within the test process, the selected values matched the fixture reference with one explicit representation difference. In AE, empty JSON strings correspond to blank SAS character fields, which the SAS reader treats as missing. The test never prints selected rows.
 
-### Reproduce the CSV checks
+The development [Dataset-JSON reader](ongoing-study.md#dataset-json-scope) was checked with five public and two local synthetic documents. All seven passed a separate check using Python jsonschema 4.25.1 against the [pinned CDISC schema](https://github.com/cdisc-org/DataExchange-DatasetJson/blob/c144515c19c56a4f75d8d492f05884d70199fff0/schema/dataset.schema.json). Malformed widths, inconsistent counts, duplicate fields, unsupported types, mismatched profiles and incorrect scalar types were tested separately.
 
-From a Unix checkout with Python 3, curl and the locked Rust dependencies cached, run one of the following. Use `cargo fetch --locked` first if the dependency cache is empty.
+### Reproduce the clinical checks
+
+The standard test suite needs no external dataset downloads or R installation. From a Unix checkout, run `cargo test --locked --workspace`. The two optional Python runners use temporary directories, verify pinned content hashes and invoke Cargo offline. Cache Rust dependencies with `cargo fetch --locked` first if necessary.
 
 ```sh
-# Fetch the two pinned public archives in a temporary directory.
+# Fetch pinned public fixtures. The first command needs base R on PATH.
 python3 tests/pharmaverse.py --download
+python3 tests/cdisc.py --download
 
-# Or supply cached pharmaversesdtm.tar.gz and pharmaverseadam.tar.gz.
+# Or supply local copies of the same inputs.
 python3 tests/pharmaverse.py --archives /path/to/archives
+python3 tests/cdisc.py --cache /path/to/cdisc
 ```
 
-The [runner](../tests/pharmaverse.py) verifies a pinned manifest of CSV names and content hashes before starting the ignored Rust test offline. An empty archive was rejected. Ordinary tests make no Pharmaverse downloads. The runner keeps the data outside the checkout under the system temporary directory.
+The [Pharmaverse runner](../tests/pharmaverse.py) expects `pharmaversesdtm.tar.gz` and `pharmaverseadam.tar.gz` from the pinned revisions. It calls `Rscript --vanilla`. This local run used R 4.6.0 via webR 0.6.1 with a temporary adapter for that command. The [CDISC runner](../tests/cdisc.py) expects lower-case `.json` and `.xpt` pairs named `dm`, `ae`, `ta`, `adsl` and `adae` together in the cache directory.
 
-These are public regression fixtures. Keep independent evaluation cases separate. The run covers CSV only. It leaves R package data files, other readers, installed binaries, Ubuntu and host isolation for separate checks.
+The public fixtures are regression cases. Independent evaluation, broader SAS7BDAT and XPT v8 coverage, large-file memory use, host isolation and installed-package tests on both platforms remain open.
 
 ## Proposed acceptance cases for validation
 

@@ -6,14 +6,14 @@ An agent needs to draft a selection for a downstream adverse-event program. The 
 
 The operator selects a stable copy of the study files, verifies the dataset bindings and reviews the fields that may be disclosed. Keep source paths and patient files outside the agent’s access. See the [workspace and account requirements](architecture/A-00002-shell-agent-boundary.md).
 
-For a CSV file, the header supplies field names and the reader reports strings. A name such as `RFXSTDTC` alone cannot establish a date representation. Even an approved field label may leave a population rule or derivation unresolved.
+Start with the native source. Check field names, reported types and approved labels for the current cut. A name such as `RFXSTDTC` alone cannot establish a date representation. The Pharmaverse DM RDS stores that field as text. The CDISC DM Dataset-JSON example declares a date. These are separate study examples.
 
-The following examples use the [pinned Pharmaverse CSV headers](metadata-assessment.md#pharmaverse-csv-checks). An actual study can use different names and definitions.
+The following examples use the [pinned Pharmaverse RDS inputs](metadata-assessment.md#clinical-reader-checks). An actual study can use different names and definitions.
 
 | File | Fields to check when authorized | What requires further study evidence |
 | --- | --- | --- |
 | SDTM DM | `ARMCD`, `RFXSTDTC` | Whether the planned arm is appropriate for a particular analysis |
-| SDTM AE | `AESEV`, `AEDECOD` | How treatment emergence is determined. This AE header has no `TRTEMFL`. |
+| SDTM AE | `AESEV`, `AEDECOD` | How treatment emergence is determined. This AE dataset has no `TRTEMFL`. |
 | ADaM ADSL | `SAFFL`, `TRT01A` | Safety population criteria, treatment period and approved linkage to ADAE |
 | ADaM ADAE | `TRTEMFL`, `AEDECOD` | The meaning of the flag codes and the rule that derived them |
 
@@ -23,10 +23,19 @@ These fragments assume the operator already has a workspace and administrative g
 
 ```toml
 [sources.ADAE]
-path = "/absolute/path/to/adae.csv"
-format = "csv"
+path = "/absolute/path/to/adae.rds"
+format = "rds"
 profile = "generic"
 ```
+
+To bind another source, change the path and specify the corresponding format. Choose one binding for each dataset. Test profile suitability independently of file format.
+
+| Input | TOML `format` | Check before activation |
+| --- | --- | --- |
+| Tabular RDS | `"rds"` | One data frame saved with `saveRDS()`. An R workspace archive requires a separate export. |
+| SAS data file | `"sas7bdat"` | Verify the member, labels and any required format catalog. |
+| SAS transport | `"xpt_v5"` or `"xpt_v8"` | Match the actual transport version and verify the first member. |
+| CDISC Dataset-JSON | `"dataset_json"` | Use the [local development reader](#dataset-json-scope) with an uncompressed document. |
 
 In `policies/ADAE.toml`, allow the two fields for description and computation. Leave row and cardinality disclosure disabled. For a metadata-only exercise, use `compute = []`.
 
@@ -62,6 +71,22 @@ For this configuration the agent can report “ADAE exposes two text fields, `TR
 | A versioned mapping is visible | Use the exact declared code and cite the source, ID and version. A declaration provides no evidence about occurrence. |
 
 A field missing from a filtered description could be hidden or absent. A successful query can return a handle even when nothing matches. Do not probe the data for possible codes. The proposed [validation operation](features/F-00013/F-00013-query-validation.md) is still planned.
+
+## Dataset-JSON scope
+
+The [development reader](../src/gateway/source/dataset_json.rs) is opt-in and unavailable in the published `v0.1.0-rc.1` binaries. For an operator-supplied [CDISC Dataset-JSON 1.1](https://github.com/cdisc-org/DataExchange-DatasetJson/tree/c144515c19c56a4f75d8d492f05884d70199fff0) document, the alternative binding is
+
+```toml
+[sources.ADAE]
+path = "/absolute/path/to/adae.json"
+format = "dataset_json"
+profile = "generic"
+```
+
+- Use a single object with `datasetJSONVersion` set to `1.1` or `1.1.0`, column descriptors and an array of positional rows. Rowdalf checks the record count, row widths and value types. Metadata references remain inert. No external dictionary is fetched.
+- Query strings, integers, booleans and supported floating-point numbers with matching literal types. JSON null is missing. An empty string remains text. A blank SAS character field is missing.
+- Date, time and datetime columns are available for description only. The reader preserves the declared logical type. It does not convert text to numeric SAS dates using `targetDataType`. Labels, provenance and display formats require their own grants.
+- Decimal and URI types, generic JSON records, NDJSON and compressed documents are unsupported. The reader loads the document in memory, including during inspection. It checks the supported table structure and leaves full standards validation, date interpretation and clinical meaning to the operator.
 
 ## Add a reviewed definition when available
 

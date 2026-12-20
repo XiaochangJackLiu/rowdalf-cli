@@ -89,6 +89,10 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace 
 
 For an agent project, follow the [skill instructions](skills/rowdalf/SKILL.md). The demo account owns its own files and is intended for learning. Before using sensitive data, have the deployment owner verify access controls, process isolation and audit permissions. An agent with unrestricted access to the underlying files could bypass the gateway.
 
+### Clinical input formats
+
+Operators can configure tabular RDS, SAS7BDAT and XPT v5 or v8. The development branch also includes an opt-in CDISC Dataset-JSON 1.1 reader. The published `v0.1.0-rc.1` binaries predate that reader. See [configure an ongoing study](docs/ongoing-study.md) for TOML examples, permissions and limitations.
+
 ## Build from source
 
 With Git, rustup, a C compiler and native build tools installed, run the following. The repository pins the Rust toolchain.
