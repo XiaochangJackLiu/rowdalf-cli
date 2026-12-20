@@ -42,4 +42,10 @@ Commit the implementation and tests before recording delivery and acceptance evi
 
 [GitHub Actions](.github/workflows/native.yml) checks Ubuntu 24.04 x86-64 and macOS 15 Apple Silicon on pull requests to main, pushes to main and manual runs. Each runner builds both binaries, runs the locked tests and checks a temporary CLI and skill package. The package check needs a clean account with no configured Rowdalf workspace.
 
-The jobs discard the packages. They do not sign, upload or publish binaries. A successful macOS build is development evidence only. See the [distribution decision](docs/decisions/D-00001-separate-publication.md) for the remaining release work.
+The jobs discard the packages. They do not sign, upload or publish binaries. A successful build alone does not qualify an installer. See the [distribution decision](docs/decisions/D-00001-separate-publication.md) for the remaining release work.
+
+## Pre-release candidates
+
+Only maintainers can dispatch [candidate staging](.github/workflows/candidate.yml). Select main and enter its full reviewed revision. Each hosted job runs the same installation checks as the PR, generates build provenance and stages its archive for one day. Artifacts on this public repository are accessible to signed-in readers. Never use private data or signing keys in the builds.
+
+Verify both archive hashes and the GitHub attestations against the selected revision and workflow. Review native dependencies and platform warnings. Promote those exact files after approval, with a checksum list and the matching release tag. The workflow cannot write release contents.
