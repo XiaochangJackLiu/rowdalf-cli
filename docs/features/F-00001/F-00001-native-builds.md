@@ -3,8 +3,10 @@ schema: 3
 uid: F-00001
 type: feature
 slug: native-builds
-state: delivered
-approval: null
+state: accepted
+approval:
+  commit: f1556691d62d664bfcd8898188f6cbcd7fe0573e5c2a0f49c0d4d671b8364a51
+  blob: 99c404710e0c1c3f0c7711e76946b1052f7ba8dc70792390878611b423505e5b
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/1
 evidence:

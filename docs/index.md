@@ -5,20 +5,20 @@
 
 ## Architecture
 
-- [A-00001 Agent and workspace boundaries](architecture/A-00001-workspace-boundaries.md "A-00001") — draft
+- [A-00001 Agent and workspace boundaries](architecture/A-00001-workspace-boundaries.md "A-00001") — active
 
 ## Features
 
-- [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — delivered
+- [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — accepted
 
 ## Designs
 
-- [DS-00001 Native build and package checks](design/DS-00001-native-checks.md "DS-00001") — draft
+- [DS-00001 Native build and package checks](design/DS-00001-native-checks.md "DS-00001") — active
 
 ## Decisions
 
-- [D-00001 Separate build checks from binary distribution](decisions/D-00001-separate-publication.md "D-00001") — proposed
+- [D-00001 Separate build checks from binary distribution](decisions/D-00001-separate-publication.md "D-00001") — accepted
 
 ## Terms
 
-- [T-00001 Query handle](terms/T-00001-query-handle.md#definition "T-00001") — draft
+- [T-00001 Query handle](terms/T-00001-query-handle.md#definition "T-00001") — active

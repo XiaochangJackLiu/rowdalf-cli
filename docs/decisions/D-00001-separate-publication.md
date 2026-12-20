@@ -3,8 +3,10 @@ schema: 3
 uid: D-00001
 type: decision
 slug: separate-publication
-state: proposed
-approval: null
+state: accepted
+approval:
+  commit: f1556691d62d664bfcd8898188f6cbcd7fe0573e5c2a0f49c0d4d671b8364a51
+  blob: cc163e1f6b5d02df4df95100808d0bb49122be56325f76cee0ad4352bb231ec3
 ---
 
 # Separate build checks from binary distribution

@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00001
 type: design
 slug: native-checks
-state: draft
-approval: null
+state: active
+approval:
+  commit: f1556691d62d664bfcd8898188f6cbcd7fe0573e5c2a0f49c0d4d671b8364a51
+  blob: 0c25de0c7cee7cba925d472a29c916969748641dae1f4a7dd752837798f1437b
 ---
 
 # Native build and package checks

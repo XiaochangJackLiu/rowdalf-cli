@@ -3,8 +3,10 @@ schema: 3
 uid: A-00001
 type: architecture
 slug: workspace-boundaries
-state: draft
-approval: null
+state: active
+approval:
+  commit: f1556691d62d664bfcd8898188f6cbcd7fe0573e5c2a0f49c0d4d671b8364a51
+  blob: 897f832e6e2874c0d5db7e9607e8561d7c3b7ad9aeeb647a11240c780a8228c1
 ---
 
 # Agent and workspace boundaries
