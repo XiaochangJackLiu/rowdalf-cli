@@ -4,6 +4,16 @@
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. Its first priority is to help a clinical programmer or agent write R, Python or SAS code from approved study metadata without seeing patient records. Its core promise is to protect patient-level data in every response **through Rowdalf**.
 
+## Implementation plans
+
+Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase). Use the plans for implementation order and review criteria. Track current progress in the open phase PR.
+
+| Phase | Branch | Starting condition |
+| --- | --- | --- |
+| [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | In progress from the public preview |
+| [2 · Repeatable adoption](plans/phase-2.md) | `phase/2-repeatable-adoption` | Owner merges Phase 1 |
+| [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
+
 ## Product boundary
 
 | Responsibility | Owner |
