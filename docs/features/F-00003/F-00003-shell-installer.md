@@ -3,8 +3,10 @@ schema: 3
 uid: F-00003
 type: feature
 slug: shell-installer
-state: delivered
-approval: null
+state: accepted
+approval:
+  commit: 02d2964a94dcb5510a7720188f091522a96a63cfd7e6557d391c84744942d0fd
+  blob: beab8c38e516d299dcb416365b4fab9ad4609fcc2eb3d01adc0ac797df5f4ed9
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/3
 evidence:
