@@ -1,0 +1,37 @@
+[
+  {
+    "path": "sas/missing_formats.sas7bcat",
+    "bytes": 24576,
+    "sha256": "d1fc24e992e8fbd921d614615ff7281fec58d6b705e2de227e813bd6867c8c91",
+    "source": "https://raw.githubusercontent.com/Roche/pyreadstat/59583c8441d1b0025177bd99e8b0b9b8421d1a8a/test_data/missing_data/missing_formats.sas7bcat",
+    "license": "Apache-2.0 (bundled ReadStat MIT)",
+    "license_file": "sas/LICENSE.txt"
+  },
+  {
+    "path": "synthetic-sas/dm.sas7bdat",
+    "bytes": 16384,
+    "sha256": "74e2402c4fea6eeb81d83f08648b21f1e6d9a193c0bb722a0af24d75d1b2833e",
+    "derived_from": "synthetic-study/dm.csv",
+    "generator": "synthetic-sas/generate.py"
+  },
+  {
+    "path": "synthetic-sas/ta.sas7bdat",
+    "bytes": 16384,
+    "sha256": "3fac694058843d52d3e810c98ca8b68626e4590bbc34d14605f2ff17d658995b",
+    "derived_from": "synthetic-ta/ta.csv",
+    "generator": "synthetic-sas/generate.py"
+  },
+  {
+    "path": "synthetic-study/dm.csv",
+    "bytes": 162,
+    "sha256": "53d37edec7a3761f35735cc80a5cc0dbbb78cef97b673784a32e7136e6a66350",
+    "source": "Rowdalf synthetic literals"
+  },
+  {
+    "path": "synthetic-ta/ta.csv",
+    "bytes": 67,
+    "sha256": "1a2c4343559acb67aa11e52dddade7f0dc1bb049a1760b46b579733370cc9772",
+    "source": "Rowdalf synthetic literals",
+    "generator": "synthetic-ta/generate.py"
+  }
+]
