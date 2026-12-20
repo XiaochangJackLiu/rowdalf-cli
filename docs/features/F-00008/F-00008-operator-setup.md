@@ -9,10 +9,13 @@ pull_requests: []
 evidence: []
 ---
 
-# Set up and verify a protected workspace
+# Configure and verify a workspace from TOML
 
-Turn the [isolated setup](../F-00005/F-00005-shell-isolation.md "F-00005") into a repeatable operator workflow. Preserve a separate, clearly named path for the educational demo.
+An operator should be able to review a study configuration in version control and understand its effect before applying it. Keep actual paths, credentials, sensitive metadata and study data out of shared examples. Use the [configuration lifecycle](../../architecture/A-00002-shell-agent-boundary.md "A-00002") as the guide.
 
 ## Acceptance
 
-An operator can validate sources and permissions, preview proposed changes, register the synthetic study, apply a policy, check effective access as the agent and revoke it. Reject unknown fields, incompatible data, overly broad file access and unintended overwrites. Repeating an unchanged setup has no effect. Demonstrate recovery after an interrupted change and show how to inspect the resulting audit decisions.
+- Provide a minimal synthetic example of account grants, dataset bindings and per-dataset policies. Explain `metadata`, `compute`, `expose` and `expose_cardinality` with one permitted and one denied request.
+- Show how to check proposed changes, register a source, activate a policy and verify the active revision. Distinguish existing admin operations from any proposed validation or preview command.
+- Demonstrate that editing a proposal alone leaves the active revision unchanged. Test an invalid field, stale revision, changed source and a rejected change. Show how to restore a known configuration with an authorized new revision.
+- Confirm the caller’s effective access after revocation and explain which actions require operator grants. Treat a UI or service as an optional deployment choice.

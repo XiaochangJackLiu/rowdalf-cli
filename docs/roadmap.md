@@ -2,107 +2,84 @@
 
 **Draft for discussion · 20 December 2026**
 
-Can an AI agent with a shell produce a useful clinical table while the patient records stay under the operator’s control? The next milestone tests that question on one machine using synthetic data.
+Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. Its core promise is to protect patient-level data in the results and other information a caller receives **through Rowdalf**.
 
-## What we have agreed
+## Product boundary
 
-- The agent can run shell commands on the same machine as the study. It must be isolated from study files.
-- The agent may receive approved metadata, opaque query handles and preapproved summaries. Patient-level rows stay out of this workflow.
-- The first demonstration uses synthetic ADSL and ADAE to report treatment-emergent adverse events by treatment arm.
-- The operator approves a fixed table definition, including the groups and measures. When the agent requests it, the trusted environment calculates the result from the approved study snapshot. The agent presents the reviewed output.
-- If a small group or a combination of values raises a disclosure concern, hold the result for an operator’s review. The agent receives no cells while the result is held.
-
-The implementation, platform, statistical conventions, disclosure rules and release criteria below are proposals. Feature numbers identify records. The phase tables give the order of work.
-
-## Starting point
-
-The [public preview](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) ships a CLI, agent skill, synthetic demo and installer. The [document register](index.md) records accepted work on builds, distribution and installation. Ubuntu 24.04 x86-64 and experimental, unnotarized macOS on Apple Silicon have native preview checks.
-
-Three gaps determine the next milestone.
-
-| What works today | What remains to demonstrate |
+| Responsibility | Owner |
 | --- | --- |
-| [Queries](../src/gateway/data.rs) default to references. [Returning rows](../src/gateway/query.rs) requires separate permission. | The [demo](../examples/demo.py) gives the same account access to its CSV and configuration. A shell in that account can read them directly. |
-| The agent can discover datasets, inspect approved metadata and refine a result by handle. | The current command set has no fixed summary operation spanning ADSL and ADAE. Exporting rows for the agent to aggregate would defeat the goal. |
-| [Public package checks](features/F-00002/F-00002-native-preview.md) exercise a permitted trial-arm query, a restricted field and the audit trail. | Test the new workflow with a real shell agent, a separately computed expected table and the exact package intended for distribution. Earlier evaluations of other packages cannot establish this result. |
+| Select study sources, verify profiles, declare terminology and set access policy | Operator using TOML and authorized CLI operations |
+| Read clinical datasets, describe permitted fields, filter, project, refine handles, enforce disclosure policy and record decisions | Rowdalf |
+| Restrict direct access to files, accounts, credentials and other tools on the host | Deployment owner |
+| Derive analysis populations, run statistical methods and generate clinical tables, listings and figures | Downstream R, Python or SAS programs in an authorized environment |
 
-## Phase 1 · Produce one protected table
+A caller who can independently open the source file can bypass the CLI. Rowdalf cannot govern that separate access or control how a caller uses an approved response. A shell agent on the study machine therefore needs deployment controls if direct reads must be prevented. A mandatory local service would add operational complexity without changing the accountability for host access.
 
-**Priority P0.** Start on Ubuntu 24.04 x86-64 as the proposed reference host. Keep preview support and isolation claims separate on every platform.
+## How the preview works
 
-| Order | Planned work | Evidence needed to move on |
-| --- | --- | --- |
-| 1 | [Define what a shell agent may learn](features/F-00004/F-00004-disclosure-contract.md) | An operator can classify each visible output, including refusals and combined answers. |
-| 2 | [Isolate the agent](features/F-00005/F-00005-shell-isolation.md) | An ordinary shell can complete an approved request while study files, policies, private results and raw audit records remain inaccessible. |
-| 3 | [Compute the approved table](features/F-00010/F-00010-teae-by-arm.md) and [review flagged results](design/DS-00003-summary-review.md) | The trusted component calculates the table on demand. The agent receives only cleared results. An operator can inspect a held result and record a decision. |
-| 4 | [Check for disclosure across requests](features/F-00006/F-00006-disclosure-regression.md) | Run the checks from step 2 onward. Include a repeated request, a revoked grant, a restart and a case where a percentage would reveal a withheld count. |
-| 5 | [Evaluate the candidate independently](features/F-00007/F-00007-candidate-evaluation.md) | A fresh agent completes the task on two held-out variants. Report table accuracy and disclosure findings separately. |
+Start with the [public preview](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) and [workspace architecture](architecture/A-00001-workspace-boundaries.md). Native preview checks cover Ubuntu 24.04 x86-64 and experimental, unnotarized macOS on Apple Silicon. The next work focuses on query behavior.
 
-### The demonstration
+1. **Declare.** Account grants live in `config.toml`. Each study workspace has a `workspace.toml` source map and `policies/<dataset>.toml` files. See the [configuration lifecycle](architecture/A-00002-shell-agent-boundary.md).
+2. **Apply.** Authorized operators register a source and activate its policy. Editing a proposed source or policy file alone leaves the active revision in place. Verify effective permissions after a change.
+3. **Query.** The caller discovers permitted datasets and metadata, applies an equality filter and selects fields. The default result is a [query handle](terms/T-00001-query-handle.md#definition). A later request can refine the result.
+4. **Check delivery.** Computation and disclosure are separate permissions. The current [policy validator](../src/gateway/source.rs) limits explicit row grants to `ARMCD` and `ARM` under the `sdtm_ta` trial design profile. The [delivery check](../src/gateway/query.rs) also requires permission for cardinality, projected fields and all filter fields, including inherited filters.
 
-> Show the number and percentage of safety subjects in each treatment arm with at least one treatment-emergent adverse event. Explain who is in the denominator.
+The current binding profiles are generic, SDTM TA and SDTM DM. Test ADaM inputs through the generic profile. Reading a file does not establish that its study semantics, labels or values are appropriate to disclose. The operator must verify the binding and approved metadata.
 
-The operator approves the study snapshot and table. The agent reads the permitted definition, requests the named table and formats the released cells. Only the trusted component links subject and event records. An illustrative expected result follows.
+## Phase 1 · Make clinical queries reliable and verifiable
 
-| Synthetic safety population | Arm A (N = 120) | Arm B (N = 100) |
-| --- | ---: | ---: |
-| Subjects with at least one treatment-emergent adverse event, n (%) | 30 (25.0%) | 18 (18.0%) |
+**P0.** A clinical programmer or agent should be able to understand a study, form a query and refine it without seeing patient records. Start with synthetic TA, DM, ADSL and ADAE.
 
-Count a subject with three qualifying events once. Keep a subject with no events in the denominator. A second request to list the affected people must be refused. A request to rerun the table after excluding a selected individual must also be refused. The operator should be able to verify each decision.
-
-In a separate synthetic case, let an approved table trigger review. Show the operator the reason. Give the agent only a neutral status. Recheck the current grant, source revisions and disclosure policy before releasing any reviewed result. A rejected or expired review returns no cells.
-
-### How we would test it
-
-| Synthetic case | Expected observation |
+| Planned work | Evidence for completion |
 | --- | --- |
-| Change which subjects have events while preserving the approved counts | The agent receives the same table. No response or final report identifies which subjects changed. |
-| Add a second event for a subject who already has one | The subject count stays the same. |
-| Hide a count but show 2.0% for an arm of 100 subjects | The percentage reveals the count of two. If that count is protected, hold the entire result for operator review before sending anything. |
-| Give a different approved snapshot one more affected subject in Arm B | Recompute on request. Expect 19 (19.0%) in an isolated accuracy test. Check separately whether a caller may see both snapshots together. |
-| Remove the agent’s grant after a calculation starts | Collection is refused. The operator can verify why the result was withheld. |
+| [Define what a query may disclose](features/F-00004/F-00004-disclosure-contract.md) | Explicit examples for metadata, computation, row delivery, errors, tasks and audit decisions. |
+| [Configure a workspace from TOML](features/F-00008/F-00008-operator-setup.md) | An operator can apply a configuration, verify the active revision and demonstrate revocation. |
+| [Discover study metadata](features/F-00009/F-00009-study-metadata.md) and [interpret declared terms](features/F-00011/F-00011-declared-terminology.md) | Approved facts match independent synthetic references. Undeclared or withheld information stays unavailable. |
+| [Test disclosure across queries](features/F-00006/F-00006-disclosure-regression.md) | Paired studies with the same permitted facts and different protected records produce the expected observable behavior, including after restart and policy changes. |
+| [Qualify packaged readers](features/F-00007/F-00007-candidate-evaluation.md) | Report reader fidelity, useful agent outcomes and disclosure findings separately for the exact CLI and skill tested. |
 
-The first two cases need independent checks. A table can be numerically correct while its accompanying diagnostics still identify a subject.
+### First end-to-end exercise
 
-**Exit criteria.** Every released cell matches the independent reference on both variants. All expected denials and review holds occur. No confirmed disclosure or unresolved finding remains. A missing control, skipped evaluation or unavailable reference leaves the corresponding claim pending. Passing this exercise supports only the tested configuration and synthetic task.
-
-## Phase 2 · Make the workflow repeatable for another team
-
-**Priority P1.** Use the same protected workflow to find and remove setup and interpretation problems before allowing a wider range of questions.
-
-| Planned work | User outcome |
+| Request | Expected result under the proposed fixture policy |
 | --- | --- |
-| [Operator setup](features/F-00008/F-00008-operator-setup.md) | Validate a workspace, preview permissions, check effective access and undo changes safely. |
-| [Study metadata](features/F-00009/F-00009-study-metadata.md) | Identify permitted datasets, variables and declared relationships without reading subjects. |
-| [Declared terminology](features/F-00011/F-00011-declared-terminology.md) | Explain study codes with supporting declarations and identify unknowns. |
-| [Synthetic tutorial](features/F-00012/F-00012-study-tutorial.md) | Reproduce the table, a denied request and the operator’s audit review from a clean install. |
+| Discover TA, DM, ADSL and ADAE and describe approved fields | Authorized structure and declared meanings, with no sample patient rows |
+| Look up the approved TA design label for arm code `01` | The permitted design label, with the leading zero respected |
+| Filter synthetic ADAE on `TRTEMFL = Y` and refine the result in a new process | Opaque handles. A successful query alone reveals neither membership nor the number of subjects. |
+| Request subject identifiers, individual treatment assignments or event records | A denial without protected content in the response, error or caller-visible audit view |
+| Tighten and activate policy, then retry the previous handle | The earlier handle cannot restore revoked access |
 
-**Exit criteria.** An operator and a clinical programmer unfamiliar with the implementation can complete the guide without manual intervention from a developer. Review a second table proposal against the same disclosure tests before broadening the first definition. New combinations of approved outputs need their own review.
+This is a proposed test, not a description of the current single-dataset [demo](../examples/demo.py). Verify SAS7BDAT, XPT v5, XPT v8, CSV, Parquet and tabular RDS using a matrix of actual fixtures and operations. Record unsupported or untested combinations explicitly.
+
+**Exit criteria.** Demonstrate correct authorized reads and expected denials through the installed package. Resolve unexplained differences between paired fixtures. A confirmed disclosure fails qualification. A missing check remains pending. No statistics engine, background service or aggregate endpoint is required for this milestone.
+
+## Phase 2 · Make adoption repeatable
+
+- Publish the [synthetic study tutorial](features/F-00012/F-00012-study-tutorial.md). Have a second operator configure the study and a fresh agent reproduce the query exercise using only the documented instructions.
+- Document [same-host shell isolation](features/F-00005/F-00005-shell-isolation.md) as a deployment track. An isolated deployment must demonstrate that the agent can make approved queries while direct file reads and policy changes remain unavailable. Test this before claiming host isolation for any target.
+- Evaluate [basic aggregation](features/F-00010/F-00010-teae-by-arm.md) only if a concrete query needs it. Start with a proposed count or grouped count. Consider small groups, repeated requests and inference from combined answers. If introduced, hold risky results for [operator review](design/DS-00003-summary-review.md). Deferring the feature is acceptable.
+
+**Exit criteria.** A new team can reproduce and audit the core workflow. State which host assumptions were tested. Document the decision on aggregation independently.
+
+### Where the adverse-event table fits
+
+Keep the synthetic ADSL and ADAE exercise as an example of the downstream boundary. Rowdalf can help the programmer inspect the approved schema and construct a selection. A trusted R, Python or SAS program with separate authorization defines the safety population, links records, counts distinct subjects, calculates percentages and renders the table. A query handle does not grant an external program access to rows.
+
+The earlier proposal for a built-in treatment-emergent adverse event table is outside the product scope. Complex statistics and execution of arbitrary study programs stay downstream.
 
 ## Phase 3 · Qualify stable distribution
 
-**Priority P2.** Select the supported targets from actual evidence. Keep this backlog provisional until the installation model is settled.
-
-| Workstream | Required evidence for a support claim |
+| Workstream | Evidence for a support claim |
 | --- | --- |
-| Compatibility and maintenance | Exercise a clean install, upgrade, rollback and configuration migration. Preserve policy, state and audit integrity. Decide whether an explicit updater adds value over versioned installation. |
-| Platform trust | Verify installation, isolation and the table workflow per target. Evaluate Developer ID signing and notarization for macOS. Evaluate Windows separately. Neither expansion needs to delay a narrower stable release. |
-| Reader coverage | Publish a fixture-by-fixture matrix for the formats claimed. Include data types, missing values, labels, denied fields and audit checks for the installed CLI. |
-| Release review | Verify the exact binary, matching skill, installer and trusted runtime. Repeat the independent evaluation after relevant changes. Review notices, limits, recovery instructions and the [publication decision](decisions/D-00001-separate-publication.md). |
+| Compatibility | Verify clean install, upgrade, rollback and configuration migration. Preserve active policy, state and audit integrity. Evaluate explicit updates separately. |
+| Platforms | Reproduce native checks for each supported target. Assess macOS signing and notarization and Windows support separately. |
+| Release | Repeat reader, query and disclosure checks on the exact candidate and matching skill. Review notices, limitations, recovery instructions and the [publication decision](decisions/D-00001-separate-publication.md). |
 
-**Exit criteria.** A release reviewer can reproduce the checks and identify which targets, file formats, table definitions and deployment assumptions the evidence covers. Record remaining limitations explicitly. Stable distribution does not authorize use with a particular real study.
+**Exit criteria.** A reviewer can identify the tested package, targets, reader fixtures and disclosure policies and reproduce the checks. Document remaining limitations before publishing.
 
-## Decisions for the first design review
+## Next design review
 
-| Decision | Proposed starting point | What would change it |
-| --- | --- | --- |
-| Who runs trusted computation? | Compare separate OS accounts and a narrow local service with a confined agent that can invoke only an operator-controlled study tool. See the [draft architecture](architecture/A-00002-shell-agent-boundary.md). | The chosen approach must preserve shell access for ordinary work, bind requests to a caller and support revocation. Reject a design that simply hands the agent the operator’s access. |
-| How do we keep an on-demand result current? | Pin the approved definition and source revisions at the start. Verify them again along with caller permissions before delivery. | A change during calculation must prevent release of a stale result. Decide whether a subsequent request requires new operator approval. |
-| Who may clear a held result? | Give a separately authorized operator permission to resolve a flag within policy. Explicit prohibitions still apply. | Agree on review triggers, reviewer authority, expiry and whether wait times themselves reveal protected facts. No universal cell threshold is assumed. |
-| What does the demonstration establish? | Verify one fixed table under the agreed policy. Keep general row grants outside the protected agent workflow. | Additional populations, arbitrary code, interactive aggregates and real-study use each require a separate decision. |
+1. Which metadata can be trusted for each study? Start with explicit allowlists for fields, attributes and declared codelists. Test sensitive free text separately.
+2. Do ADSL and ADAE need dedicated binding profiles? Start with generic bindings and document concrete validation gaps before adding new profiles.
+3. What makes configuration changes understandable? Compare the proposed TOML with the active revision and demonstrate how an operator confirms revocation.
 
-## Next work and tracking
-
-Review the [proposed allow and deny matrix](features/F-00004/F-00004-disclosure-contract.md) and construct the synthetic reference cases. Then run a small isolation experiment that permits one metadata request and refuses direct file access. A failed experiment should change the architecture before we build the table interface.
-
-Use this page for sequencing and the [docbokki register](index.md) for scope, acceptance criteria and evidence. Update both when a milestone changes. Record significant design choices in a decision record after review. Follow the [contributor guide](../CONTRIBUTING.md) to link implementation PRs and verification results. Keep held-out inputs, answer keys and raw evaluation traces outside the public repository.
+Use the [docbokki register](index.md) for planned features, review status and evidence. This roadmap sets their order. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

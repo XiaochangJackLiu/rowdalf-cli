@@ -9,33 +9,21 @@ approval: null
 
 # Hold sensitive summaries for operator review
 
-An operator can approve a table definition in advance. A particular calculation can still reveal a protected fact. Keep that result in the trusted environment until an authorized operator reviews it.
+This draft applies only if Rowdalf introduces limited aggregates. The current CLI has no summary or review operation. Complex statistics, clinical table generation and execution of R, Python or SAS programs belong downstream.
 
-## Proposed outcomes
+## Proposed behavior
 
-| Situation | What Rowdalf does | What the agent can see |
-| --- | --- | --- |
-| Unauthorized request or altered definition | Deny before computation | A refusal with no patient information |
-| Approved computation passes all release checks | Record the decision and release the approved result | Permitted table cells and approved context |
-| A small group, combination of facts or earlier release raises concern | Hold the entire result for an operator | No table values or explanation of the trigger |
-| Missing policy, invalid source, unavailable audit or failed review storage | Stop delivery and alert the operator | No values and no claim that a review was queued |
+Declare permitted operations, dimensions and disclosure rules in operator-controlled configuration. Keep individual review decisions and audit history in protected runtime state. Rewriting a policy file must never approve a pending result.
 
-## Review and collection
+- Deny unauthorized requests before computation. Compute an approved aggregate on demand. Check the complete output against the active rules and prior releases.
+- Hold the whole result inside the trusted environment when a small group or a combination of facts raises concern. The agent sees no cells or reason for the flag.
+- Allow an authorized operator to reject the result or clear it within policy. Bind the decision to the caller, workspace, inputs, definition, result and policy versions. Review cannot override a mandatory prohibition.
+- Check for changed permissions, concurrent releases and stale approvals before delivery. Reject expired decisions. Withhold output if required audit or review state is unavailable.
 
-1. Bind the review to the authenticated caller, workspace, definition, source revisions, policy, proposed output and prior release history. Keep the calculation, reasons and any protected evidence outside the agent account.
-2. Give the agent an opaque request reference and a neutral pending status. Use the same pending response for ordinary processing and review. Never include a group name, cell value, threshold, subject identifier or count of flagged cells in that response.
-3. A separately authorized reviewer can reject the result or clear a concern within the approved policy. Record the decision and reason. An operator cannot use review to waive a mandatory prohibition. A changed table or policy requires a new calculation.
-4. Before collection, check the caller, authorization, versions, intervening releases, decision and audit availability again. A revoked grant, stale input, changed risk or expired review cannot release the old result. Dispose of expired material under an operator-defined retention rule.
-5. Check concurrent requests together before release so two individually acceptable tables cannot bypass the combined-output rule. Link each decision to its request in the protected audit trail.
+## Verification if adopted
 
-## Questions to test
+Check rejection, clearance, unattended expiry, restart, repeated requests and revocation. Compare caller-visible statuses and delays for paired synthetic fixtures. A different wait time might reveal that a particular group is small. If that risk cannot be controlled, keep the operation disabled.
 
-A neutral message can still reveal information if only a small group causes a long wait. Compare the observable status sequence and time to completion for matched requests. If the difference discloses a protected fact, test a common review schedule for every table in that class or disable the class. Do not claim that a generic message eliminates inference.
-
-Exercise an ordinary release, reviewer clearance, rejection, unattended expiry, a restart, duplicate requests, stale approval, a second caller and a failed audit write. Confirm that the agent cannot approve its own result, fetch held cells or learn why a particular group triggered review.
-
-- [Produce a fixed treatment-emergent adverse event table by arm](../features/F-00010/F-00010-teae-by-arm.md "F-00010")
-
-- [Test patient-level disclosure across requests](../features/F-00006/F-00006-disclosure-regression.md "F-00006")
-
-- [Define what a shell agent may learn](../features/F-00004/F-00004-disclosure-contract.md "F-00004")
+- [Evaluate basic aggregation for downstream analysis](../features/F-00010/F-00010-teae-by-arm.md "F-00010")
+- [Test patient-level disclosure across queries](../features/F-00006/F-00006-disclosure-regression.md "F-00006")
+- [Define what a Rowdalf query may disclose](../features/F-00004/F-00004-disclosure-contract.md "F-00004")

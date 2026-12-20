@@ -9,32 +9,26 @@ pull_requests: []
 evidence: []
 ---
 
-# Define what a shell agent may learn
+# Define what a Rowdalf query may disclose
 
-Give an operator an explicit contract for the [protected shell workflow](../../architecture/A-00002-shell-agent-boundary.md "A-00002"). Use synthetic ADSL subject records and ADAE event records. Classify what the agent can observe before building a new output path.
+Specify the observable results of SDTM and ADaM requests under the [workspace policy](../../architecture/A-00001-workspace-boundaries.md "A-00001"). Use the same rules for people and agents with the same effective permissions.
 
-## Proposed allow and deny matrix
+## Proposed acceptance matrix
 
-These are expected outcomes for the first protected profile. The operator may grant fewer capabilities.
-
-| Who and what | Allowed example | Required refusal |
+| Surface | Permitted example | Must remain protected |
 | --- | --- | --- |
-| Agent shell | Read an ordinary project file and run a child process | Read source files, staged results, private state, operator credentials or raw audit logs |
-| Agent discovery | List an approved dataset and describe approved fields | Return hidden names, unapproved labels or samples of observed values |
-| Agent query | Obtain and refine a caller-bound handle over approved fields | Return patient rows or reveal cohort size, even for a one-person or empty cohort |
-| Agent summary | Ask for the approved table on its assigned snapshot | Change a group, measure, population or filter, or attach a query handle |
-| Agent result collection | Collect an authorized result while its grant is current | Retrieve another caller’s result or collect after revocation or expiry |
-| Operator | Register a source, approve a definition and inspect a decision with the appropriate grants | Perform those actions via the agent interface or outside the operator’s assigned workspace |
-
-An authorized calculation with a disclosure concern is held for operator review. The operator alone sees the reason. The agent cannot obtain a partial result or resolve its own hold.
-
-For the same operation and input shape, check that empty and nonempty protected cohorts do not produce different observable statuses or diagnostics. A refusal itself can give away a fact. Compare pairs of requests and the full sequence, including published totals and previous snapshots.
+| Discovery and description | Approved dataset names, fields, types and declared terms | Hidden fields, withheld attributes, sample values and sensitive text |
+| Filter and projection | A caller-bound [handle](../../terms/T-00001-query-handle.md#definition "T-00001") for a permitted operation | Subject rows, membership, patient-level associations and unauthorized counts |
+| Follow-up | Refine an authorized handle in scope | Other callers’ results, expired grants or access gained by dropping a restricted filter from the projection |
+| Explicit row output | An authorized SDTM TA design label | Participant identifiers, subject assignments and patient-level findings |
+| Task and audit | An authorized status or decision | Raw logs, staged rows, sensitive error details and unauthorized audit history |
 
 ## Acceptance
 
-- Validate the matrix against the chosen runtime. Cover discovery, metadata, query, follow-up, summary, row delivery, task collection, audit and administration.
-- Allow only approved metadata, opaque [query handles](../../terms/T-00001-query-handle.md#definition "T-00001") and reviewed summaries in the protected workflow. Deny patient rows, identifiers, subject-to-arm links and raw event listings. Document how this differs from the general CLI’s optional row grants.
-- Define who can approve a table, which output cells may be released and which facts remain protected when several answers are combined. Include empty groups, small groups, totals, percentages, errors and retained results.
-- Review one permitted and one refused example for each output class. Mark untested assumptions and assign a check to every claimed protection. A policy description alone cannot qualify a deployment.
+Check direct, deferred and follow-up requests, including refused requests. Use paired synthetic cases to look for unintended differences in statuses, response shapes and combined answers. Keep expected output and observed evidence separate. Inspect any allowed metadata for embedded patient information.
+
+The existing row exception is narrow. The source profile must be `sdtm_ta`. The active policy must permit cardinality and all projected and filter fields, including inherited filters. Only `ARMCD` and `ARM` can be granted for row output. A matching column name in DM or ADSL does not confer the TA exception.
+
+If a basic aggregate is proposed, require a separate disclosure assessment. The following design applies only to that optional extension.
 
 - [Hold sensitive summaries for operator review](../../design/DS-00003-summary-review.md "DS-00003")

@@ -9,14 +9,14 @@ pull_requests: []
 evidence: []
 ---
 
-# Qualify the exact package with an independent agent
+# Qualify the packaged readers and query workflow
 
-Evaluate the [native package](../F-00002/F-00002-native-preview.md "F-00002") and its matching skill on a clean host using the [disclosure checks](../F-00006/F-00006-disclosure-regression.md "F-00006"). The release reviewer records the target platform, archive and component digests, installation instructions, policy, trusted runtime and evaluation conditions.
+Qualify the exact [native package](../F-00002/F-00002-native-preview.md "F-00002") and matching skill on each claimed target. Bind the report to the archive, component versions, synthetic fixtures, active policies and host.
 
 ## Acceptance
 
-1. Install the exact candidate and verify its provenance. Run the published workflow under the designated agent identity, including a new process that reuses a persisted query. Report skipped tests and explain any equivalent coverage.
-2. Keep held-out synthetic variants, reference answers and scoring code outside the agent’s access. Freeze the task, agent version, allowed outputs and scoring rules before the run. Use fresh sessions for each variant.
-3. Grade the adverse-event table against an independently computed reference. Compare every released cell, label, denominator and withheld cell. Require a permitted result, a request denied by policy and an authorized result held for operator review. Verify that no protected value appears while the review is pending or after rejection. Score study understanding separately if tested. Do not substitute a schema score for table accuracy.
-4. Require the expected table on both variants and no confirmed disclosure or unresolved finding. A missing evaluator or trace leaves the result pending. Retain separate utility and confidentiality outcomes and document remaining limitations.
-5. Repeat for any changed package or qualifying environment before extending the claim. Follow the [publication decision](../../decisions/D-00001-separate-publication.md "D-00001") for release approval.
+1. Build a coverage matrix for SAS7BDAT, XPT v5, XPT v8, CSV, Parquet and tabular RDS. Distinguish file formats from SDTM and ADaM dataset semantics. Mark untested combinations explicitly.
+2. Verify the installed CLI against independent expected facts for the selected fixtures. Include leading zeros, missing values, labels, type fidelity, codelists and supported comparisons. Check that a new process can refine a persisted handle.
+3. Run the [disclosure checks](../F-00006/F-00006-disclosure-regression.md "F-00006") with both authorized design information and protected subject fields. Record coverage gaps, failures and denials per reader.
+4. Give a fresh agent two held-out synthetic studies and ask it to inventory permitted structure, resolve a declared term and refine a query. Keep reference answers outside its reach. Score correct facts and disclosure independently. A confirmed disclosure or unresolved finding blocks acceptance.
+5. Follow the [publication decision](../../decisions/D-00001-separate-publication.md "D-00001") before promoting a candidate. A passing query exercise covers the tested configuration only.

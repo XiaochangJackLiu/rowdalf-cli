@@ -9,14 +9,13 @@ pull_requests: []
 evidence: []
 ---
 
-# Isolate a shell agent from study files
+# Verify isolation for deployments with shell agents
 
-Let an agent run ordinary shell commands on the study host while a trusted component performs approved data operations. Start with the [proposed account separation](../../architecture/A-00002-shell-agent-boundary.md "A-00002") and the [disclosure contract](../F-00004/F-00004-disclosure-contract.md "F-00004").
+A deployment owner may need to keep an agent with shell access away from study files on the same host. Document and test that environment separately from the [query contract](../F-00004/F-00004-disclosure-contract.md "F-00004"). This work is required before claiming protection against direct file access in that deployment.
 
 ## Acceptance
 
-- Supply a repeatable synthetic setup, identity diagram, preflight check and teardown on one named OS and architecture. Document which steps require an operator.
-- In the agent account, show that a normal project file is readable and an approved study request succeeds. Verify the account and its child processes cannot read study files, private state, staged results or raw audit logs, or change grants, sources or executable code used by the trusted component.
-- Reject an unrecognized caller or workspace. Confirm that a second agent cannot reuse the first agent’s handles or tasks. Deny administrative requests through the agent interface.
-- Revoke access between submission and collection and repeat after a restart. Withhold protected output when identity, policy or required audit recording is unavailable. Report each control separately.
-- Preserve the existing local demo as a learning example. Label it clearly so an operator cannot mistake it for the isolated setup.
+- Identify the OS, accounts, allowed tools and trusted components. Show how the agent submits a query without receiving the operator’s full authority.
+- Show that the agent and its child processes can read ordinary project files and obtain an authorized response but cannot independently read study files, private results, policy credentials or raw audit logs.
+- Verify that the agent cannot change the effective policy or collect another caller’s results. Check revocation and restart.
+- Document prerequisites and residual risks. The local demo shares an account with its files and cannot establish this property. Compare deployment approaches only when a host requires this guarantee.
