@@ -1,0 +1,57 @@
+name: Stage verified native previews
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Exact reviewed main commit
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  candidate:
+    if: >-
+      github.repository_id == '1504075376' && github.event.repository.private == false &&
+      github.ref == 'refs/heads/main' && inputs.revision == github.sha
+    name: Verify and attest ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - runner: macos-15
+            target: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Exercise the installed candidate
+        env:
+          TARGET: ${{ matrix.target }}
+          BUILD_HOST: ${{ runner.environment }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/candidate"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/candidate/*.tar.gz
+          create-storage-record: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-${{ matrix.target }}
+          path: ${{ runner.temp }}/candidate/*.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+          compression-level: 0

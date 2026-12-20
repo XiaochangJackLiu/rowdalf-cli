@@ -10,47 +10,27 @@ Use the governed CLI to obtain query handles when an analysis needs a subset
 of a protected dataset. Keep intermediate results inside the workspace.
 This example uses protocol v1 and a synthetic adverse-events dataset.
 
-## Install the CLI and project skill offline
+## Install the project skill
 
-The first public version targets only Ubuntu 24.04 LTS x86-64. For this offline
-procedure, stage `install.sh`, `archive.sha256`, `package.sha256` and one
-`rowdalf-VERSION-ubuntu-24.04-x86_64.tar.gz` using its approved version in
-the filename. The archive contains the executable and this matching skill.
+Use the verified Rowdalf CLI archive for your machine. Follow the [release instructions](https://github.com/XiaochangJackLiu/rowdalf-cli#install-a-prebuilt-binary) and keep the CLI and skill from the same archive together. The macOS pre-release is experimental and unnotarized.
 
-Run this step as the ordinary installation owner on Ubuntu 24.04 LTS x86-64.
-Stage one version in a trusted directory. Set `ROWDALF_BUNDLE` to its absolute
-path, `ROWDALF_INSTALL` to a new absolute path under a directory you own, and
-`ROWDALF_PROJECT` to the physical path of an existing project you own on the
-harness filesystem. Inside a Git repository, use the nearest Git root. Choose
-directories that other users cannot write to.
-
-Obtain the installer SHA-256 (`ROWDALF_INSTALLER_SHA256`) and the Ubuntu record
-SHA-256 (`ROWDALF_REVIEW_SHA256`) independently of the staged files. For a
-private candidate, use the owner's exact review record. For a public release,
-first authenticate the publisher through an independent channel and verify the
-signed release record for these assets. Stop if either trusted digest is
-missing. The installer takes the verified record digest as input.
+Run this from the root of a trusted agent project as the project owner. Set `ROWDALF_INSTALL` to the verified installation directory. Check that the project's `.agents` directory is under your control. Stop if a skill is already present and review it before making any change.
 
 ```sh
-set -eu
-: "${ROWDALF_BUNDLE:?set the trusted staging directory}"
-: "${ROWDALF_PROJECT:?set the existing project root}"
-: "${ROWDALF_INSTALL:?choose a new installation directory}"
-: "${ROWDALF_INSTALLER_SHA256:?supply the verified installer digest}"
-: "${ROWDALF_REVIEW_SHA256:?supply the verified Ubuntu record digest}"
-actual=$(sha256sum < "$ROWDALF_BUNDLE/install.sh")
-test "$actual" = "$ROWDALF_INSTALLER_SHA256  -" || { echo 'Installer checksum mismatch' >&2; exit 1; }
-sh "$ROWDALF_BUNDLE/install.sh" --review-sha256 "$ROWDALF_REVIEW_SHA256" \
-  --project "$ROWDALF_PROJECT" "$ROWDALF_BUNDLE" "$ROWDALF_INSTALL"
+(
+  set -eu
+  : "${ROWDALF_INSTALL:?set the verified installation directory}"
+  test -x "$ROWDALF_INSTALL/rowdalf"
+  test -f "$ROWDALF_INSTALL/SKILL.md"
+  test ! -L .agents
+  test ! -L .agents/skills
+  mkdir -p .agents/skills
+  mkdir .agents/skills/rowdalf
+  cp "$ROWDALF_INSTALL/SKILL.md" .agents/skills/rowdalf/SKILL.md
+)
 ```
 
-On success, the installer prints the executable and project skill paths. The
-pair is `$ROWDALF_INSTALL/rowdalf` and
-`$ROWDALF_PROJECT/.agents/skills/rowdalf/SKILL.md`. The operator supplies the
-verified executable path and assigned workspace ID to the caller. Start a fresh
-agent session in the project and check that its skill catalog resolves
-`rowdalf` to that exact file. If another skill takes precedence, stop and ask
-the operator to resolve the conflict.
+Confirm that the harness resolves the expected skill and executable. Begin a fresh session.
 
 ## Discover your workspace
 
