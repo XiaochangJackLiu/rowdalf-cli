@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="assets/rowdalf.png" width="112" height="112" alt="Rowdalf">
+  <img src="assets/rowdalf.png" width="224" height="224" alt="Rowdalf, a wizard guarding a bridge against a fire demon">
+  <br>
+  <strong>YOU SHALL NOT PASS</strong>
 </p>
 
 # Rowdalf CLI
@@ -36,7 +38,8 @@ Run the following in Bash or zsh as your ordinary user. It requires a current [G
   gh release download "v$version" --repo "$repo" --pattern "$name.tar.gz" --dir "$tmp"
   gh attestation verify "$tmp/$name.tar.gz" --repo "$repo" \
     --signer-workflow "$repo/.github/workflows/candidate.yml" \
-    --source-ref refs/heads/main --deny-self-hosted-runners
+    --source-ref refs/heads/main --source-digest 43324c67aec9a841eeffa07a385e5431cf0531f7add4975027fda2b1124c8fbb \
+    --deny-self-hosted-runners
   install_dir="$HOME/.local/opt/rowdalf/$version"
   mkdir -p "$HOME/.local/opt/rowdalf"
   mkdir "$install_dir"

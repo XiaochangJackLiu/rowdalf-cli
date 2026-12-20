@@ -10,7 +10,7 @@
 ## Features
 
 - [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — accepted
-- [F-00002 Install and use the native CLI preview](features/F-00002/F-00002-native-preview.md "F-00002") — active
+- [F-00002 Install and use the native CLI preview](features/F-00002/F-00002-native-preview.md "F-00002") — delivered
 
 ## Designs
 
