@@ -9,7 +9,7 @@
 
 ## Features
 
-- [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — active
+- [F-00001 Check native CLI builds on GitHub Actions](features/F-00001/F-00001-native-builds.md "F-00001") — delivered
 
 ## Designs
 
