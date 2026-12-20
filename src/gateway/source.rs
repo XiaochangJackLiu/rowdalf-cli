@@ -1,4 +1,5 @@
 use super::principal::Principal;
+mod dataset_json;
 mod rows;
 #[cfg(test)]
 pub(super) use rows::SCANS;
@@ -76,6 +77,7 @@ enum Format {
     XptV5,
     XptV8,
     Csv,
+    DatasetJson,
     Parquet,
     Rds,
 }
@@ -216,6 +218,7 @@ struct Inspected {
     schema: Schema,
     columns: Vec<String>,
     r_object: Option<rds2rust::RObject>,
+    json_rows: Option<dataset_json::Rows>,
 }
 
 impl Source {
@@ -290,6 +293,7 @@ impl Binding {
 
     fn read_schema(&self, file: &mut File, catalog: Option<&File>) -> Result<Inspected> {
         let mut r_object = None;
+        let mut json_rows = None;
         let (schema, member) = match self.format {
             Format::Sas7bdat => {
                 let mut table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
@@ -395,6 +399,11 @@ impl Binding {
                     Some(table.schema().dataset_name().to_owned()),
                 )
             }
+            Format::DatasetJson => {
+                let (schema, name, rows) = dataset_json::read(file)?;
+                json_rows = Some(rows);
+                (schema, Some(name))
+            }
             Format::Csv => {
                 let mut csv = csv::Reader::from_reader(file.try_clone()?);
                 let fields = csv
@@ -488,6 +497,7 @@ impl Binding {
             schema,
             columns,
             r_object,
+            json_rows,
         })
     }
 }

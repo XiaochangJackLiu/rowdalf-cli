@@ -36,6 +36,11 @@ impl Source {
                 let selection = plan.compile(&inspected.schema)?;
                 file.rewind()?;
                 match self.binding.format {
+                    Format::DatasetJson => inspected
+                        .json_rows
+                        .as_ref()
+                        .ok_or(Error::Denied)?
+                        .execute(&inspected.schema, &selection, &mut emit)?,
                     Format::Csv => {
                         for record in csv::Reader::from_reader(file).records() {
                             let row = record.map_err(|_| Error::Denied)?;

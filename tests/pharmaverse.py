@@ -1,9 +1,7 @@
-"""Run the Unix gateway test with pinned public CSV fixtures outside the checkout."""
+"""Run the Unix gateway test with pinned Pharmaverse R workspaces outside the checkout."""
 
 import argparse
-import csv
 import hashlib
-import json
 import os
 from pathlib import Path
 import re
@@ -11,15 +9,15 @@ import subprocess
 import tarfile
 import tempfile
 
-# Pin the CSV bytes, independent of GitHub's compression and tar metadata.
+# Pin the R workspace bytes, independent of GitHub's compression and tar metadata.
 SOURCES = {
     "sdtm": (
         "0357d9c44f22d2665db2c746fc7aa13b01be736b",
-        "e668734648ca76e46a5f9a0d89bd6b19fe11e3098594d9d5a28c97db258da576",
+        "6345ae2c7168e3c25cafbaf80045e06a43a8a44b68949c883d9d412ed09beb17",
     ),
     "adam": (
         "c7d3881173b01504286cf6784622420401ddaa41",
-        "c903d420750e89cb64020fcdb027ee958a6845cf3b8a6eec344b4de8deef0570",
+        "e870225c7e002287971c3cda1720c68b2e7dc3509a5a306558753350283ccb22",
     ),
 }
 
@@ -36,16 +34,15 @@ def prepare(kind, target, archives):
             check=True,
         )
 
-    prefix = f"{repo}-{revision}/inst/extdata/"
+    prefix = f"{repo}-{revision}/data/"
     hashes = {}
-    cases = []
     total = 0
     with tarfile.open(archive, "r:gz") as source:
         for entry in source:
             if not entry.name.startswith(prefix):
                 continue
             filename = entry.name[len(prefix):]
-            if not re.fullmatch(r"[a-z0-9_]+\.csv", filename):
+            if not re.fullmatch(r"[a-zA-Z0-9_]+\.rda", filename):
                 continue
             total += entry.size
             if (not entry.isfile() or filename in hashes or
@@ -53,25 +50,12 @@ def prepare(kind, target, archives):
                 raise ValueError(f"Unexpected archive entry for {repo}")
             data = source.extractfile(entry).read()
             hashes[filename] = hashlib.sha256(data).hexdigest()
-            name = f"{kind.upper()}_{Path(filename).stem}"
-            (target / (name + ".csv")).write_bytes(data)
-            # Compare the gateway's field order to an independent header reader.
-            header = data.split(b"\n", 1)[0].decode("utf-8-sig")
-            columns = next(csv.reader([header]))
-            try:
-                data.decode("utf-8")
-                utf8 = True
-            except UnicodeDecodeError:
-                utf8 = False
-            if utf8 != (name != "SDTM_ts"):
-                raise ValueError(f"Unexpected UTF-8 status for {name}")
-            cases.append(dict(name=name, columns=columns))
+            (target / f"{kind}_{filename}").write_bytes(data)
 
     manifest = "".join(f"{key} {hashes[key]}\n" for key in sorted(hashes))
     if hashlib.sha256(manifest.encode()).hexdigest() != expected:
-        raise ValueError(f"CSV inventory or contents changed for {repo} at {revision}")
-    print(f"{repo}: {len(cases)} files, {sum(len(c['columns']) for c in cases)} fields", flush=True)
-    return cases
+        raise ValueError(f"R workspace inventory or contents changed for {repo} at {revision}")
+    print(f"{repo}: {len(hashes)} R workspaces verified", flush=True)
 
 
 def main():
@@ -84,13 +68,16 @@ def main():
         parser.error("This test uses the Unix workspace implementation.")
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp).resolve()
-        cases = [case for kind in SOURCES for case in prepare(kind, target, args.archives)]
-        (target / "cases.json").write_text(json.dumps(cases), encoding="utf-8")
+        for kind in SOURCES:
+            prepare(kind, target, args.archives)
+        # Run R only after checking both pinned inventories. No packages needed.
+        script = Path(__file__).resolve().with_suffix(".R")
+        subprocess.run(["Rscript", "--vanilla", script], cwd=target, check=True)
         subprocess.run(
             ["cargo", "test", "--locked", "--offline", "--lib",
-             "gateway::tests::metadata::pharmaverse_csv", "--", "--ignored", "--exact", "--nocapture"],
+             "gateway::tests::metadata::pharmaverse_rds", "--", "--ignored", "--exact", "--nocapture"],
             cwd=Path(__file__).resolve().parents[1],
-            env=dict(os.environ, ROWDALF_PHARMAVERSE=str(target)),
+            env=dict(os.environ, ROWDALF_FIXTURES=str(target)),
             check=True,
         )
         if not (target / "completed").exists():

@@ -30,7 +30,7 @@ impl Cell {
         })
     }
 
-    fn literal(value: &Scalar, kind: &str) -> Result<Self> {
+    pub(super) fn literal(value: &Scalar, kind: &str) -> Result<Self> {
         match (kind, value) {
             ("string" | "factor", Scalar::Text(s)) => Ok(Self::Text(s.clone())),
             ("boolean", Scalar::Boolean(b)) => Ok(Self::Boolean(*b)),
