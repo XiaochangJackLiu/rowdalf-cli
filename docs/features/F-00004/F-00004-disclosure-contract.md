@@ -5,7 +5,8 @@ type: feature
 slug: disclosure-contract
 state: planned
 approval: null
-pull_requests: []
+pull_requests:
+- https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6
 evidence: []
 ---
 
