@@ -1,12 +1,20 @@
 # Rowdalf for clinical programming
 
-**Product direction · Draft for review · 21 December 2026**
+**Product definition · 21 December 2026**
 
-A statistical programmer asks an agent to create an analysis dataset, write a table program or build a Shiny app. The agent works in the same computing environment as the study files. Rowdalf is the standalone CLI the agent uses to investigate SDTM and ADaM datasets under an explicit disclosure policy.
+Rowdalf is a standalone clinical dataset gateway. It lets statistical programmers and their agents investigate SDTM and ADaM datasets, check proposed selections and write downstream programs using authorized study definitions. A programmer should be able to assign a study and a task without hand-editing configuration.
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
 [Phase 1](plans/phase-1-checks.md) tested governed queries, descriptions, declared terminology and validation. It used prepared responses for the blind programming exercise. The automatic setup and semantic discovery described below are [Phase 2 goals](plans/phase-2.md). The [operator guide](operator-setup.md) describes the existing configuration process.
+
+## Product commitments
+
+1. **Keep the scope on datasets.** Explain structure, exact representations, roles, declared relationships and available evidence. The approved study documents and study team remain authoritative for clinical decisions. A study can be useful before its documentation is complete.
+2. **Automate the routine work.** Let the agent manage reproducible configuration within independently established permissions. Keep manual operation available. A trusted policy owner resolves exceptional access decisions.
+3. **Keep observations private.** Profile locally with deterministic code. A proposed classification never grants access. Changing only patient observations must not change the authorized meaning, ordering or availability of a declaration.
+4. **Make uncertainty useful.** Distinguish a physical fact, a suggested interpretation and a confirmed declaration. If a rule is unresolved, identify the missing evidence and continue work that does not depend on it.
+5. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
 
 ## The programmer’s workflow
 
@@ -74,4 +82,8 @@ For example, two studies can share the same approved severity scale while only o
 | Deployment owner and future access and execution gateway | Restrict direct access to files, credentials, processes and real execution output. Govern access to approved documents and runtime feedback. The separate gateway is outside this repository. |
 | Downstream programs | Derive populations, join datasets, perform statistics and produce deliverables in the trusted environment. A Rowdalf handle grants no direct access to patient rows. |
 
-Rowdalf can operate independently. On a shared machine, a shell able to open the original files can bypass the CLI. Any deployment claiming the full privacy guarantee must also verify those other routes, including child processes, IDE indexing, error messages, telemetry and browser tools. See the [deployment checks](features/F-00005/F-00005-shell-isolation.md) and [proposed authority boundary](decisions/D-00002-agent-managed-setup.md).
+On a shared machine, a shell able to open the original files can bypass the CLI. Any deployment claiming the full privacy guarantee must also verify those other routes, including child processes, IDE indexing, error messages, telemetry and browser tools. See the [deployment checks](features/F-00005/F-00005-shell-isolation.md) and [authority decision](decisions/D-00002-agent-managed-setup.md).
+
+## How to judge success
+
+Give a new programmer an assigned workspace and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.
