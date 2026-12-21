@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00005
 type: design
 slug: semantic-inference
-state: draft
-approval: null
+state: active
+approval:
+  commit: 7a8f349c9bc09b4233a893e09b04d756fc456679f3514154c7741b787bdf8a27
+  blob: 5e97549427d647fd116f58a0f61a00a7e5d89b1615bd98dbad5785c52f5b9588
 ---
 
 # Infer clinical roles without disclosing observations

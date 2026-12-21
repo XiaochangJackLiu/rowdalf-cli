@@ -11,7 +11,7 @@ The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishe
 | Question | Design | Review status | First test |
 | --- | --- | --- | --- |
 | Which facts can reach a model? | [Disclosure policy](../design/DS-00004-disclosure-policy.md) | Approved | Change which severity levels occur. The approved scale stays identical. |
-| How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Draft | Suggest a role from permitted evidence. Never guess its affirmative code. |
+| How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Approved | Suggest a role from permitted evidence. Never guess its affirmative code. |
 | Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Draft | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
 
 ## First demonstration
