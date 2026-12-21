@@ -3,9 +3,10 @@ schema: 3
 uid: F-00016
 type: feature
 slug: study-semantics
-state: planned
+state: active
 approval: null
-pull_requests: []
+pull_requests:
+- https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7
 evidence: []
 ---
 
