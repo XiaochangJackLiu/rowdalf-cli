@@ -36,7 +36,7 @@
 ## Decisions
 
 - [D-00001 Separate build checks from binary distribution](decisions/D-00001-separate-publication.md "D-00001") — accepted
-- [D-00002 Separate agent-managed setup from disclosure authority](decisions/D-00002-agent-managed-setup.md "D-00002") — proposed
+- [D-00002 Separate agent-managed setup from disclosure authority](decisions/D-00002-agent-managed-setup.md "D-00002") — accepted
 
 ## Terms
 

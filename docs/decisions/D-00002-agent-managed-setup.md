@@ -3,8 +3,10 @@ schema: 3
 uid: D-00002
 type: decision
 slug: agent-managed-setup
-state: proposed
-approval: null
+state: accepted
+approval:
+  commit: 3faf35433efe9b4cd7c4aa185a6158c6b2c43f1e188de44303da99688a7aa43a
+  blob: fe1da5f7fe4f3f1e1480cfbf90a1a23ce2c57663070e73505cdf5667959a8264
 ---
 
 # Separate agent-managed setup from disclosure authority
