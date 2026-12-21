@@ -1,7 +1,7 @@
 ---
 name: rowdalf
-description: Discover approved study metadata, validate a proposed selection and
-  query a governed Rowdalf result by reference.
+description: Set up assigned clinical studies, look up approved SDTM and ADaM definitions,
+  validate selections and query governed results by reference.
 ---
 
 # Rowdalf CLI skill
@@ -32,6 +32,79 @@ Run this from the root of a trusted agent project as the project owner. Set `ROW
 ```
 
 Confirm that the harness resolves the expected skill and executable. Begin a fresh session.
+
+## Set up an assigned managed study
+
+Use this section only for the Phase 2 build and a managed assignment. An
+operator provisions the trust policy. Use the restricted data tool supplied by
+the deployment. Never inspect study paths, run admin commands, read private
+reviews or send populated output, screenshots or logs to a model. Where the
+tool accepts JSON only, send one version 1 envelope per call.
+
+1. Ask for `inventory`. It returns the approved template, logical source
+   groups, current `base` and policy `epoch`. Use only the necessary assigned
+   names. Do not infer a physical path or enumerate the host.
+2. Prepare a project named `rowdalf.toml` in the agent project or construct
+   the same text in memory. Use the assigned workspace and returned template.
+   Supply one group per selected collection. No paths, permissions or codes.
+3. Send `apply` with that exact text, base and epoch. The following values
+   are illustrative. Substitute the actual inventory. On denial, refresh the
+   inventory and reassess. Never retry by adding authority or changing roots.
+
+```toml
+version = 1
+workspace = "assigned"
+template = "clinical-v1"
+
+[[sources]]
+collection = "analysis"
+datasets = ["ADSL", "ADAE"]
+```
+
+```sh
+"$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE" inventory
+"$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE" apply 0 1 < rowdalf.toml
+```
+
+The equivalent JSON calls for this example are
+
+```json
+{"version":1,"command":{"op":"inventory"}}
+```
+
+```json
+{"version":1,"command":{"op":"apply","base":0,"epoch":1,"project":"version=1\nworkspace='assigned'\ntemplate='clinical-v1'\n[[sources]]\ncollection='analysis'\ndatasets=['ADSL','ADAE']\n"}}
+```
+
+4. Use `discover` and `describe`. Ask `lookup` for a role and `explain` for
+   an exact field. For example, send these separately.
+
+```json
+{"version":1,"command":{"op":"lookup","role":"safety_population_flag"}}
+```
+
+```json
+{"version":1,"command":{"op":"explain","dataset":"ADSL","field":"TRT01A"}}
+```
+
+Other supported suggestions include `treatment_emergent_flag`,
+`actual_treatment_period_1`, `subject_identifier`, `severity`, `analysis_visit`,
+`parameter_code`, `coded_term` and `verbatim_term`. Search is exact. An empty
+result tells you only that no matching role was released.
+
+5. Treat `physical` as a registered field and `planned` as a target definition.
+   A suggested role needs confirmation. Cite the source, version and scope of
+   declarations. Use exact `domain.terms` codes, the independent
+   `declared.order` and `declared.reference` when available. Never deduce
+   actual usage, incidence or uniqueness from them. A declared link states
+   expected keys and cardinality. Do not join on name similarity alone.
+6. Check the approved analysis specification for applicability. When meaning
+   is missing or conflicting, leave the choice parameterized and request the
+   smallest missing decision. Keep runtime ordering in the downstream code.
+   Continue unrelated work. Validate supported selections as below.
+7. After any refresh, reacquire definitions and validate again. Discard old
+   references. Managed studies allow synchronous references and refinements.
+   Skip the manual workspace examples for rows, deferred work and audit.
 
 ## Discover your workspace
 
