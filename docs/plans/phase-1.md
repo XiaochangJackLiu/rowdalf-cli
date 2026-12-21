@@ -1,6 +1,6 @@
 # Phase 1 · Study queries and validation
 
-**Implementation complete · owner review pending** · `phase/1-study-queries` → `main`
+**[Merged in PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) · 21 December 2026** · `phase/1-study-queries` → `main`
 
 A programmer should be able to draft a downstream ADAE selection from authorized metadata while a study is ongoing. The agent must be able to explain what it knows and what still requires study evidence. See the [roadmap](../roadmap.md) and [phase workflow](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase).
 

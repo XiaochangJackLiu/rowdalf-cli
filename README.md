@@ -8,7 +8,7 @@
 
 Rowdalf helps prevent patient-level data leaks when AI agents query SDTM and ADaM clinical study datasets.
 
-By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. Returning patient-level values requires separate permission.
+By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. The current row output exception is limited to approved trial design fields.
 
 Operators control which fields an agent can discover, use in a query or receive in a result. Rowdalf records each decision in a local audit journal.
 
@@ -124,6 +124,6 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-[Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
+[Product direction](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
 
 Rowdalf is available under the [MIT License](LICENSE). See the [dependency notices](third-party/README.md) and [test fixture provenance](tests/fixtures/manifest.json) for third-party terms.

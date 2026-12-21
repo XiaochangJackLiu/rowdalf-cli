@@ -23,6 +23,9 @@
 - [F-00011 Explain declared clinical terminology](features/F-00011/F-00011-declared-terminology.md "F-00011") — delivered
 - [F-00012 Teach an end-to-end SDTM and ADaM query workflow](features/F-00012/F-00012-study-tutorial.md "F-00012") — planned
 - [F-00013 Validate a proposed query without running it](features/F-00013/F-00013-query-validation.md "F-00013") — delivered
+- [F-00014 Set up a study without hand-editing configuration](features/F-00014/F-00014-study-onboarding.md "F-00014") — planned
+- [F-00016 Explain dataset roles, value domains and relationships](features/F-00016/F-00016-study-semantics.md "F-00016") — planned
+- [F-00017 Evaluate autonomous clinical programming on held-out studies](features/F-00017/F-00017-programming-evaluation.md "F-00017") — planned
 
 ## Designs
 
@@ -33,6 +36,7 @@
 ## Decisions
 
 - [D-00001 Separate build checks from binary distribution](decisions/D-00001-separate-publication.md "D-00001") — accepted
+- [D-00002 Separate agent-managed setup from disclosure authority](decisions/D-00002-agent-managed-setup.md "D-00002") — proposed
 
 ## Terms
 

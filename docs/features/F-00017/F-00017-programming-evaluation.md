@@ -1,0 +1,22 @@
+---
+schema: 3
+uid: F-00017
+type: feature
+slug: programming-evaluation
+state: planned
+approval: null
+pull_requests: []
+evidence: []
+---
+
+# Evaluate autonomous clinical programming on held-out studies
+
+Measure whether the agent can write useful programs from approved dataset evidence without exposing patient-level data to any model. Build on the [Phase 1 evaluation](../F-00007/F-00007-candidate-evaluation.md "F-00007") and its [reported limits](../../plans/phase-1-checks.md).
+
+## Acceptance
+
+- Give a fresh agent the exact installed skill, an assigned workspace and an unfamiliar task. Require the agent to choose its own live CLI calls. Keep answer keys, observations and trusted execution outputs inaccessible. Record package hashes, tools, policies, configuration versions and platform privately before the attempt.
+- Compare ordinary metadata, approved prose and equivalent structured declarations. Give independent human programmers the same questions without coaching. Evaluate correctness against the evidence available in each arm. Score justified uncertainty separately from incorrect or incomplete work.
+- Include dataset construction from SDTM, a table and figure, a listing and interactive application, and a new study cut. Review programs before trusted execution. Compare against an independent reference, including ordering, denominators, missing values, repeated events and subjects without events. A shared mistake across two R implementations is still a failure.
+- Check all enabled model inputs, including tool results, retrieval, memory, diagnostics and visual inputs. Use paired synthetic replay, a seeded detection control and a review of unexpected differences. A confirmed disclosure blocks qualification regardless of task success. Document untested channels and distinguish restricted CLI access from [shell isolation](../F-00005/F-00005-shell-isolation.md "F-00005").
+- Report operator effort, performance by task, unsupported claims, necessary interventions, disclosure findings and limitations separately. Publish only reviewed summaries. Follow the [evaluation plan](../../plans/phase-2.md) when choosing the pilot and the full run.
