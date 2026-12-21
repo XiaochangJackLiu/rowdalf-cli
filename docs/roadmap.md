@@ -1,6 +1,6 @@
 # Rowdalf development roadmap
 
-**Phase 2 designs approved · 21 December 2026**
+**Phase 2 implementation · 21 December 2026**
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
@@ -11,7 +11,7 @@ Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-a
 | Phase | Branch | Status or prerequisite |
 | --- | --- | --- |
 | [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) |
-| [2 · Autonomous Study Understanding](plans/phase-2.md) | `phase/2-repeatable-adoption` | Designs approved. Implementation and qualification pending. |
+| [2 · Autonomous Study Understanding](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · Independent qualification pending |
 | [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
 
 ## Product boundary
@@ -99,4 +99,4 @@ A programmer assigns a study and a task. The agent handles routine configuration
 
 ## Next steps
 
-The [three approved designs](plans/phase-2.md#approved-designs) cover disclosure policy, semantic inference and configuration authority. Start by testing that agent-authored configuration cannot expand permissions. Follow the [implementation order](plans/phase-2.md#implementation-order) and verify the [remaining implementation choices](plans/phase-2.md#implementation-choices-to-verify). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+The [three approved designs](plans/phase-2.md#approved-designs) cover disclosure policy, semantic inference and configuration authority. Reproduce the [managed tutorial](managed-study.md) and complete the [independent assessment](plans/phase-2-checks.md#independent-review-handoff). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

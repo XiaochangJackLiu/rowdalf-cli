@@ -6,7 +6,7 @@ Rowdalf is a standalone clinical dataset gateway. It lets statistical programmer
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-[Phase 1](plans/phase-1-checks.md) tested governed queries, descriptions, declared terminology and validation. It used prepared responses for the blind programming exercise. The automatic setup and semantic discovery described below are [Phase 2 goals](plans/phase-2.md). The [operator guide](operator-setup.md) describes the existing configuration process.
+[Phase 1](plans/phase-1-checks.md) tested governed queries, descriptions, declared terminology and validation. It used prepared responses for the blind programming exercise. The [Phase 2 implementation](managed-study.md) provides managed setup and semantic discovery. [Independent qualification](plans/phase-2-checks.md) remains open. The [operator guide](operator-setup.md) describes the existing configuration process.
 
 ## Product commitments
 

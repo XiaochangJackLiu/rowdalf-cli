@@ -3,11 +3,18 @@ schema: 3
 uid: F-00016
 type: feature
 slug: study-semantics
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7
-evidence: []
+evidence:
+- stage: delivery
+  commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
+  path: src/gateway/managed/facts.rs
+- stage: acceptance
+  commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
+  path: src/gateway/tests/managed.rs
+  command: cargo test --locked --offline --lib tests::managed
 ---
 
 # Explain dataset roles, value domains and relationships
@@ -27,3 +34,13 @@ Help an agent find a relevant field, determine whether an exact code or ordering
 - [Infer clinical roles without disclosing observations](../../design/DS-00005-semantic-inference.md "DS-00005")
 
 - [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")
+
+## Verification notes
+
+### Delivery 1
+
+Lookup and explanation separate physical fields, suggestions, declared facts and planned targets. A private review path computes bounded diagnostics without supplying them to the data interface.
+
+### Acceptance 2
+
+All 11 managed tests passed locally. Paired visit conflicts stayed private. Tests cover native formats, role conflicts, invisible link endpoints, exact codes, a withdrawn domain, revisions and revocation. Independent programming assessment remains separate.

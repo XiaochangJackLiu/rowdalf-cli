@@ -7,7 +7,10 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7
-evidence: []
+evidence:
+- stage: delivery
+  commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
+  path: tests/paired_tool.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -27,3 +30,9 @@ Measure whether the agent can write useful programs from approved dataset eviden
 - [Infer clinical roles without disclosing observations](../../design/DS-00005-semantic-inference.md "DS-00005")
 
 - [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")
+
+## Verification notes
+
+### Delivery 1
+
+Implemented a restricted paired pilot tool with scripted preflight and seeded detection controls. This supplies the evaluation harness only. Independent sessions remain pending.

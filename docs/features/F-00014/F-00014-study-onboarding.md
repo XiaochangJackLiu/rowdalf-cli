@@ -3,11 +3,14 @@ schema: 3
 uid: F-00014
 type: feature
 slug: study-onboarding
-state: active
+state: delivered
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7
-evidence: []
+evidence:
+- stage: delivery
+  commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
+  path: src/gateway/managed/mod.rs
 ---
 
 # Set up a study without hand-editing configuration
@@ -25,3 +28,9 @@ A statistical programmer assigns a study and a task. The agent prepares one revi
 - [Decide which study facts may reach an agent](../../design/DS-00004-disclosure-policy.md "DS-00004")
 
 - [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")
+
+## Verification notes
+
+### Delivery 1
+
+Managed activation validates a logical project against a protected assignment, fences policy revisions and commits selected datasets together. Manual workspaces remain separate.

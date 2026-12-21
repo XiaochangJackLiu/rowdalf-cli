@@ -1,12 +1,12 @@
 # Phase 2 · Autonomous Study Understanding
 
-**Designs approved · Implementation and qualification pending** · `phase/2-repeatable-adoption` → `main`
+**Implementation in draft PR · Independent qualification pending** · `phase/2-repeatable-adoption` → `main`
 
 [Phase 1](phase-1.md) merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6). Keep one [phase branch and draft PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) from the start of implementation through owner review. The [product definition](../product.md) defines the intended experience and privacy boundary.
 
 ## Approved designs
 
-The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. Phase 2 implementation and qualification are pending.
+The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. The [managed tutorial](../managed-study.md) covers the implementation in [draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7). See the [qualification record](phase-2-checks.md) for measured results, fixes and open evidence.
 
 | Question | Design | Review status | First test |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used two 
 
 ### One flag across revisions
 
-Use a synthetic ADSL with a text `SAFFL` field and an explicitly permitted projection of the same field. The agent asks whether it can filter on the string `01`. The following are expected outcomes for the proposed workflow. Check each outcome on both a matching and a nonmatching cut. Never return the number of matches.
+Use a synthetic ADSL with a text `SAFFL` field and an explicitly permitted projection of the same field. The agent asks whether it can filter on the string `01`. The [paired regression](../../src/gateway/tests/managed.rs) checks the following outcomes. Check each outcome on both a matching and a nonmatching cut. Never return the number of matches.
 
 | Effective state | Permitted evidence | Expected validation or refusal |
 | --- | --- | --- |
