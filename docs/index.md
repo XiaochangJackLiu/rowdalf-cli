@@ -34,7 +34,7 @@
 - [DS-00003 Hold sensitive summaries for operator review](design/DS-00003-summary-review.md "DS-00003") — draft
 - [DS-00004 Decide which study facts may reach an agent](design/DS-00004-disclosure-policy.md "DS-00004") — active
 - [DS-00005 Infer clinical roles without disclosing observations](design/DS-00005-semantic-inference.md "DS-00005") — active
-- [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — draft
+- [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — active
 
 ## Decisions
 

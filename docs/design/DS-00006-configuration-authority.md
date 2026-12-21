@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00006
 type: design
 slug: configuration-authority
-state: draft
-approval: null
+state: active
+approval:
+  commit: b94083da7e2826da4bea6c6c14399427a1f24567760968bc36d620cabd75a39b
+  blob: 8457d328769fa3558ed4bc11a11a2c6cdbda1ebe3622ecb142317e8f7d702f99
 ---
 
 # Activate agent proposals under independent authority

@@ -1,10 +1,10 @@
 # Phase 2 · Autonomous Study Understanding
 
-**Design review · Implementation and qualification pending** · `phase/2-repeatable-adoption` → `main`
+**Designs approved · Implementation and qualification pending** · `phase/2-repeatable-adoption` → `main`
 
 [Phase 1](phase-1.md) merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6). Keep one [phase branch and draft PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) from the start of implementation through owner review. The [product definition](../product.md) defines the intended experience and privacy boundary.
 
-## Designs for review
+## Approved designs
 
 The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. Phase 2 implementation and qualification are pending.
 
@@ -12,7 +12,7 @@ The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishe
 | --- | --- | --- | --- |
 | Which facts can reach a model? | [Disclosure policy](../design/DS-00004-disclosure-policy.md) | Approved | Change which severity levels occur. The approved scale stays identical. |
 | How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Approved | Suggest a role from permitted evidence. Never guess its affirmative code. |
-| Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Draft | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
+| Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Approved | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
 
 ## First demonstration
 
