@@ -52,6 +52,12 @@ struct Term {
 }
 
 impl Codelist {
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+    pub fn codes(&self) -> BTreeSet<&str> {
+        self.terms.iter().map(|t| t.code.as_str()).collect()
+    }
     pub fn contains(&self, code: &str) -> bool {
         self.terms.iter().any(|term| term.code == code)
     }
@@ -76,7 +82,7 @@ impl Codelist {
 
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
-enum Format {
+pub(super) enum Format {
     Sas7bdat,
     XptV5,
     XptV8,
@@ -227,6 +233,7 @@ fn descriptor(_file: &File) -> Result<PathBuf> {
 }
 
 struct Inspected {
+    member: Option<String>,
     schema: Schema,
     columns: Vec<String>,
     r_object: Option<rds2rust::RObject>,
@@ -234,6 +241,15 @@ struct Inspected {
 }
 
 impl Source {
+    pub fn input_bytes(&self) -> Result<u64> {
+        let mut total = std::fs::metadata(&self.binding.path)?.len();
+        if let Some(c) = &self.binding.catalog {
+            total = total
+                .checked_add(std::fs::metadata(c)?.len())
+                .ok_or(Error::Denied)?;
+        }
+        Ok(total)
+    }
     pub fn current_schema(&self) -> Result<Schema> {
         let (_, inspected) = self
             .binding
@@ -255,6 +271,23 @@ impl Source {
 }
 
 impl Binding {
+    pub fn managed(
+        path: PathBuf,
+        format: Format,
+        catalog: Option<PathBuf>,
+        codelists: BTreeMap<String, Codelist>,
+    ) -> Self {
+        Self {
+            path,
+            format,
+            catalog,
+            profile: Profile::Generic,
+            codelists,
+        }
+    }
+    pub fn inspect_member(self, id: &str) -> Result<(Source, Schema)> {
+        self.checked_schema(Some(id))
+    }
     pub fn proposed(workspace: &Path, uid: Principal, id: &str) -> Result<Self> {
         let mut cfg: Workspace = config_file(&workspace.join("workspace.toml"), uid)?;
         cfg.sources.remove(id).ok_or(Error::Denied)
@@ -269,8 +302,17 @@ impl Binding {
     }
 
     pub fn inspect_schema(self) -> Result<(Source, Schema)> {
+        self.checked_schema(None)
+    }
+
+    fn checked_schema(self, member: Option<&str>) -> Result<(Source, Schema)> {
         let (content, inspected) =
             self.with_inputs(None, |file, catalog| self.read_schema(file, catalog))?;
+        if let (Some(expected), Some(actual)) = (member, inspected.member.as_deref())
+            && !expected.eq_ignore_ascii_case(actual.trim_end())
+        {
+            return Err(Error::Denied);
+        }
         if self
             .codelists
             .iter()
@@ -519,6 +561,7 @@ impl Binding {
             return Err(Error::Denied);
         }
         Ok(Inspected {
+            member,
             schema,
             columns,
             r_object,

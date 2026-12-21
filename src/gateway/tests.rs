@@ -569,3 +569,6 @@ fn full_sids_scope_grants_sessions_handles_and_audit() {
         .unwrap();
     assert_eq!((kind.as_str(), length), ("blob", 28));
 }
+
+#[cfg(unix)]
+mod managed;

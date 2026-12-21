@@ -1,8 +1,10 @@
 mod audit;
 mod config;
 mod data;
+mod managed;
 mod principal;
 mod query;
+mod readable;
 mod schema;
 mod source;
 mod store;
@@ -69,6 +71,9 @@ type Request = Envelope<Command>;
 enum Command {
     #[serde(skip)]
     Data(data::Command),
+    Review {
+        dataset: String,
+    },
     Register {
         dataset: String,
         base: u64,
@@ -95,6 +100,10 @@ impl Command {
                 data::Command::OpenAsyncSession {} => "open_async_session",
                 data::Command::RenewAsyncSession { .. } => "renew_async_session",
                 data::Command::EndAsyncSession { .. } => "end_async_session",
+                data::Command::Inventory {} => "inventory",
+                data::Command::Apply { .. } => "apply",
+                data::Command::Explain { .. } => "explain",
+                data::Command::Lookup { .. } => "lookup",
                 data::Command::Discover {} => "discover",
                 data::Command::Describe { .. } => "describe",
                 data::Command::Validate { .. } => "validate",
@@ -102,6 +111,7 @@ impl Command {
                 data::Command::Expose { .. } => "expose",
                 data::Command::Audit { .. } => "audit",
             },
+            Self::Review { .. } => "review",
             Self::Register { .. } => "register",
             Self::ActivatePolicy { .. } => "activate_policy",
             Self::Status { .. } => "status",
@@ -113,6 +123,25 @@ impl Command {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Approved {
+    Inventory {
+        base: u64,
+        epoch: u64,
+        template: String,
+        sources: Vec<managed::Group>,
+    },
+    Activation {
+        revision: u64,
+        epoch: u64,
+    },
+    Explanation {
+        fact: serde_json::Value,
+    },
+    Matches {
+        facts: Vec<serde_json::Value>,
+    },
+    Review {
+        report: serde_json::Value,
+    },
     Validation(query::Validation),
     Exposure {
         columns: Vec<String>,
@@ -403,6 +432,11 @@ fn reply(approved: Result<Approved>) -> (Vec<u8>, u8, &'static str) {
                 Approved::Handle { .. } => "handle",
                 Approved::Discovery { .. } => "discovery",
                 Approved::Description { .. } => "description",
+                Approved::Inventory { .. } => "inventory",
+                Approved::Activation { .. } => "activation",
+                Approved::Explanation { .. } => "explanation",
+                Approved::Matches { .. } => "matches",
+                Approved::Review { .. } => "review",
                 Approved::Validation(_) => "validation",
                 Approved::Acknowledged => "acknowledged",
                 Approved::Revision { .. } => "revision",
@@ -460,7 +494,16 @@ fn process(
             },
         )?;
     }
+    let mut guard = managed::Guard::enter(&context, &mut db)?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if configured.is_some()
+        && guard.is_none()
+        && tx
+            .prepare("SELECT 1 FROM ws.authority LIMIT 1")?
+            .exists([])?
+    {
+        return Err(Error::Denied);
+    }
     let (_, path) = store::route(&tx, root)?;
     let proposed_path = cfg
         .audit
@@ -509,6 +552,13 @@ fn process(
         })
     );
     let outcome = match &request {
+        Ok(req) if guard.is_some() => guard.as_mut().ok_or(Error::Denied)?.evaluate(
+            &context,
+            &tx,
+            &req.command,
+            &mut event,
+            &path,
+        ),
         Ok(req) => context.evaluate(&tx, &req.command, &mut event, &path),
         Err(e) => Err(*e),
     };
@@ -524,6 +574,9 @@ fn process(
             }) = &request
             {
                 tasks::before_delivery(&context, &tx, &event, op)?;
+            }
+            if let Some(g) = guard {
+                g.finish(&context, &tx)?;
             }
             tx.commit()?;
         } else {
@@ -570,6 +623,13 @@ pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
             outcome
         };
         return if run().is_ok() { 0 } else { 1 };
+    }
+    if let [flag, id, verb, ..] = args.as_slice()
+        && flag == "--workspace"
+        && verb != "admin"
+    {
+        let bytes = readable::request(&args[2..], input).unwrap_or_default();
+        return cli(vec![flag.clone(), id.clone()], bytes.as_slice(), out);
     }
     let (id, interface) = match args.as_slice() {
         [flag, id, verb] if flag == "--workspace" && verb == "admin" => {

@@ -25,6 +25,18 @@ impl Source {
         plan: &Plan,
         mut emit: impl FnMut(Vec<Cell>),
     ) -> Result<()> {
+        self.scan(Some(plan), Vec::new(), |row| {
+            emit(row);
+            Ok(())
+        })
+    }
+
+    pub(in crate::gateway) fn scan(
+        &self,
+        plan: Option<&Plan>,
+        indices: Vec<usize>,
+        mut emit: impl FnMut(Vec<Cell>) -> Result<()>,
+    ) -> Result<()> {
         #[cfg(test)]
         SCANS.set(SCANS.get() + 1);
         self.binding
@@ -33,7 +45,10 @@ impl Source {
                 if inspected.columns != self.columns {
                     return Err(Error::Denied);
                 }
-                let selection = plan.compile(&inspected.schema)?;
+                let selection = match plan {
+                    Some(p) => p.compile(&inspected.schema)?,
+                    None => Selection::profile(indices),
+                };
                 file.rewind()?;
                 match self.binding.format {
                     Format::DatasetJson => inspected
@@ -98,7 +113,11 @@ fn sas_text(text: &str) -> Cell {
     }
 }
 
-fn native(file: &File, selection: &Selection, emit: &mut impl FnMut(Vec<Cell>)) -> Result<()> {
+fn native(
+    file: &File,
+    selection: &Selection,
+    emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
+) -> Result<()> {
     let table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
     let indices = selection.indices();
     let projection = indices
@@ -165,7 +184,11 @@ fn arrow_cell(array: &ArrayRef, row: usize) -> Result<Cell> {
     }
 }
 
-fn parquet(file: &File, selection: &Selection, emit: &mut impl FnMut(Vec<Cell>)) -> Result<()> {
+fn parquet(
+    file: &File,
+    selection: &Selection,
+    emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
+) -> Result<()> {
     let reader =
         ParquetRecordBatchReaderBuilder::try_new(file.try_clone()?).map_err(|_| Error::Denied)?;
     let indices = selection.indices();
@@ -241,7 +264,11 @@ fn r_cell(obj: &RObject, row: usize) -> Result<Cell> {
     })
 }
 
-fn rds(obj: &RObject, selection: &Selection, emit: &mut impl FnMut(Vec<Cell>)) -> Result<()> {
+fn rds(
+    obj: &RObject,
+    selection: &Selection,
+    emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
+) -> Result<()> {
     let RObject::DataFrame(frame) = schema::bare(obj) else {
         return Err(Error::Denied);
     };
