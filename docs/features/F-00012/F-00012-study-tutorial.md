@@ -1,0 +1,22 @@
+---
+schema: 3
+uid: F-00012
+type: feature
+slug: study-tutorial
+state: planned
+approval: null
+pull_requests: []
+evidence: []
+---
+
+# Teach an end-to-end SDTM and ADaM query workflow
+
+Use [TOML setup](../F-00008/F-00008-operator-setup.md "F-00008"), [study discovery](../F-00009/F-00009-study-metadata.md "F-00009") and [declared terminology](../F-00011/F-00011-declared-terminology.md "F-00011") to teach a clinical programmer how to work without inspecting patient rows.
+
+## Acceptance
+
+1. Configure synthetic TA and DM plus ADSL and ADAE. Identify which inputs use the generic profile and how metadata is approved.
+2. Discover allowed sources and field definitions. Use [query validation](../F-00013/F-00013-query-validation.md "F-00013") to check the proposed selection and draft a downstream code example. State which facts remain unverified.
+3. In a separate execution exercise, retrieve one permitted TA design label. Request an ADAE subset using a declared flag and refine its handle in a new process. Do not infer a subject count from a successful query.
+4. Demonstrate a denied patient-level request, a narrower policy and an authorized audit check. Include expected results, cleanup and recovery from a configuration error.
+5. Explain the boundary for downstream R, Python and SAS analyses. Keep the tutorial runnable without installing those environments or implementing [optional aggregation](../F-00010/F-00010-teae-by-arm.md "F-00010").

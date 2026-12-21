@@ -508,6 +508,15 @@ pub fn before_delivery(
     use super::data::Command;
     let s = scope(ctx, event)?;
     match command {
+        Command::Validate { dataset, .. } => {
+            // The transaction still pins the revision. The source file can
+            // change independently while the audit entry is being prepared.
+            store::current(tx, dataset)?
+                .ok_or(Error::Denied)?
+                .source
+                .verify()
+                .map_err(|_| Error::Denied)?;
+        }
         Command::Query(q) => {
             let candidate = Candidate::prepare(tx, s, q)?;
             candidate

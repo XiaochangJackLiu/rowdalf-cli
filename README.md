@@ -89,6 +89,21 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace 
 
 For an agent project, follow the [skill instructions](skills/rowdalf/SKILL.md). The demo account owns its own files and is intended for learning. Before using sensitive data, have the deployment owner verify access controls, process isolation and audit permissions. An agent with unrestricted access to the underlying files could bypass the gateway.
 
+### Check a proposed query
+
+In the development build, use `validate` to check a named dataset, equality filter and projection without evaluating the filter against records. For a workspace that exposes the two ADAE fields, try
+
+```sh
+printf '%s\n' '{"version":1,"command":{"op":"validate","dataset":"ADAE","equals":{"column":"TRTEMFL","value":"Y"},"columns":["AEDECOD"]}}' |
+  rowdalf --workspace study
+```
+
+A successful assessment reports structure, computation permission and terminology separately. Check all three before relying on the selection. The CLI can read the whole file to verify freshness. It returns no observations, counts or handles. See the [worked example](docs/ongoing-study.md#validate-the-selection). This command is unavailable in the published `v0.1.0-rc.1` binaries.
+
+### Clinical input formats
+
+Operators can configure tabular RDS, SAS7BDAT and XPT v5 or v8. The development branch also includes an opt-in CDISC Dataset-JSON 1.1 reader. The published `v0.1.0-rc.1` binaries predate that reader. See [configure an ongoing study](docs/ongoing-study.md) for TOML examples, permissions and limitations.
+
 ## Build from source
 
 With Git, rustup, a C compiler and native build tools installed, run the following. The repository pins the Rust toolchain.
@@ -109,6 +124,6 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-[Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
+[Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
 
 Rowdalf is available under the [MIT License](LICENSE). See the [dependency notices](third-party/README.md) and [test fixture provenance](tests/fixtures/manifest.json) for third-party terms.

@@ -1,5 +1,19 @@
 # Contributing to Rowdalf CLI
 
+## One branch and one pull request per phase
+
+The [roadmap](docs/roadmap.md) defines the intended outcome. Each linked implementation plan sets the work order and review criteria. The phase PR tracks progress and evidence.
+
+1. Start the phase from current `origin/main` after the owner merges its predecessor. Create the named branch and open a draft PR to `main` with the plan and current gaps.
+2. Keep related code, tests, documentation and review fixes in that PR. Use focused commits so a reviewer can follow each change. Link the relevant docbokki records. Update the PR checklist when scope or evidence changes.
+3. Merge current `main` into the phase branch if it advances. Preserve reviewed commits. Recheck affected evidence and the final diff after changes.
+4. When the plan’s exit criteria are met, summarize the tested revision, remaining risks, deferrals and recovery steps. Mark the same PR ready for owner review. Return it to draft if substantive work remains.
+5. The repository owner decides whether to merge. Agents must leave the final merge to the owner and must not approve, enable auto-merge, bypass protections or push directly to `main`. Use a merge commit to preserve docbokki history. Begin the next phase only after the merge.
+
+The [main ruleset](https://github.com/XiaochangJackLiu/rowdalf-cli/settings/rules/30050996) requires an up-to-date PR, resolved review threads and three GitHub Actions checks. It blocks force pushes and deletion. The checks are `Documentation and record history`, `Build and test on ubuntu-24.04` and `Build and test on macos-15`.
+
+The owner currently opens PRs through the same account used for review. [GitHub prevents self-approval](https://docs.github.com/en/pull-requests/how-tos/review-pull-requests/approving-a-pull-request-with-required-reviews), so the final review is a manual owner decision. Revisit required approvals if another author or reviewer gains write access.
+
 ## Find or propose a change
 
 Start with the [document index](docs/index.md). Use [docbokki 0.3.3](https://pypi.org/project/docbokki/0.3.3/) from a full Git clone with CPython 3.13.5 or later in the 3.13 series. The [agent instructions](.agents/skills/docbokki/SKILL.md) and [record reference](.agents/skills/docbokki/references/records.md) come from the [reviewed skill](https://github.com/XiaochangJackLiu/docbokki/tree/27f784009ebac6eed418eb91ae9dba4502dea990fb29821f7aa23c77e86b9ab7/.agents/skills/docbokki) under its [MIT license](.agents/skills/docbokki/LICENSE).
@@ -37,6 +51,8 @@ docbokki check-merge origin/main
 ```
 
 Commit the implementation and tests before recording delivery and acceptance evidence. Record the actual command, outcome, path and commit. Review the entire candidate at its exact commit before recording an approval. Preserve the original commits when merging a branch with records or evidence. A squash can remove the history that a receipt needs.
+
+The normal suite uses synthetic RDS, SAS7BDAT, XPT and CDISC Dataset-JSON files. The [optional clinical reader checks](docs/metadata-assessment.md#reproduce-the-clinical-checks) use pinned Pharmaverse and CDISC data. They can run from a local cache. Only the Pharmaverse runner needs R.
 
 ## Native builds
 

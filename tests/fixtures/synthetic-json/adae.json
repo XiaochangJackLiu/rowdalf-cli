@@ -1,0 +1,19 @@
+{
+  "datasetJSONVersion": "1.1.0",
+  "datasetJSONCreationDateTime": "2026-12-20T00:00:00Z",
+  "itemGroupOID": "IG.ADAE",
+  "name": "ADAE",
+  "label": "Adverse Events Analysis Dataset",
+  "records": 2,
+  "columns": [
+    {"itemOID": "IT.ADAE.USUBJID", "name": "USUBJID", "label": "Unique Subject Identifier", "dataType": "string"},
+    {"itemOID": "IT.ADAE.TRTEMFL", "name": "TRTEMFL", "label": "Treatment Emergent Analysis Flag", "dataType": "string"},
+    {"itemOID": "IT.ADAE.AEDECOD", "name": "AEDECOD", "label": "Dictionary-Derived Term", "dataType": "string"},
+    {"itemOID": "IT.ADAE.AESEQ", "name": "AESEQ", "label": "Sequence Number", "dataType": "integer"},
+    {"itemOID": "IT.ADAE.ASTDT", "name": "ASTDT", "label": "Analysis Start Date", "dataType": "date", "targetDataType": "integer", "displayFormat": "DATE9."}
+  ],
+  "rows": [
+    ["PRIVATE_ID", "Y", "PRIVATE_TERM", 1, "2024-01-10"],
+    ["PRIVATE_OTHER", null, null, 2, null]
+  ]
+}

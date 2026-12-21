@@ -1,4 +1,5 @@
 use super::principal::Principal;
+mod dataset_json;
 mod rows;
 #[cfg(test)]
 pub(super) use rows::SCANS;
@@ -51,6 +52,10 @@ struct Term {
 }
 
 impl Codelist {
+    pub fn contains(&self, code: &str) -> bool {
+        self.terms.iter().any(|term| term.code == code)
+    }
+
     pub fn is_version(&self, version: &str) -> bool {
         self.version == version
     }
@@ -76,6 +81,7 @@ enum Format {
     XptV5,
     XptV8,
     Csv,
+    DatasetJson,
     Parquet,
     Rds,
 }
@@ -118,6 +124,14 @@ pub(super) struct Policy {
 }
 
 impl Policy {
+    pub fn releases(&self, column: &str, list: &Codelist) -> bool {
+        self.metadata.contains(column)
+            && self
+                .codelists
+                .get(column)
+                .is_some_and(|version| list.is_version(version))
+    }
+
     pub fn proposed(workspace: &Path, uid: Principal, id: &str) -> Result<Self> {
         let mut dir = workspace.join("policies");
         super::config::owned(&dir, uid, true)?;
@@ -216,9 +230,23 @@ struct Inspected {
     schema: Schema,
     columns: Vec<String>,
     r_object: Option<rds2rust::RObject>,
+    json_rows: Option<dataset_json::Rows>,
 }
 
 impl Source {
+    pub fn current_schema(&self) -> Result<Schema> {
+        let (_, inspected) = self
+            .binding
+            .with_inputs(Some(&self.content), |file, catalog| {
+                self.binding.read_schema(file, catalog)
+            })
+            .map_err(|_| Error::Denied)?;
+        if inspected.columns != self.columns {
+            return Err(Error::Denied);
+        }
+        Ok(inspected.schema)
+    }
+
     pub fn verify(&self) -> Result<()> {
         self.binding
             .with_inputs(Some(&self.content), |_, _| Ok(()))?;
@@ -290,6 +318,7 @@ impl Binding {
 
     fn read_schema(&self, file: &mut File, catalog: Option<&File>) -> Result<Inspected> {
         let mut r_object = None;
+        let mut json_rows = None;
         let (schema, member) = match self.format {
             Format::Sas7bdat => {
                 let mut table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
@@ -395,6 +424,11 @@ impl Binding {
                     Some(table.schema().dataset_name().to_owned()),
                 )
             }
+            Format::DatasetJson => {
+                let (schema, name, rows) = dataset_json::read(file)?;
+                json_rows = Some(rows);
+                (schema, Some(name))
+            }
             Format::Csv => {
                 let mut csv = csv::Reader::from_reader(file.try_clone()?);
                 let fields = csv
@@ -488,6 +522,7 @@ impl Binding {
             schema,
             columns,
             r_object,
+            json_rows,
         })
     }
 }

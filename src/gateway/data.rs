@@ -48,6 +48,11 @@ pub(super) enum Command {
     Describe {
         dataset: String,
     },
+    Validate {
+        dataset: String,
+        equals: crate::Equality,
+        columns: Vec<String>,
+    },
     Query(Query),
     Expose {
         task_id: Option<String>,
@@ -71,6 +76,15 @@ impl Command {
         match self {
             Self::Discover {} | Self::OpenAsyncSession {} => true,
             Self::Describe { dataset } => crate::valid_dataset(dataset),
+            Self::Validate {
+                dataset,
+                equals,
+                columns,
+            } => {
+                crate::valid_dataset(dataset)
+                    && !equals.column.is_empty()
+                    && crate::valid_columns(columns)
+            }
             Self::Query(q) => {
                 let input = match (&q.dataset, &q.result_ref) {
                     (Some(id), None) => crate::valid_dataset(id),

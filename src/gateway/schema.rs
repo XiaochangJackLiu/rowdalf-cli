@@ -102,12 +102,7 @@ impl Field {
             }
         }
         let codelist = declared
-            .filter(|list| {
-                policy
-                    .codelists
-                    .get(&self.name)
-                    .is_some_and(|version| list.is_version(version))
-            })
+            .filter(|list| policy.releases(&self.name, list))
             .cloned();
         Some(DisclosedField {
             codelist,
@@ -183,6 +178,14 @@ fn r_field(name: &str, object: &RObject) -> Result<Field> {
             let class = match s3.class.first().map(|s| s.as_ref()) {
                 Some("Date") => "date",
                 Some("POSIXct") => "datetime",
+                Some("hms")
+                    if s3.class.len() == 2
+                        && s3.class[1].as_ref() == "difftime"
+                        && text_attribute(object, "units") == Some("secs")
+                        && matches!(bare(&s3.base), RObject::Real(_)) =>
+                {
+                    "time"
+                }
                 _ => return Err(Error::Denied),
             };
             (bare(&s3.base), Some(class))

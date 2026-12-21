@@ -12,6 +12,9 @@ use std::{fs, path::Path};
 use tempfile::tempdir;
 
 #[cfg(unix)]
+mod metadata;
+
+#[cfg(unix)]
 fn request(root: &Path, command: Value) -> (u8, Value) {
     let input = json!({"version":1,"command":command}).to_string();
     let mut stdout = Vec::new();
