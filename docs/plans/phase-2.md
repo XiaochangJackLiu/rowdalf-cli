@@ -6,13 +6,13 @@
 
 ## Designs for review
 
-The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The following proposals describe how to enforce it. No new commands, configuration keys or inference rules are available in the current CLI.
+The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. Phase 2 implementation and qualification are pending.
 
-| Question | Design | First test |
-| --- | --- | --- |
-| Which facts can reach a model? | [Disclosure policy](../design/DS-00004-disclosure-policy.md) | Change which severity levels occur. The approved scale stays identical. |
-| How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Suggest a role from permitted evidence. Never guess its affirmative code. |
-| Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
+| Question | Design | Review status | First test |
+| --- | --- | --- | --- |
+| Which facts can reach a model? | [Disclosure policy](../design/DS-00004-disclosure-policy.md) | Approved | Change which severity levels occur. The approved scale stays identical. |
+| How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Draft | Suggest a role from permitted evidence. Never guess its affirmative code. |
+| Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Draft | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
 
 ## First demonstration
 

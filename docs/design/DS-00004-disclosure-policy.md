@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00004
 type: design
 slug: disclosure-policy
-state: draft
-approval: null
+state: active
+approval:
+  commit: 2824638ef263f75480488eb988ed6f985d434f33f8f3bcb07f665c8bdc0675ca
+  blob: b4aa11bcc2fb7b2b43dcc1c4bba8282ceae0a0619ceac2de190be5f99add4a9a
 ---
 
 # Decide which study facts may reach an agent

@@ -99,4 +99,4 @@ A programmer assigns a study and a task. The agent handles routine configuration
 
 ## Next design review
 
-Review the [three designs](plans/phase-2.md#designs-for-review) and the [remaining implementation choices](plans/phase-2.md#implementation-choices-to-verify). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+The disclosure policy is approved. Review the [semantic inference and configuration authority designs](plans/phase-2.md#designs-for-review) and the [remaining implementation choices](plans/phase-2.md#implementation-choices-to-verify). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

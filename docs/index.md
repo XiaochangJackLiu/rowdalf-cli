@@ -32,7 +32,7 @@
 - [DS-00001 Native build and package checks](design/DS-00001-native-checks.md "DS-00001") — active
 - [DS-00002 Verify and promote native archives](design/DS-00002-archive-promotion.md "DS-00002") — active
 - [DS-00003 Hold sensitive summaries for operator review](design/DS-00003-summary-review.md "DS-00003") — draft
-- [DS-00004 Decide which study facts may reach an agent](design/DS-00004-disclosure-policy.md "DS-00004") — draft
+- [DS-00004 Decide which study facts may reach an agent](design/DS-00004-disclosure-policy.md "DS-00004") — active
 - [DS-00005 Infer clinical roles without disclosing observations](design/DS-00005-semantic-inference.md "DS-00005") — draft
 - [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — draft
 
