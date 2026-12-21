@@ -320,7 +320,6 @@ fn private_review_is_exclusive_and_discards_partial_statistics() {
     assert_eq!(r["profile"]["fields"]["AEDECOD"]["distinct"], 1);
     s.config("managed=true");
     assert_eq!(s.short(&["lookup", "subject_identifier"], "", 0), initial);
-    s.review_mode();
     s.policy(2, &GRANTS.replace("rows=1000", "rows=1"));
     s.review_mode();
     s.policy(1, GRANTS);
@@ -551,4 +550,106 @@ fn corrections_require_a_new_domain_version_even_after_withdrawal() {
     s.policy(4, &correction.replace("\"4\"", "\"5\""));
     s.apply(2, 4, PROPOSAL, 0);
     assert_eq!(s.counts(), (6, 3));
+}
+
+#[test]
+fn conflicting_visit_pairs_remain_private_and_companion_requires_both_grants() {
+    let study = Trial::new();
+    let path = study.collection().join("ADAE.json");
+    let mut cut: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    cut["columns"][2]["name"] = json!("AVISIT");
+    cut["columns"][3]["name"] = json!("AVISITN");
+    cut["rows"][1][2] = cut["rows"][0][2].clone();
+    let policy = GRANTS
+        .replace("AEDECOD=\"string\"", "AVISIT='string',AVISITN='integer'")
+        .replace("\"TRTEMFL\",\"AEDECOD\"", "'TRTEMFL','AVISIT','AVISITN'");
+    study.policy(1, &policy);
+    let mut results = vec![];
+    for (base, conflict) in [(0, false), (1, true)] {
+        cut["rows"][1][3] = json!(if conflict { 2 } else { 1 });
+        cut["rows"][0][3] = json!(1);
+        fs::write(&path, cut.to_string()).unwrap();
+        study.apply(base, 1, PROPOSAL, 0);
+        let answer = study.short(&["explain", "ADAE", "AVISIT"], "", 0);
+        assert_eq!(answer["fact"]["candidate_companion"]["field"], "AVISITN");
+        results.push(answer);
+        study.review_mode();
+        let private = study.admin(json!({"op":"review","dataset":"ADAE"}), 0);
+        assert_eq!(
+            private["report"]["profile"]["mappings"][0]["conflict"],
+            conflict
+        );
+        study.config("managed=true");
+    }
+    assert_eq!(results[0], results[1]);
+    study.policy(
+        2,
+        &policy
+            .replace(",AVISITN='integer'", "")
+            .replace(",'AVISITN'", ""),
+    );
+    study.apply(2, 2, PROPOSAL, 0);
+    let reply = study.short(&["explain", "ADAE", "AVISIT"], "", 0);
+    assert!(!reply.to_string().contains("AVISITN"));
+}
+
+#[test]
+fn changing_authority_during_delivery_aborts_the_pending_activation() {
+    use super::super::{Config, Context, Error, Event, config_file, managed::Guard, parse, store};
+    let s = Trial::new();
+    s.short(&["inventory"], "", 0);
+    let uid = Principal::Uid(Uid::effective().as_raw());
+    let root = s.0.path();
+    let cfg: Config = config_file(&root.join("config.toml"), uid).ok().unwrap();
+    let ctx = Context {
+        root,
+        workspace: s.workspace(),
+        cfg: &cfg,
+        grant: cfg.workspaces.get("trial"),
+        uid,
+    };
+    let mut db = store::open(&root.join("state")).ok().unwrap();
+    store::attach(&db, &s.workspace().join("state"))
+        .ok()
+        .unwrap();
+    let mut guard = Guard::enter(&ctx, &mut db).ok().unwrap().unwrap();
+    let tx = db.transaction().unwrap();
+    let request = parse(
+        json!({"version":1,"command":{"op":"apply","base":0,"epoch":1,"project":PROPOSAL}})
+            .to_string()
+            .as_bytes(),
+        Interface::Data,
+    )
+    .ok()
+    .unwrap();
+    let mut event = Event {
+        event_id: "interrupted".into(),
+        uid,
+        workspace: Some("trial"),
+        op: "apply",
+        request_hash: None,
+        session_hash: None,
+        evidence: Default::default(),
+        scope: "study",
+        transform: "none",
+        response_category: "activation",
+        decision: "allow",
+        payload_sha256: String::new(),
+    };
+    guard
+        .evaluate(
+            &ctx,
+            &tx,
+            &request.command,
+            &mut event,
+            &root.join("audit/events.jsonl"),
+        )
+        .ok()
+        .unwrap();
+    s.policy(2, &GRANTS.replace("compute=[\"SAFFL\"]", "compute=[]"));
+    assert!(matches!(guard.finish(&ctx, &tx), Err(Error::Denied)));
+    drop(tx);
+    assert_eq!(s.counts(), (0, 0));
+    s.apply(0, 2, PROPOSAL, 0);
+    s.short(&["query", "ADSL", "SAFFL", "\"Y\"", "SAFFL"], "", 3);
 }

@@ -144,6 +144,33 @@ fn explain(a: &Assignment, visible: &Set<String>, id: &str, field: &str) -> Resu
         fact["role"] =
             json!({"status":"suggested","value":role,"source":"clinical-names","version":"1"});
     }
+    // A visible companion may suggest a check, never a realized mapping.
+    if g.suggest.contains(field)
+        && fact.get("role").is_some_and(|r| r["status"] == "suggested")
+        && fact
+            .get("declared")
+            .and_then(|d| d.get("companion"))
+            .is_none()
+    {
+        let companion = match field {
+            "AVISIT" => Some(("AVISITN", true)),
+            "TRT01A" => Some(("TRT01AN", true)),
+            "PARAMCD" => Some(("PARAM", false)),
+            _ => None,
+        };
+        if let Some((name, numeric)) = companion
+            && g.suggest.contains(name)
+            && let Some(t) = g.fields.get(name)
+            && (if numeric {
+                matches!(t.as_str(), "integer" | "number")
+            } else {
+                matches!(t.as_str(), "string" | "factor")
+            })
+        {
+            fact["candidate_companion"] =
+                json!({"field":name,"status":"suggested","source":"clinical-names","version":"1"});
+        }
+    }
     let mut links = Vec::new();
     for link in &a.links {
         if (link.from == id || link.to == id)

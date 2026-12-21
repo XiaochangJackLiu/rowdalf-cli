@@ -243,6 +243,7 @@ impl Guard {
         let g = self.assignment.datasets.get(id).ok_or(Error::Denied)?;
         let record = store::current(tx, id)?.ok_or(Error::Denied)?;
         if files::resolve(ctx, id, g)?.identity != asset.files
+            || record.policy_version != active.epoch
             || record.source.content != asset.content
         {
             return Err(Error::Denied);
