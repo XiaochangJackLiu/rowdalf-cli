@@ -15,6 +15,7 @@ import tomllib
 
 from check_package import check_package, require
 from check_study import check_study
+from check_managed import check_managed
 
 
 def digest(data):
@@ -120,6 +121,7 @@ def assemble(build, target, destination):
                                    capture_output=True, text=True, timeout=15)
             require(again.returncode != 0 and "Refusing" in again.stderr, "demo overwrote an existing account")
             check_study(install / "rowdalf")
+            check_managed(install / "rowdalf")
         else:
             print("Local packaging rehearsal only. Skipping account setup.")
     print(digest(archive.read_bytes()), archive.name)
