@@ -50,6 +50,8 @@ If a basic aggregate is proposed, require a separate disclosure assessment. The 
 
 - [Hold sensitive summaries for operator review](../../design/DS-00003-summary-review.md "DS-00003")
 
+- [Decide which study facts may reach an agent](../../design/DS-00004-disclosure-policy.md "DS-00004")
+
 ## Verification notes
 
 ### Delivery 1

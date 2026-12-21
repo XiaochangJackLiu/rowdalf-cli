@@ -3,10 +3,14 @@ schema: 3
 uid: F-00012
 type: feature
 slug: study-tutorial
-state: planned
+state: active
 approval: null
-pull_requests: []
-evidence: []
+pull_requests:
+- https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7
+evidence:
+- stage: delivery
+  commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
+  path: docs/managed-study.md
 ---
 
 # Teach an end-to-end SDTM and ADaM query workflow
@@ -20,3 +24,9 @@ Use [TOML setup](../F-00008/F-00008-operator-setup.md "F-00008"), [study discove
 3. In a separate execution exercise, retrieve one permitted TA design label. Request an ADAE subset using a declared flag and refine its handle in a new process. Do not infer a subject count from a successful query.
 4. Demonstrate a denied patient-level request, a narrower policy and an authorized audit check. Include expected results, cleanup and recovery from a configuration error.
 5. Explain the boundary for downstream R, Python and SAS analyses. Keep the tutorial runnable without installing those environments or implementing [optional aggregation](../F-00010/F-00010-teae-by-arm.md "F-00010").
+
+## Verification notes
+
+### Delivery 1
+
+The synthetic tutorial exercises four datasets, project activation, semantic evidence, reference queries and recovery. Independent operator reproduction remains open.

@@ -8,7 +8,7 @@
 
 Rowdalf helps prevent patient-level data leaks when AI agents query SDTM and ADaM clinical study datasets.
 
-By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. Returning patient-level values requires separate permission.
+By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. The current row output exception is limited to approved trial design fields.
 
 Operators control which fields an agent can discover, use in a query or receive in a result. Rowdalf records each decision in a local audit journal.
 
@@ -89,6 +89,25 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace 
 
 For an agent project, follow the [skill instructions](skills/rowdalf/SKILL.md). The demo account owns its own files and is intended for learning. Before using sensitive data, have the deployment owner verify access controls, process isolation and audit permissions. An agent with unrestricted access to the underlying files could bypass the gateway.
 
+### Set up a managed study
+
+The Phase 2 development build adds agent-managed setup and clinical role lookup.
+Start with an operator-assigned workspace and a restricted data tool. The
+published preview predates these commands. See the [synthetic tutorial](docs/managed-study.md)
+for the project file, expected results and recovery steps.
+
+```sh
+rowdalf --workspace assigned inventory
+# Use the base and epoch from inventory. These values assume a fresh tutorial.
+rowdalf --workspace assigned apply 0 1 < rowdalf.toml
+rowdalf --workspace assigned lookup safety_population_flag
+rowdalf --workspace assigned explain ADSL TRT01A
+```
+
+A suggestion identifies a candidate field. Approved declarations can supply
+exact codes and order. Keep patient observations and private profiles out of
+every model input. The deployment must restrict other paths to study data.
+
 ### Check a proposed query
 
 In the development build, use `validate` to check a named dataset, equality filter and projection without evaluating the filter against records. For a workspace that exposes the two ADAE fields, try
@@ -124,6 +143,6 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-[Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
+[Product definition](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
 
 Rowdalf is available under the [MIT License](LICENSE). See the [dependency notices](third-party/README.md) and [test fixture provenance](tests/fixtures/manifest.json) for third-party terms.

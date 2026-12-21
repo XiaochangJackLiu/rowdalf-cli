@@ -212,6 +212,13 @@ pub(super) struct Selection {
 }
 
 impl Selection {
+    pub fn profile(projection: Vec<usize>) -> Self {
+        Self {
+            predicates: Vec::new(),
+            projection,
+        }
+    }
+
     pub fn indices(&self) -> Vec<usize> {
         let mut indices = self.projection.clone();
         indices.extend(self.predicates.iter().map(|(i, _)| *i));
@@ -223,7 +230,7 @@ impl Selection {
     pub fn visit(
         &self,
         cell: impl Fn(usize) -> Result<Cell>,
-        emit: &mut impl FnMut(Vec<Cell>),
+        emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
     ) -> Result<()> {
         let mut matched = true;
         for (index, literal) in &self.predicates {
@@ -235,7 +242,7 @@ impl Selection {
             .map(|i| cell(*i))
             .collect::<Result<_>>()?;
         if matched {
-            emit(projected);
+            emit(projected)?;
         }
         Ok(())
     }

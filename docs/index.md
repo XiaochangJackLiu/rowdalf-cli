@@ -21,18 +21,25 @@
 - [F-00009 Discover study metadata within policy](features/F-00009/F-00009-study-metadata.md "F-00009") — delivered
 - [F-00010 Evaluate basic aggregation for downstream analysis](features/F-00010/F-00010-teae-by-arm.md "F-00010") — planned
 - [F-00011 Explain declared clinical terminology](features/F-00011/F-00011-declared-terminology.md "F-00011") — delivered
-- [F-00012 Teach an end-to-end SDTM and ADaM query workflow](features/F-00012/F-00012-study-tutorial.md "F-00012") — planned
+- [F-00012 Teach an end-to-end SDTM and ADaM query workflow](features/F-00012/F-00012-study-tutorial.md "F-00012") — active
 - [F-00013 Validate a proposed query without running it](features/F-00013/F-00013-query-validation.md "F-00013") — delivered
+- [F-00014 Set up a study without hand-editing configuration](features/F-00014/F-00014-study-onboarding.md "F-00014") — delivered
+- [F-00016 Explain dataset roles, value domains and relationships](features/F-00016/F-00016-study-semantics.md "F-00016") — delivered
+- [F-00017 Evaluate autonomous clinical programming on held-out studies](features/F-00017/F-00017-programming-evaluation.md "F-00017") — active
 
 ## Designs
 
 - [DS-00001 Native build and package checks](design/DS-00001-native-checks.md "DS-00001") — active
 - [DS-00002 Verify and promote native archives](design/DS-00002-archive-promotion.md "DS-00002") — active
 - [DS-00003 Hold sensitive summaries for operator review](design/DS-00003-summary-review.md "DS-00003") — draft
+- [DS-00004 Decide which study facts may reach an agent](design/DS-00004-disclosure-policy.md "DS-00004") — active
+- [DS-00005 Infer clinical roles without disclosing observations](design/DS-00005-semantic-inference.md "DS-00005") — active
+- [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — active
 
 ## Decisions
 
 - [D-00001 Separate build checks from binary distribution](decisions/D-00001-separate-publication.md "D-00001") — accepted
+- [D-00002 Separate agent-managed setup from disclosure authority](decisions/D-00002-agent-managed-setup.md "D-00002") — accepted
 
 ## Terms
 

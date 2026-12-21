@@ -42,6 +42,7 @@ pub(super) struct Schema {
     pub label_status: Availability,
 }
 
+#[derive(Serialize)]
 pub(super) struct Field {
     pub name: String,
     pub data_type: &'static str,
