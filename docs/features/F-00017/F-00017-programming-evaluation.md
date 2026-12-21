@@ -20,3 +20,9 @@ Measure whether the agent can write useful programs from approved dataset eviden
 - Include dataset construction from SDTM, a table and figure, a listing and interactive application, and a new study cut. Review programs before trusted execution. Compare against an independent reference, including ordering, denominators, missing values, repeated events and subjects without events. A shared mistake across two R implementations is still a failure.
 - Check all enabled model inputs, including tool results, retrieval, memory, diagnostics and visual inputs. Use paired synthetic replay, a seeded detection control and a review of unexpected differences. A confirmed disclosure blocks qualification regardless of task success. Document untested channels and distinguish restricted CLI access from [shell isolation](../F-00005/F-00005-shell-isolation.md "F-00005").
 - Report operator effort, performance by task, unsupported claims, necessary interventions, disclosure findings and limitations separately. Publish only reviewed summaries. Follow the [evaluation plan](../../plans/phase-2.md) when choosing the pilot and the full run.
+
+- [Decide which study facts may reach an agent](../../design/DS-00004-disclosure-policy.md "DS-00004")
+
+- [Infer clinical roles without disclosing observations](../../design/DS-00005-semantic-inference.md "DS-00005")
+
+- [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")

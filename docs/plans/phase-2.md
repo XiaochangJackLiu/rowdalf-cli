@@ -1,14 +1,41 @@
 # Phase 2 · Autonomous Study Understanding
 
-**Planning draft · No implementation or evaluation results yet** · `phase/2-repeatable-adoption` → `main`
+**Design review · Implementation and qualification pending** · `phase/2-repeatable-adoption` → `main`
 
-[Phase 1](phase-1.md) merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6). Keep one [phase branch and draft PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) from the start of implementation through owner review. The [product brief](../product.md) defines the intended experience and privacy boundary.
+[Phase 1](phase-1.md) merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6). Keep one [phase branch and draft PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) from the start of implementation through owner review. The [product definition](../product.md) defines the intended experience and privacy boundary.
+
+## Designs for review
+
+The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The following proposals describe how to enforce it. No new commands, configuration keys or inference rules are available in the current CLI.
+
+| Question | Design | First test |
+| --- | --- | --- |
+| Which facts can reach a model? | [Disclosure policy](../design/DS-00004-disclosure-policy.md) | Change which severity levels occur. The approved scale stays identical. |
+| How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Suggest a role from permitted evidence. Never guess its affirmative code. |
+| Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
 
 ## First demonstration
 
 A programmer assigns a study without Define-XML. A fresh agent sets it up without manual configuration edits, finds an eligible population flag, verifies the approved treatment order and drafts a downstream selection. In a second workspace the code meaning is withheld. The agent identifies the missing evidence and requests clarification without exposing a hidden declaration or guessing from rows.
 
 The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used two prepared responses and one R draft. This time the agent must choose its own requests through a restricted route to the installed CLI. Verify the entire route on synthetic material before connecting any model.
+
+### One flag across revisions
+
+Use a synthetic ADSL with a text `SAFFL` field and an explicitly permitted projection of the same field. The agent asks whether it can filter on the string `01`. The following are expected outcomes for the proposed workflow. Check each outcome on both a matching and a nonmatching cut. Never return the number of matches.
+
+| Effective state | Permitted evidence | Expected validation or refusal |
+| --- | --- | --- |
+| Field visible, computation allowed, no released list | Suggested safety flag | `valid`, `permitted`, `unverified` |
+| Approved revision 4 explicitly declares `01` | Exact code meaning and approved source | `valid`, `permitted`, `declared` |
+| Source changed before registration | No stale definition | Denied, exit 3 |
+| Approved compatible refresh, revision 4 still in scope | Same authorized facts, earlier handle invalid | `valid`, `permitted`, `declared` |
+| Withhold the old list during a definition change | Role only | `valid`, `permitted`, `unverified` |
+| Release revision 5 containing `1` but no `01` | Exact replacement code and source | `valid`, `permitted`, `absent_from_version` |
+| Revoke computation, retain metadata and list | Definition remains available | `valid`, `denied`, `absent_from_version`. Execution denied. |
+| Withdraw field access entirely | Omit it in search | Same denial as a nonexistent field, exit 3 |
+
+A declared code supports interpreting a literal. The agent still needs evidence that this flag implements the required population.
 
 ## Implementation order
 
@@ -56,14 +83,14 @@ For example, a safety table may require all eligible ADSL subjects in the denomi
 - [ ] Document platform and [shell isolation](../features/F-00005/F-00005-shell-isolation.md) evidence separately. A restricted tool test alone cannot qualify a shell deployment. Record rollback results and the limits of each claim.
 - [ ] Review the complete diff, required checks, decision status and deferrals with the owner. Leave the final merge to the owner.
 
-## Decisions still open
+## Implementation choices to verify
 
-| Question | Proposed starting point | Evidence needed |
+| Choice | Design constraint | Evidence before adoption |
 | --- | --- | --- |
-| Who supplies initial authority? | A deployment owner assigns source locations and a protected policy before the agent starts. | Demonstrate isolation of policy and private state from agent writes and reads of protected material. |
-| How are defaults inherited? | Start with built-in rules, organization standards, study declarations and field exceptions. An override cannot silently widen the controlling policy. | Test conflicting rules and unknown fields. Show the reviewer which rule determined effective access. |
-| Which definitions can transfer automatically? | Start with reviewed, versioned definitions bound to the same scope. Withhold ambiguous or changed mappings. | Test false matches, study overrides, stale definitions and revocation. |
-| How should a human resolve a gap? | Request one decision and record its reviewed scope and provenance. | Confirm a second operator can correct or withdraw the decision without revealing private evidence. |
-| How much structure helps? | Compare approved prose with structured facts before adding more concepts. | Measure correct completion, deferral and upkeep in the pilot. |
+| Trusted host integration | The deployment owner supplies initial authority outside the project. | Demonstrate a restricted caller cannot modify policy or access private state. |
+| Publication transaction | Make the complete checked revision visible together. | Test failure between registration and activation, simultaneous changes and restart. |
+| Vocabulary and resource limits | Use deterministic, scoped rules. Keep private checks optional and bounded. | Compare false suggestions, memory use and time by format on representative synthetic cuts. |
+| Review workflow | Ask for a precise missing decision. Preserve provenance and permit withdrawal. | Have a second reviewer correct a mapping without sharing private evidence. |
+| Evaluation scale | Compare equivalent prose and structured facts. | Measure completion, deferral, maintenance effort and cost before freezing the full run. |
 
 Defer [aggregation](../features/F-00010/F-00010-teae-by-arm.md), new operators without demonstrated need, interpretation of entire statistical analysis plans, and execution of arbitrary programs. The future access and execution gateway is a separate project.

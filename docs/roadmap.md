@@ -1,8 +1,8 @@
 # Rowdalf development roadmap
 
-**Draft for discussion · 21 December 2026**
+**Phase 2 design review · 21 December 2026**
 
-Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product brief](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
+Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
 ## Implementation plans
 
@@ -11,7 +11,7 @@ Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-a
 | Phase | Branch | Status or prerequisite |
 | --- | --- | --- |
 | [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) |
-| [2 · Autonomous Study Understanding](plans/phase-2.md) | `phase/2-repeatable-adoption` | Planning draft |
+| [2 · Autonomous Study Understanding](plans/phase-2.md) | `phase/2-repeatable-adoption` | Designs under review |
 | [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
 
 ## Product boundary
@@ -99,4 +99,4 @@ A programmer assigns a study and a task. The agent handles routine configuration
 
 ## Next design review
 
-Review the [open decisions](plans/phase-2.md#decisions-still-open) before implementation. Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+Review the [three designs](plans/phase-2.md#designs-for-review) and the [remaining implementation choices](plans/phase-2.md#implementation-choices-to-verify). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

@@ -20,3 +20,9 @@ Help an agent find a relevant field, determine whether an exact code or ordering
 - Exercise exact strings, labels, grouping, control roles and ordering. Include companion fields such as `AVISITN` for `AVISIT`, a withheld relationship endpoint, contradictory evidence, a missing specification and a revised codelist. A missing or hidden match must produce the same response where existence is protected. Do not reveal a link by naming a hidden endpoint.
 - Demonstrate all three paths in the [programming example](../../product.md). Preserve the distinction between an approved value domain and actual membership. Runtime resolution belongs to authorized downstream code.
 - Refresh after a changed cut and a change of meaning with the same column names. Confirm that obsolete declarations, cached answers and old handles cannot grant access under the new revision. Keep checks of clinical meaning separate from [query validation](../F-00013/F-00013-query-validation.md "F-00013").
+
+- [Decide which study facts may reach an agent](../../design/DS-00004-disclosure-policy.md "DS-00004")
+
+- [Infer clinical roles without disclosing observations](../../design/DS-00005-semantic-inference.md "DS-00005")
+
+- [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")

@@ -20,3 +20,7 @@ A statistical programmer assigns a study and a task. The agent prepares one revi
 - Verify that writing an agent-controlled configuration cannot grant administrative access or change an active revision. Demonstrate a rejected proposal, stale revision, narrower policy, revocation and recovery using a reviewed configuration at a new revision.
 - Provide human-readable commands and retain the existing JSON interface. Compare authorized facts, errors, exit status and side effects for equivalent operations. Keep private diagnostics out of both interfaces.
 - Exercise the [study tutorial](../F-00012/F-00012-study-tutorial.md "F-00012") with a second operator. Record all undocumented help and any step requiring hand edits. Preserve the existing [manual setup](../F-00008/F-00008-operator-setup.md "F-00008") for current workspaces.
+
+- [Decide which study facts may reach an agent](../../design/DS-00004-disclosure-policy.md "DS-00004")
+
+- [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")
