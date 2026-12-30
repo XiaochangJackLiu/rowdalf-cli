@@ -10,17 +10,14 @@ import os
 from pathlib import Path
 import platform
 import pwd
-import re
 import subprocess
 import sys
 import time
-import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'examples'))
-from managed import provision
+from organization import provision_pair
 
-OPS = {"inventory", "apply", "discover", "describe", "lookup", "explain", "validate"}
-ALIAS = "assigned"
+OPS = {"inventory", "initialize", "refresh", "discover", "describe", "lookup", "explain", "validate"}
 STOP = {"version": 1, "error": "unavailable"}
 DENIED = {"version": 1, "error": "denied"}
 MAX = 65536
@@ -38,10 +35,10 @@ def digest(path):
 
 
 def fingerprint(root, install, names):
-    files = [install / "rowdalf", install / "SKILL.md", root / "config.toml", Path(__file__)]
+    files = [install / "rowdalf", install / "SKILL.md", root / "config.toml",
+             root / "organization.toml", root / "clinical.toml", Path(__file__)]
     for name in names:
         ws = root / "workspaces" / name
-        files.append(ws / "assignment.toml")
         files.extend(sorted((ws / "collections").glob("*/*")))
     return [digest(f) for f in files]
 
@@ -103,21 +100,8 @@ class Session:
             require(self.frozen == fingerprint(self.root, self.install, self.names))
             both = []
             for name in self.names:
-                request = dict(command)
-                if request["op"] == "apply":
-                    project = tomllib.loads(request["project"])
-                    if project.get("workspace") != ALIAS:
-                        return DENIED
-                    # Replace only a standalone workspace declaration, preserving
-                    # all other keys for rejection by the CLI's strict decoder.
-                    text, changes = re.subn(
-                        r'''(?m)^[ \t]*workspace[ \t]*=[ \t]*(['"])assigned\1[ \t]*$''',
-                        f'workspace = "{name}"', request["project"])
-                    if changes != 1 or tomllib.loads(text) != dict(project, workspace=name):
-                        return DENIED
-                    request["project"] = text
                 proc = subprocess.run([self.install / "rowdalf", "--workspace", name],
-                                      input=json.dumps({"version": 1, "command": request}).encode(),
+                                      input=json.dumps({"version": 1, "command": command}).encode(),
                                       capture_output=True, timeout=20, cwd=self.install,
                                       env={"PATH": "/usr/bin:/bin", "LANG": "C"})
                 require(not proc.stderr)
@@ -150,14 +134,9 @@ def rehearse(session):
     require(call("register") == DENIED and call("review") == DENIED)
     require(call("query") == DENIED and call("expose") == DENIED)
     inv = call("inventory")["result"]
-    project = f"""version = 1
-workspace = "assigned"
-template = "{inv['template']}"
-[[sources]]
-collection = "analysis"
-datasets = ["ADSL","ADAE"]
-"""
-    require(call("apply", base=inv["base"], epoch=inv["epoch"], project=project)["result"]["revision"] == 1)
+    require(inv["setup"] == "initialize" and call("apply") == DENIED)
+    activated = call("initialize", base=inv["base"], epoch=inv["epoch"], datasets=["ADSL", "ADAE"])
+    require(activated["result"]["revision"] == 1)
     require(call("discover")["result"]["datasets"] == ["ADAE", "ADSL"])
     for op, fields in [("describe", {"dataset": "ADSL"}),
                        ("lookup", {"role": "safety_population_flag"}),
@@ -194,15 +173,7 @@ def main():
         runs = [(c, r) for c in CONDITIONS for r in (False, True)] if args.rehearse else [(args.condition, args.reverse)]
         for i, (condition, reverse) in enumerate(runs):
             names = [f"pilot{i}a", f"pilot{i}b"]
-            config = "".join(provision(root, name, bool(j) == reverse, condition != "metadata")
-                             for j, name in enumerate(names))
-            if condition=="metadata":
-                # No conventions, planned definitions or semantic links in the baseline.
-                for name in names:
-                    assignment=root / "workspaces" / name / "assignment.toml"
-                    raw=assignment.read_text().split("[planned.",1)[0]
-                    assignment.write_text("\n".join(s for s in raw.splitlines() if not s.startswith("suggest ="))+"\n")
-            (root / "config.toml").write_text(config)
+            provision_pair(root, names, epoch=i + 1, reverse=reverse, metadata=condition == "metadata")
             session = Session(install, root, names, condition)
             receipt = {"platform": platform.platform(), "condition": condition, "reverse": reverse,
                        "rehearsal": args.rehearse, "inputs": session.frozen,

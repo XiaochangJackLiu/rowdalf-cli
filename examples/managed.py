@@ -86,7 +86,7 @@ terms = [{code="Y", meaning="Treatment-emergent"}, {code="N", meaning="Other"}]
 """
 
 
-def provision(root, name, positive=True, defined=True):
+def sources(root, name, positive):
     ws = root / "workspaces" / name
     ws.mkdir(parents=True, exist_ok=False)
     analysis = ws / "collections" / "analysis"
@@ -106,6 +106,11 @@ def provision(root, name, positive=True, defined=True):
             "rows": [["PRIVATE_ID", "01" if positive else "00",
                       "Active" if positive else "Control", "PRIVATE_TEXT"]]}
     (analysis / "adsl.json").write_text(json.dumps(data))
+    return ws
+
+
+def provision(root, name, positive=True, defined=True):
+    ws = sources(root, name, positive)
     header = f'workspace = "{name}"\ntemplate = "clinical-v1"\nepoch = 1\n'
     (ws / "assignment.toml").write_text(header + GRANTS + (DEFINITIONS if defined else ""))
     return f"[workspaces.{name}]\nuid = {os.geteuid()}\nmanaged = true\n"

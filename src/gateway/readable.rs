@@ -9,6 +9,9 @@ pub(super) fn request(args: &[OsString], input: impl Read) -> Option<Vec<u8>> {
         .collect::<Option<Vec<_>>>()?;
     let command = match args.as_slice() {
         [op @ ("inventory" | "discover")] => json!({"op":op}),
+        [op @ ("initialize" | "refresh"), base, epoch, datasets @ ..] => {
+            json!({"op":op,"base":base.parse::<u64>().ok()?,"epoch":epoch.parse::<u64>().ok()?,"datasets":datasets})
+        }
         ["apply", base, epoch] => {
             let mut project = String::new();
             input

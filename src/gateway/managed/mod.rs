@@ -2,6 +2,7 @@
 //! from a separate operator-owned file, never from the caller's TOML.
 mod facts;
 mod files;
+mod organization;
 mod profile;
 
 use super::{
@@ -20,6 +21,8 @@ use std::{
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Assignment {
+    #[serde(skip)]
+    organization: Option<organization::Organization>,
     workspace: String,
     template: String,
     epoch: u64,
@@ -36,9 +39,11 @@ struct Assignment {
 
 // Only reviewed public definitions belong here. The absence of a property
 // is the denial of that property. There is no staging or row grant.
-#[derive(Deserialize, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Grant {
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    conventions: Map<String, organization::Convention>,
     collection: String,
     format: Format,
     #[serde(default)]
@@ -84,6 +89,8 @@ struct Active {
     revision: u64,
     epoch: u64,
     assets: Map<String, Registration>,
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    grants: Map<String, Grant>,
 }
 
 fn encode<T: Serialize>(value: &T) -> Result<String> {
@@ -106,13 +113,19 @@ impl Active {
 }
 
 fn read(ctx: &Context<'_>) -> Result<(Assignment, String)> {
-    let file = if ctx.grant.ok_or(Error::Denied)?.review {
-        "candidate.toml"
+    let (a, digest) = if ctx.cfg.organization {
+        organization::read(ctx)?
     } else {
-        "assignment.toml"
+        let file = if ctx.grant.ok_or(Error::Denied)?.review {
+            "candidate.toml"
+        } else {
+            "assignment.toml"
+        };
+        let a: Assignment =
+            config_file(&ctx.workspace.join(file), ctx.uid).map_err(|_| Error::Denied)?;
+        let digest = hash(encode(&a)?.as_bytes());
+        (a, digest)
     };
-    let a: Assignment =
-        config_file(&ctx.workspace.join(file), ctx.uid).map_err(|_| Error::Denied)?;
     if ctx.workspace.file_name().and_then(|s| s.to_str()) != Some(a.workspace.as_str())
         || !component(&a.template)
         || a.epoch == 0
@@ -133,7 +146,7 @@ fn read(ctx: &Context<'_>) -> Result<(Assignment, String)> {
     {
         return Err(Error::Denied);
     }
-    let digest = hash(encode(&a)?.as_bytes());
+
     Ok((a, digest))
 }
 
@@ -159,7 +172,14 @@ impl Guard {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
-        if !g.managed {
+        if !ctx.cfg.organization
+            && tx
+                .prepare("SELECT 1 FROM organization_versions LIMIT 1")?
+                .exists([])?
+        {
+            return Err(Error::Denied);
+        }
+        if !g.managed && !ctx.cfg.organization {
             if last.is_some() || g.review {
                 return Err(Error::Denied);
             }
@@ -169,11 +189,32 @@ impl Guard {
             return Err(Error::Denied);
         }
         let (a, digest) = read(ctx)?;
-        if let Some((n, previous)) = last {
-            if n > a.epoch || (n == a.epoch && previous != digest) {
+        if let Some(org) = &a.organization {
+            let highest: Option<(u64, String)> = tx
+                .query_row(
+                    "SELECT epoch,digest FROM organization_versions ORDER BY epoch DESC LIMIT 1",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            if highest
+                .is_some_and(|(n, prior)| n > a.epoch || (n == a.epoch && prior != org.digest))
+            {
                 return Err(Error::Denied);
             }
-        } else if tx.prepare("SELECT 1 FROM ws.history LIMIT 1")?.exists([])? {
+            // Persist the global fence even if this individual workspace
+            // cannot be activated. Another study must not see a rollback.
+            tx.execute(
+                "INSERT OR IGNORE INTO organization_versions(epoch,digest) VALUES(?,?)",
+                params![a.epoch, org.digest],
+            )?;
+        }
+        let incompatible = match last {
+            Some((n, previous)) => n > a.epoch || (n == a.epoch && previous != digest),
+            None => tx.prepare("SELECT 1 FROM ws.history LIMIT 1")?.exists([])?,
+        };
+        if incompatible {
+            tx.commit()?;
             return Err(Error::Denied);
         }
         if !g.review {
@@ -198,6 +239,23 @@ impl Guard {
         if &cfg != ctx.cfg || read(ctx)?.1 != self.digest {
             return Err(Error::Denied);
         }
+        if let Some(org) = &self.assignment.organization {
+            let latest: String = tx.query_row(
+                "SELECT digest FROM organization_versions ORDER BY epoch DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )?;
+            if latest != org.digest {
+                return Err(Error::Denied);
+            }
+        }
+        if !ctx.cfg.organization
+            && tx
+                .prepare("SELECT 1 FROM organization_versions LIMIT 1")?
+                .exists([])?
+        {
+            return Err(Error::Denied);
+        }
         if !ctx.grant.ok_or(Error::Denied)?.review {
             let mut latest = tx.prepare(
                 "SELECT 1 FROM ws.authority
@@ -211,6 +269,9 @@ impl Guard {
     }
 
     fn available(&self, ctx: &Context<'_>) -> Result<Vec<Group>> {
+        if let Some(org) = &self.assignment.organization {
+            return Ok(org.available(ctx));
+        }
         let mut groups = Map::<String, Vec<String>>::new();
         for (id, g) in &self.assignment.datasets {
             if files::resolve(ctx, id, g).is_ok() {
@@ -279,6 +340,18 @@ impl Guard {
     ) -> Result<Approved> {
         self.verify_policy(ctx, tx)?;
         let active = Active::load(tx)?;
+        if let Some(org) = &self.assignment.organization {
+            if active.epoch == self.assignment.epoch {
+                self.assignment.datasets = active.grants.clone();
+            }
+            if let Command::Review { dataset } = cmd
+                && ctx.grant.ok_or(Error::Denied)?.review
+            {
+                self.assignment
+                    .datasets
+                    .insert(dataset.clone(), org.compile(ctx, dataset)?);
+            }
+        }
         let a = &self.assignment;
         event.evidence.dependency_hash = Some(self.digest.clone());
         event.evidence.policy_version = Some(a.epoch);
@@ -317,18 +390,48 @@ impl Guard {
                 let sources = self.available(ctx)?;
                 self.inventory = Some(encode(&sources)?);
                 return Ok(Approved::Inventory {
+                    setup: a.organization.as_ref().map(|_| "initialize"),
                     base: active.revision,
                     epoch: a.epoch,
                     template: a.template.clone(),
                     sources,
                 });
             }
+            Initialize {
+                base,
+                epoch,
+                datasets,
+            }
+            | Refresh {
+                base,
+                epoch,
+                datasets,
+            } => {
+                if *base != active.revision || *epoch != a.epoch {
+                    return Err(Error::Denied);
+                }
+                let org = self.assignment.organization.as_ref().ok_or(Error::Denied)?;
+                if matches!(op, Refresh { .. })
+                    && (!org.refresh_enabled()
+                        || active.epoch != a.epoch
+                        || datasets.iter().any(|id| !active.assets.contains_key(id)))
+                {
+                    return Err(Error::Denied);
+                }
+                for id in datasets {
+                    self.checked.insert(id.clone());
+                    self.assignment
+                        .datasets
+                        .insert(id.clone(), org.compile(ctx, id)?);
+                }
+                return self.activate(ctx, tx, active, event);
+            }
             Apply {
                 base,
                 epoch,
                 project,
             } => {
-                if *base != active.revision || *epoch != a.epoch {
+                if a.organization.is_some() || *base != active.revision || *epoch != a.epoch {
                     return Err(Error::Denied);
                 }
                 return self.apply(ctx, tx, active, project, event);
@@ -364,7 +467,7 @@ impl Guard {
         &mut self,
         ctx: &Context<'_>,
         tx: &Transaction<'_>,
-        mut active: Active,
+        active: Active,
         text: &str,
         event: &mut Event<'_>,
     ) -> Result<Approved> {
@@ -389,9 +492,21 @@ impl Guard {
                 }
             }
         }
+        self.activate(ctx, tx, active, event)
+    }
+
+    fn activate(
+        &self,
+        ctx: &Context<'_>,
+        tx: &Transaction<'_>,
+        mut active: Active,
+        event: &mut Event<'_>,
+    ) -> Result<Approved> {
+        let a = &self.assignment;
         let new_policy = active.epoch != a.epoch;
         if new_policy {
             active.assets.clear();
+            active.grants.clear();
         }
         let mut changed = false;
         for id in &self.checked {
@@ -430,6 +545,9 @@ impl Guard {
                 &format!("{}:{}", event.event_id, id),
             )?;
             active.assets.insert(id.clone(), registration);
+            if a.organization.is_some() {
+                active.grants.insert(id.clone(), g.clone());
+            }
             changed = true;
         }
         if changed {

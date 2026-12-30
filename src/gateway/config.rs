@@ -18,6 +18,8 @@ use std::{
 #[derive(Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Config {
+    #[serde(default)]
+    pub organization: bool,
     pub workspaces: BTreeMap<String, Grants>,
     #[serde(default)]
     pub audit: AuditConfig,

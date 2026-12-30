@@ -101,6 +101,8 @@ impl Command {
                 data::Command::RenewAsyncSession { .. } => "renew_async_session",
                 data::Command::EndAsyncSession { .. } => "end_async_session",
                 data::Command::Inventory {} => "inventory",
+                data::Command::Initialize { .. } => "initialize",
+                data::Command::Refresh { .. } => "refresh",
                 data::Command::Apply { .. } => "apply",
                 data::Command::Explain { .. } => "explain",
                 data::Command::Lookup { .. } => "lookup",
@@ -124,6 +126,8 @@ impl Command {
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Approved {
     Inventory {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        setup: Option<&'static str>,
         base: u64,
         epoch: u64,
         template: String,
@@ -499,7 +503,9 @@ fn process(
     if configured.is_some()
         && guard.is_none()
         && tx
-            .prepare("SELECT 1 FROM ws.authority LIMIT 1")?
+            .prepare(
+                "SELECT 1 FROM ws.authority UNION ALL SELECT 1 FROM organization_versions LIMIT 1",
+            )?
             .exists([])?
     {
         return Err(Error::Denied);

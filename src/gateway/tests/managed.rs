@@ -653,3 +653,5 @@ fn changing_authority_during_delivery_aborts_the_pending_activation() {
     s.apply(0, 2, PROPOSAL, 0);
     s.short(&["query", "ADSL", "SAFFL", "\"Y\"", "SAFFL"], "", 3);
 }
+
+mod organization;

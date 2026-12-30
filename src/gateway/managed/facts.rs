@@ -2,7 +2,7 @@
 use super::*;
 use serde_json::{Value, json};
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Target {
     source: String,
@@ -10,7 +10,7 @@ pub(super) struct Target {
     fields: Map<String, String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Link {
     source: String,
@@ -22,7 +22,7 @@ pub(super) struct Link {
     cardinality: String,
 }
 
-#[derive(Serialize, Deserialize, Default)]
+#[derive(Clone, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Declarations {
     source: String,
@@ -83,6 +83,10 @@ fn explain(a: &Assignment, visible: &Set<String>, id: &str, field: &str) -> Resu
         fact["domain"] = json!(list)
     }
     let mut suggest_role = g.suggest.contains(field);
+    if let Some(custom) = g.conventions.get(field) {
+        fact["role"] = json!({"value":custom.role,"source":custom.source,"version":custom.version,"status":"suggested"});
+        suggest_role = false;
+    }
     if let Some(d) = g
         .facts
         .get(field)
@@ -170,6 +174,15 @@ fn explain(a: &Assignment, visible: &Set<String>, id: &str, field: &str) -> Resu
             fact["candidate_companion"] =
                 json!({"field":name,"status":"suggested","source":"clinical-names","version":"1"});
         }
+    }
+    if a.organization.is_some()
+        && domain.is_none()
+        && matches!(
+            fact["role"]["value"].as_str(),
+            Some("safety_population_flag" | "treatment_emergent_flag")
+        )
+    {
+        fact["missing_evidence"] = json!(["approved_code_definition"]);
     }
     let mut links = Vec::new();
     for link in &a.links {

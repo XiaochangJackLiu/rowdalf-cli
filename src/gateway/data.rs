@@ -45,6 +45,16 @@ impl Query {
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Command {
     Inventory {},
+    Initialize {
+        base: u64,
+        epoch: u64,
+        datasets: Vec<String>,
+    },
+    Refresh {
+        base: u64,
+        epoch: u64,
+        datasets: Vec<String>,
+    },
     Apply {
         base: u64,
         epoch: u64,
@@ -88,6 +98,9 @@ impl Command {
     pub fn valid(&self) -> bool {
         match self {
             Self::Inventory {} => true,
+            Self::Initialize { datasets, .. } | Self::Refresh { datasets, .. } => {
+                crate::valid_columns(datasets) && datasets.iter().all(|id| super::component(id))
+            }
             Self::Apply { project, .. } => !project.is_empty(),
             Self::Lookup { role } => super::component(role),
             Self::Explain { dataset, field } => {

@@ -28,6 +28,9 @@ pub(super) fn open(dir: &Path) -> Result<Connection> {
     db.execute_batch(
         "PRAGMA foreign_keys=ON;
     PRAGMA synchronous=FULL;
+    CREATE TABLE IF NOT EXISTS organization_versions (
+        epoch INTEGER PRIMARY KEY, digest TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS audit_routes (
         revision INTEGER PRIMARY KEY, path TEXT NOT NULL, previous TEXT NOT NULL,
         uid INTEGER NOT NULL, reason TEXT NOT NULL, event TEXT NOT NULL UNIQUE

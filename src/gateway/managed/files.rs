@@ -45,17 +45,59 @@ fn locate(ctx: &Context<'_>, id: &str, g: &Grant) -> Result<Located> {
     if !component(id) || !component(&g.collection) {
         return Err(Error::Denied);
     }
-    let root = ctx.workspace.join("collections");
-    owned(&root, ctx.uid, true)?;
-    let dir = root.join(&g.collection);
-    owned(&dir, ctx.uid, true)?;
-    let extension = match g.format {
+    let (path, ext) = unique_path(ctx, id, &g.collection)?;
+    let expected = match g.format {
         Format::XptV5 | Format::XptV8 => "xpt",
         Format::Rds => "rds",
         Format::DatasetJson => "json",
         Format::Sas7bdat => "sas7bdat",
         _ => return Err(Error::Denied),
     };
+    if ext != expected {
+        return Err(Error::Denied);
+    }
+    let catalog = g
+        .catalog
+        .then(|| path.with_file_name(format!("{id}.sas7bcat")));
+    let files = Identity {
+        file: identity(ctx, &path)?,
+        catalog: catalog.as_deref().map(|p| identity(ctx, p)).transpose()?,
+    };
+    Ok(Located {
+        identity: files,
+        path,
+        catalog,
+    })
+}
+
+pub(super) fn detect(ctx: &Context<'_>, id: &str, collection: &str) -> Result<Format> {
+    let (path, ext) = unique_path(ctx, id, collection)?;
+    identity(ctx, &path)?;
+    match ext.as_str() {
+        "rds" => Ok(Format::Rds),
+        "json" => Ok(Format::DatasetJson),
+        "sas7bdat" => Ok(Format::Sas7bdat),
+        "xpt" => {
+            use sas_xport::sas::xport::{XportFileVersion, XportReader};
+            let reader =
+                XportReader::from_file(fs::File::open(path)?).map_err(|_| Error::Denied)?;
+            match reader.metadata().file_version() {
+                XportFileVersion::V5 => Ok(Format::XptV5),
+                XportFileVersion::V8 => Ok(Format::XptV8),
+            }
+        }
+        _ => Err(Error::Denied),
+    }
+}
+
+fn unique_path(ctx: &Context<'_>, id: &str, collection: &str) -> Result<(PathBuf, String)> {
+    if !component(id) || !component(collection) {
+        return Err(Error::Denied);
+    }
+    let root = ctx.workspace.join("collections");
+    owned(&root, ctx.uid, true)?;
+    let dir = root.join(collection);
+    owned(&dir, ctx.uid, true)?;
     let mut found = None;
     for item in fs::read_dir(&dir)? {
         let path = item?.path();
@@ -74,21 +116,11 @@ fn locate(ctx: &Context<'_>, id: &str, g: &Grant) -> Result<Located> {
         if !matches!(ext.as_str(), "xpt" | "rds" | "json" | "sas7bdat") {
             continue;
         }
-        if ext != extension || found.replace(path).is_some() {
+        if found.replace((path, ext)).is_some() {
             return Err(Error::Denied);
         }
     }
-    let path = found.ok_or(Error::Denied)?;
-    let catalog = g.catalog.then(|| dir.join(format!("{id}.sas7bcat")));
-    let files = Identity {
-        file: identity(ctx, &path)?,
-        catalog: catalog.as_deref().map(|p| identity(ctx, p)).transpose()?,
-    };
-    Ok(Located {
-        identity: files,
-        path,
-        catalog,
-    })
+    found.ok_or(Error::Denied)
 }
 
 pub(super) fn inspect(
@@ -121,4 +153,18 @@ pub(super) fn inspect(
         schema: hash(encode(&schema.fields)?.as_bytes()),
     };
     Ok((source, registration))
+}
+
+pub(super) fn schema(
+    ctx: &Context<'_>,
+    id: &str,
+    g: &Grant,
+) -> Result<super::super::schema::Schema> {
+    let located = resolve(ctx, id, g)?;
+    let binding = Binding::managed(located.path, g.format, None, Map::new());
+    let (_, schema) = binding.inspect_member(id).map_err(|_| Error::Denied)?;
+    if resolve(ctx, id, g)?.identity != located.identity {
+        return Err(Error::Denied);
+    }
+    Ok(schema)
 }

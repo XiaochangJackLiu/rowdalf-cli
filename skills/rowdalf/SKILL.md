@@ -41,39 +41,38 @@ the deployment. Never inspect study paths, run admin commands, read private
 reviews or send populated output, screenshots or logs to a model. Where the
 tool accepts JSON only, send one version 1 envelope per call.
 
-1. Ask for `inventory`. It returns the approved template, logical source
-   groups, current `base` and policy `epoch`. Use only the necessary assigned
-   names. Do not infer a physical path or enumerate the host.
-2. Prepare a project named `rowdalf.toml` in the agent project or construct
-   the same text in memory. Use the assigned workspace and returned template.
-   Supply one group per selected collection. No paths, permissions or codes.
-3. Send `apply` with that exact text, base and epoch. The following values
-   are illustrative. Substitute the actual inventory. On denial, refresh the
-   inventory and reassess. Never retry by adding authority or changing roots.
-
-```toml
-version = 1
-workspace = "assigned"
-template = "clinical-v1"
-
-[[sources]]
-collection = "analysis"
-datasets = ["ADSL", "ADAE"]
-```
-
-```sh
-"$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE" inventory
-"$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE" apply 0 1 < rowdalf.toml
-```
-
-The equivalent JSON calls for this example are
+1. Ask for `inventory`. In an organization workspace the result includes
+   `"setup":"initialize"`, the current base and policy epoch, and the approved
+   collections. Use only the logical datasets needed for your assignment.
+   Never enumerate the host or create a configuration file.
+2. Request `initialize` using the returned base and epoch and selected IDs.
+   The same agent continues through lookup and program drafting. Examples
+   for a fresh assigned study follow. Send each envelope separately.
 
 ```json
 {"version":1,"command":{"op":"inventory"}}
 ```
 
 ```json
-{"version":1,"command":{"op":"apply","base":0,"epoch":1,"project":"version=1\nworkspace='assigned'\ntemplate='clinical-v1'\n[[sources]]\ncollection='analysis'\ndatasets=['ADSL','ADAE']\n"}}
+{"version":1,"command":{"op":"initialize","base":0,"epoch":1,"datasets":["ADSL","ADAE"]}}
+```
+
+The short equivalents are
+
+```sh
+"$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE" inventory
+"$ROWDALF_INSTALL/rowdalf" --workspace "$ROWDALF_WORKSPACE" initialize 0 1 ADSL ADAE
+```
+
+3. For a compatible new cut, read inventory again and request `refresh`
+   with the current base, epoch and previously initialized datasets. If
+   policy changed, initialize the eligible selection at the new epoch.
+   On denial, reassess the inventory once and ask for review if unresolved.
+   Never attempt to weaken the policy. In a legacy workspace without
+   `setup`, use already activated datasets or request operator setup.
+
+```json
+{"version":1,"command":{"op":"refresh","base":1,"epoch":1,"datasets":["ADSL","ADAE"]}}
 ```
 
 4. Use `discover` and `describe`. Ask `lookup` for a role and `explain` for
@@ -111,8 +110,8 @@ result tells you only that no matching role was released.
 **Human or agent caller.** Obtain the verified installation path and assigned
 workspace ID from the operator as `ROWDALF_INSTALL` and `ROWDALF_WORKSPACE`.
 Start here if the operator has already installed the pair. Use the supplied
-executable directly and the verified skill resolved by the harness. The operator
-registers the workspace and assigns grants.
+executable directly and the verified skill resolved by the harness. In an organization workspace begin with inventory and initialize as above.
+In a manual workspace the operator registers sources and assigns grants.
 
 ```sh
 set -eu

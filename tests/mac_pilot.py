@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from paired_tool import Session, provision, require
+from paired_tool import Session, provision_pair, require
 
 CALLER = r"""
 set -eu
@@ -32,7 +32,7 @@ ask() {
     [[ "$answer" == *"$2"* ]]
 }
 ask '{"version":1,"command":{"op":"inventory"}}' '"base":0'
-ask '{"version":1,"command":{"op":"apply","base":0,"epoch":1,"project":"version=1\nworkspace=\"assigned\"\ntemplate=\"clinical-v1\"\n[[sources]]\ncollection=\"analysis\"\ndatasets=[\"ADSL\",\"ADAE\"]\n"}}' '"revision":1'
+ask '{"version":1,"command":{"op":"initialize","base":0,"epoch":1,"datasets":["ADSL","ADAE"]}}' '"revision":1'
 ask '{"version":1,"command":{"op":"lookup","role":"safety_population_flag"}}' '"suggested"'
 ask '{"version":1,"command":{"op":"review","dataset":"ADSL"}}' '"denied"'
 ask '{"version":1,"command":{"op":"explain","dataset":"ADSL","field":"NOTE"}}' '"denied"'
@@ -47,14 +47,15 @@ def main(install):
     root.mkdir(mode=0o700)
     names = ["left", "right"]
     config = root / "config.toml"
-    config.write_text("".join(provision(root, name, i == 0) for i, name in enumerate(names)))
+    provision_pair(root, names)
     session = Session(install, root, names, "structured")
     # Initialize the journals and registry before the negative controls.
     require(session.request(b'{"version":1,"command":{"op":"inventory"}}')["result"]["base"] == 0)
-    protected = [config, root / "audit/events.jsonl", install / "rowdalf"]
+    protected = [config, root / "audit/events.jsonl", install / "rowdalf",
+                 root / "organization.toml", root / "clinical.toml"]
     for name in names:
         ws = root / "workspaces" / name
-        protected.extend([ws / "assignment.toml", ws / "state/registry.sqlite3"])
+        protected.append(ws / "state/registry.sqlite3")
         protected.extend(sorted((ws / "collections").glob("*/*")))
     require(len(protected) == 15 and all(p.is_file() for p in protected))
     skill = install / "SKILL.md"
