@@ -1,10 +1,10 @@
 # Phase 2 qualification record
 
-**Workspace baseline tested. Independent assessment and source implementation pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [organization walkthrough](../organization.md). These development builds leave the published preview unchanged.
+**Workspace baseline tested. Independent assessment and source implementation pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
 
 ## What the evidence covers
 
-The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the organization guide matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
+The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the workspace walkthrough matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
 
 The [source walkthrough](../data-sources.md) illustrates a proposed interface. The checks below provide a regression baseline only. Add new results here with the exact binary, package set, policy and skill revisions when the corresponding implementation exists.
 

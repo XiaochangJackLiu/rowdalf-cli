@@ -1,6 +1,6 @@
 # From a dataset path to a reusable clinical definition
 
-**Design walkthrough · proposed Phase 2 behavior.** The examples use synthetic studies. These commands, TOML keys and JSON shapes are design examples. Current binaries still use workspaces. For runnable commands, follow the [current organization walkthrough](organization.md) or the [public preview instructions](../README.md).
+**Design walkthrough · proposed Phase 2 behavior.** The examples use synthetic studies. These commands, TOML keys and JSON shapes are design examples. Current binaries still use workspaces. For runnable commands, follow the [current workspace walkthrough](legacy/organization.md) or the [public preview instructions](../README.md).
 
 ## Start with the clinical question
 
@@ -27,59 +27,11 @@ The first authorized request registers the directory. The file request resolves 
 
 Paths can contain confidential names. These examples assume the paths are safe to share. A restricted adapter can translate an approved alias locally and keep real paths out of model inputs. Rowdalf must recheck the caller's access on later requests, including requests using an existing handle.
 
-## Configure two scopes
+## Associate knowledge by path
 
-| Scope | Who maintains it | What it can do |
-| --- | --- | --- |
-| Global for the effective user | One or more people responsible for deployment, policy and clinical standards | Set operational defaults, maximum permissions and shared clinical knowledge |
-| One source directory | Authorized people and agents using governed operations | Add applicable definitions and pinned packages, refine permitted attributes or narrow access |
+The [organization guide](organization.md) defines the two configuration scopes and shows the proposed TOML. In this example, the [global policy](organization.md#global-policy) permits inspection, computation and authorized definitions for `ADSL.SAFFL` and `ADSL.TRT01A`. The [global clinical defaults](organization.md#global-clinical-knowledge) suggest a safety flag. A separately approved study package supplies the treatment order.
 
-These are responsibilities. One person may hold several. The SCE controls access to datasets and protects configuration. Rowdalf enforces the effective policy for every request. It uses the OS identity internally and needs no per-workspace `uid` in this design.
-
-### Global policy
-
-An illustrative `~/.rowdalf/config.toml` combines operational settings with the security limits previously split across two files. This example authorizes a narrow selection of fields. Mandatory auditing and the prohibition on patient-level model output have no off switch.
-
-```toml
-schema_version = 1
-
-[policy]
-formats = ["sas7bdat", "rds", "xpt_v5", "xpt_v8", "dataset_json"]
-visible = ["ADSL.SAFFL", "ADSL.TRT01A"]
-compute = ["ADSL.SAFFL", "ADSL.TRT01A"]
-release = ["ADSL.SAFFL", "ADSL.TRT01A"]
-overridable = ["ADSL.SAFFL"]
-```
-
-Visibility makes approved physical metadata available. Compute authorizes supported predicates and projections. Release permits separately reviewed clinical definitions. An override still needs a valid scope and authority. None of these grants permits raw rows.
-
-### Global knowledge
-
-An illustrative `~/.rowdalf/clinical.toml` selects optional, installed knowledge packages. Package names here are fictional. The CLI does not bundle an official CDISC dictionary.
-
-```toml
-include = ["standards/adam@1.0", "organization/clinical@2.0"]
-```
-
-A package can itself include other pinned packages. For example, the organization package could depend on the same `standards/adam@1.0` and contribute a role suggestion.
-
-```toml
-include = ["standards/adam@1.0"]
-
-[variables."ADSL.SAFFL"]
-role = "safety_population_flag"
-status = "suggested"
-```
-
-The resolver checks the shared dependency once. There is no automatic selection of the latest version. With valid policy and no clinical package selected, the CLI can still describe a permitted physical field. It should leave the role and code unresolved. A configured package that cannot be validated blocks its dependent definitions.
-
-### Source knowledge
-
-The following is an illustrative portable view of source knowledge. Its mutable history lives under `~/.rowdalf/`. The CLI can associate an approved package with a directory without writing TOML beside a dataset.
-
-```toml
-include = ["study/abc123@1.0"]
-```
+Inspect the effective policy and validate the configuration. Then associate the same package with each source, giving a reason for each change.
 
 ```sh
 rowdalf config show ../interim/adam --effective
@@ -90,7 +42,7 @@ rowdalf knowledge include ../final/adam study/abc123@1.0 --reason "Use the same 
 
 An authorized maintainer could use `rowdalf config path ../interim/adam` to locate a portable source configuration or `rowdalf config edit ../interim/adam` to stage changes for validation. These are proposed human operations. Agents use structured requests with no direct file editing. A staged import cannot bypass the reason, evidence and approval checks.
 
-In this example, the study package supplies the treatment order. The global package suggests a safety flag. Neither establishes the affirmative code. A local clarification for the interim source will stay there. Both directories can use the same study package without reading each other's configurations.
+Neither package establishes the affirmative code. A local clarification for the interim source will stay there. Both directories can use the same study package without reading each other's configurations.
 
 If a reviewer later approves the clarification for reuse, export the permitted definition as a new immutable package version and explicitly associate it with each eligible destination. A `knowledge.reuse` convenience operation should perform the same checks. A live include of another directory would let future edits silently change the destination's meaning. Use a snapshot instead.
 

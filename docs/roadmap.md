@@ -78,7 +78,7 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Phase 2 · Autonomous Study Understanding
 
-One agent starts with a clinical task and permitted data locations. It queries physical structure and approved knowledge, records a clarification with its reason and drafts the downstream program. A second session can retrieve the authorized definition without the first conversation. See the [source walkthrough](data-sources.md) and [implementation plan](plans/phase-2.md).
+One agent starts with a clinical task and permitted data locations. It queries physical structure and approved knowledge, records a clarification with its reason and drafts the downstream program. A second session can retrieve the authorized definition without the first conversation. See the [organization guide](organization.md), [source walkthrough](data-sources.md) and [implementation plan](plans/phase-2.md).
 
 **Existing development build.** The [organization defaults](features/F-00018/F-00018-organization-defaults.md), [study onboarding](features/F-00014/F-00014-study-onboarding.md) and [semantic view](features/F-00016/F-00016-study-semantics.md) use workspaces. Retain these as migration and regression cases. The [authority decision](decisions/D-00002-agent-managed-setup.md) continues to separate ordinary agent actions from disclosure permissions.
 
@@ -103,4 +103,4 @@ One agent starts with a clinical task and permitted data locations. It queries p
 
 ## Next steps
 
-Review the [source architecture](architecture/A-00003-source-architecture.md) and [knowledge API](design/DS-00010-knowledge-api.md) against the [three approved designs](plans/phase-2.md#approved-designs). Start with the registration and migration tests in the [Phase 2 plan](plans/phase-2.md#implementation-order). Keep the [current walkthrough](organization.md) and [independent assessment](plans/phase-2-checks.md#independent-review-handoff) tied to the build they exercise. Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+Review the [source architecture](architecture/A-00003-source-architecture.md) and [knowledge API](design/DS-00010-knowledge-api.md) against the [three approved designs](plans/phase-2.md#approved-designs). Start with the registration and migration tests in the [Phase 2 plan](plans/phase-2.md#implementation-order). Keep the [current workspace walkthrough](legacy/organization.md) and [independent assessment](plans/phase-2-checks.md#independent-review-handoff) tied to the build they exercise. Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

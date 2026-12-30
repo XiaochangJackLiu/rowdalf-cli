@@ -6,7 +6,7 @@
 
 ## What changes next
 
-The [source architecture](../architecture/A-00003-source-architecture.md) and [knowledge API](../design/DS-00010-knowledge-api.md) are drafts for the next implementation work in this PR. The [worked example](../data-sources.md) follows an interim safety flag from discovery to a verified update. Code and packaged skills still use workspaces. No source API or package behavior has been qualified.
+The [source architecture](../architecture/A-00003-source-architecture.md) and [knowledge API](../design/DS-00010-knowledge-api.md) are drafts for the next implementation work in this PR. The [organization guide](../organization.md) explains the two scopes. The [worked example](../data-sources.md) follows an interim safety flag from discovery to a verified update. Code and packaged skills still use workspaces. No source API or package behavior has been qualified.
 
 | Current development build | Target for this phase |
 | --- | --- |
@@ -17,7 +17,7 @@ The [source architecture](../architecture/A-00003-source-architecture.md) and [k
 
 ## Approved designs
 
-The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. The [organization walkthrough](../organization.md) covers the implementation in [draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7). See the [qualification record](phase-2-checks.md) for measured results, fixes and open evidence.
+The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. The [three-file workspace walkthrough](../legacy/organization.md) covers the implementation in [draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7). See the [qualification record](phase-2-checks.md) for measured results, fixes and open evidence.
 
 | Question | Design | Review status | First test |
 | --- | --- | --- | --- |

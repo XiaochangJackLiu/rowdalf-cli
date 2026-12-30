@@ -12,7 +12,7 @@ Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clini
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-**Implementation status.** [Phase 1](plans/phase-1-checks.md) tested workspace queries and validation. The [Phase 2 development build](organization.md) also supports managed setup and semantic lookup. The [path and knowledge walkthrough](data-sources.md) describes the next design. Automatic source registration, reusable packages and persistent agent updates are planned. [Independent qualification](plans/phase-2-checks.md) remains open.
+**Implementation status.** [Phase 1](plans/phase-1-checks.md) tested workspace queries and validation. The [Phase 2 development build](legacy/organization.md) also supports managed setup and semantic lookup. The [path and knowledge walkthrough](data-sources.md) describes the next design. Automatic source registration, reusable packages and persistent agent updates are planned. [Independent qualification](plans/phase-2-checks.md) remains open.
 
 ## Product commitments
 
@@ -43,7 +43,7 @@ Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clini
 
 A [data source](terms/T-00002-data-source.md#definition) is a directory containing clinical datasets. A study can span many directories, and one analysis can use several studies. Inputs can be beside the program, beneath it or elsewhere. Every source operation accepts a path. Rowdalf keeps the canonical absolute path and a generated UUID privately. The user never needs a UUID or a specially named project folder.
 
-The [target architecture](architecture/A-00003-source-architecture.md) has two configuration scopes.
+The [target architecture](architecture/A-00003-source-architecture.md) has two configuration scopes. The [organization guide](organization.md) explains how to combine them and resolve conflicting definitions.
 
 - **Global per user.** Central maintainers may distribute read-only operating and disclosure policy in `~/.rowdalf/config.toml` and clinical defaults in `~/.rowdalf/clinical.toml`. The statistical computing environment (SCE) identifies the user, controls access to files and protects configuration. Users need no explicit UID entries.
 - **Per data source.** Keep supplemental knowledge under the user's Rowdalf home. Associate it by path through the CLI. The agent can submit routine updates and select approved packages within policy. It cannot change global permissions. Clinical directories can remain read-only.

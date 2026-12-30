@@ -22,7 +22,7 @@ Use the [independent authority decision](../decisions/D-00002-agent-managed-setu
 
 ## Operational workflow
 
-One agent discovers the authorized inventory, initializes a selected group, queries the approved evidence and drafts the program. The same interface refreshes previously initialized sources. No paths, grants, terminology, arbitrary code or project text may enter these operations. Keep administration separately controlled. Use the [organization walkthrough](../organization.md) for examples.
+One agent discovers the authorized inventory, initializes a selected group, queries the approved evidence and drafts the program. The same interface refreshes previously initialized sources. No paths, grants, terminology, arbitrary code or project text may enter these operations. Keep administration separately controlled. Use the [organization walkthrough](../legacy/organization.md) for examples.
 
 Resolve a unique native member and inspect its physical schema. Intersect field eligibility with active restrictions before publication. Bind the resulting permissions and definitions to the same transaction as the source registrations. Invalidate earlier handles on replacement. Keep private reviews separate from authorization.
 

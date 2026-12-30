@@ -15,7 +15,7 @@ approval: null
 
 Can one fresh AI agent set up an assigned study and draft a correct clinical selection from authorized evidence alone? When a decision is missing, can it identify the missing authority and keep working safely?
 
-The pilot tests the [organization workflow](../organization.md) without Define-XML. It measures how much approved definitions help and whether presenting the same definitions as structured data changes the result. It also tests whether the evaluation route keeps observations private. The [larger study](../plans/phase-2.md) requires separate, unseen cases.
+The pilot tests the [organization workflow](../legacy/organization.md) without Define-XML. It measures how much approved definitions help and whether presenting the same definitions as structured data changes the result. It also tests whether the evaluation route keeps observations private. The [larger study](../plans/phase-2.md) requires separate, unseen cases.
 
 ## Assignment and unit of evaluation
 

@@ -95,7 +95,7 @@ In the Phase 2 development build, a central team can provision a shared policy
 and clinical vocabulary. Give the agent an assigned workspace and a restricted
 data tool. When inventory returns `"setup":"initialize"`, the agent can select
 datasets without writing configuration files. The published preview predates
-these commands. See the [two-study walkthrough](docs/organization.md) for
+these commands. See the [three-file workspace walkthrough](docs/legacy/organization.md) for
 shared defaults, study exceptions and recovery.
 
 ```sh
@@ -145,7 +145,7 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-**Planned source workflow.** The [design walkthrough](docs/data-sources.md) shows how an agent would query a dataset by path, share versioned clinical knowledge and record a human clarification with a reason. The commands above use the existing workspace interface. The proposed source and knowledge commands are not available in the preview or current development CLI.
+**Planned source workflow.** The [organization guide](docs/organization.md) explains global policy and source-specific knowledge. The [design walkthrough](docs/data-sources.md) shows how an agent would query a dataset by path, share versioned clinical knowledge and record a human clarification with a reason. The commands above use the existing workspace interface. The proposed source and knowledge commands are not available in the preview or current development CLI.
 
 [Product definition](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Current workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Proposed source architecture](docs/architecture/A-00003-source-architecture.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
 
