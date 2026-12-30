@@ -32,10 +32,35 @@ Agent-facing commands cannot approve themselves, change global policy, read a pr
 ## Reuse and conflict resolution
 
 1. Resolve approved, locally installed package names at exact immutable versions. Record the resolved dependency set, content fingerprints and provenance. Resolve nested includes once per version. Refuse cycles, missing dependencies, ambiguous versions, changed content under a pinned version, executable payloads and arbitrary file or network references.
-2. Resolve global defaults first. Apply supplemental source knowledge only within its permitted scope. Include order never decides an ambiguous clinical fact. Identical definitions may retain multiple sources. Distinct authorities disagreeing on the same attribute require an explicit authorized resolution.
+2. Resolve global defaults first. Apply supplemental source knowledge only within its permitted scope. Include order never decides an ambiguous clinical fact. Identical definitions may retain multiple sources. Incompatible applicable claims about the same fact require an authorized human decision.
 3. Preserve provenance by attribute. A source may refine a code while retaining a separately supported role. Replace an interdependent code domain as a unit. Revalidate every order, group and reference against its declared domain version. Withhold unresolved dependents instead of carrying over stale meanings.
 4. Pin shared packages independently in each source. Reuse exports a versioned snapshot of eligible definitions only. Never follow another directory's live configuration. Exclude all paths, access grants, private evidence, profiles, patient observations and raw change notes. Require explicit adoption of upgrades. Recheck revocation independently of version pins.
 5. Recheck disclosure separately for each attribute and the combined response. A narrower limit wins. Unresolved clinical meaning need not block unrelated, independently authorized physical metadata.
+
+## Deciding a clinical conflict
+
+The [organization guide](../organization.md) illustrates inheritance and proposed blank handling. Evaluate each fact independently before checking related attributes together. A fact has a dataset, variable, attribute and applicable context. Resolve applicability for the selected source, study, cut, analysis period and relevant domain version. Compare claims only where their contexts overlap. An unknown scope needs clarification before use.
+
+```mermaid
+flowchart TD
+    A["One fact in one context"] --> B{"Authorized exclusion applies?"}
+    B -->|Yes| C["Withhold without fallback"]
+    B -->|No| D{"Applicable verified claims?"}
+    D -->|None| E["Leave unresolved"]
+    D -->|One or more| F{"Can all claims hold together?"}
+    F -->|Yes| G["Combine evidence and check disclosure"]
+    F -->|No| H["Hold disputed fact for human review"]
+    H --> I["Record scoped decision and reason"]
+    I --> J["Revalidate dependencies and disclosure"]
+```
+
+- **Validate before comparing.** Omission contributes no assertion. An omitted attribute in a partial update leaves the stored attribute untouched. A missing attribute in a newly attached package contributes nothing. A blank required code, whitespace-only string or JSON `null` is invalid. Reject the attempted change atomically. Do not infer intent from blank spreadsheet cells. An intentional blank category would need its own explicit, reviewed representation. Patient-level missingness never supplies a definition.
+- **Compare the intended meaning.** Preserve declared types and exact text. `"01"` and `"1"` differ. Two definitions of the same code with incompatible meanings conflict even if the literal matches. Compare ordered lists in sequence. Complementary attributes can coexist only if their constraints agree. A reference outside the applicable domain fails validation. Duplicate inclusion of the same pinned definition adds no authority.
+- **Separate candidates from effective facts.** An unverified suggestion or pending edit cannot displace an approved definition. Hold a conflicting proposal for review and retain the still-valid approved answer. If two independently applicable verified rules disagree, withhold the disputed attribute and anything that depends on it. Continue using unrelated approved facts. Never break a tie by file order, source specificity or recency alone.
+- **Distinguish withdrawal from omission.** An authorized exclusion explicitly blocks inheritance for its stated fact and scope. Record it as a revision with a reason. Withdrawing an effective definition must not silently reactivate a predecessor. Restoring inheritance requires an explicit, authorized change. Never merge missing members of a replacement domain from an older domain.
+- **Resolve by human decision.** Only an authorized human may adjudicate an unresolved clinical conflict. Show the competing claims and provenance through the trusted review route. The reviewer selects or corrects a definition, narrows its scope, or explicitly excludes it. Record the decision against the exact source, fact, versions, base revision and scope with evidence, actor and nonblank reason. Reuse that decision only while those inputs remain valid. Recheck dependent facts, permissions and disclosure before release. A stale base, an invalid package or a policy denial follows its own error path. No clinical reviewer can grant new disclosure authority.
+
+If conflicting evidence is private, the model sees only the permitted unresolved result. Do not expose hidden candidate values, counts, existence or private review notes in a question. Ask for the missing decision through a safe channel.
 
 ## Evidence and authority
 

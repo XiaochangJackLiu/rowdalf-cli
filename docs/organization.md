@@ -83,6 +83,28 @@ Assume `study/abc123@1.0` supplies the approved treatment order for both cuts. A
 include = ["study/abc123@1.0"]
 ```
 
+### How includes and inheritance fit together
+
+Arrows show where knowledge flows. **Include** selects an exact package version. **Inherit** applies the user's global defaults to each source automatically. A local clarification applies only to its own source.
+
+```mermaid
+flowchart TD
+    STD["standards/adam@1.0"] -->|included by| ORG["organization/clinical@2.0"]
+    STD -->|included by| GLOBAL["Global clinical.toml"]
+    ORG -->|included by| GLOBAL
+    GLOBAL -->|inherited by| INT["Interim ADaM"]
+    GLOBAL -->|inherited by| FIN["Final ADaM"]
+    STUDY["study/abc123@1.0"] -->|included by| INT
+    STUDY -->|included by| FIN
+    LOCAL["Verified interim clarification"] -->|applies only to| INT
+    POLICY["Global config.toml"] -. limits release .-> INT
+    POLICY -. limits release .-> FIN
+```
+
+Follow the shared study package to see why both cuts get the treatment order. Follow the interim clarification to see why the final cut never inherits the interim inclusion code. The standards package reaches the global defaults by two paths and resolves once. The dotted arrows show policy checks. A permission supplies no clinical meaning.
+
+### How Rowdalf resolves a source
+
 The [worked example](data-sources.md#associate-knowledge-by-path) shows how an agent makes these associations by path. Rowdalf keeps the mutable history in private account state. Importing a portable definition follows the same checks as a structured update.
 
 1. Apply global permissions and any narrower source restrictions.
@@ -92,11 +114,31 @@ The [worked example](data-sources.md#associate-knowledge-by-path) shows how an a
 
 Two sources can pin the same package and upgrade independently. To share a local clarification, export a reviewed snapshot and explicitly select the new version at the destination. Never follow another source's live configuration. Reuse excludes access grants, paths, profiles, observations and private notes. A pinned version remains subject to withdrawal.
 
+## When does a conflict need a human?
+
+**Proposed rule.** A conflict exists when two applicable definitions make incompatible claims about the same fact in the same context. Compare the dataset, variable, attribute and overlapping scope, including the analysis period and applicable data cut. An inclusion code and a suggested role answer different questions. Different codes for disjoint periods can both be correct.
+
+Consider the affirmative code for `ADSL.SAFFL` in one period. Each row is a separate example. Assume the policy permits source refinements.
+
+| Inherited claim | Source contribution | Proposed outcome |
+| --- | --- | --- |
+| No claim | No claim | Unresolved. Ask for evidence only if the task needs it. |
+| `"Y"` | Attribute omitted | Inherit `"Y"` with its original provenance. |
+| No claim | Verified `"01"` | Fill the gap for this source, subject to disclosure policy. |
+| `"Y"` | Also `"Y"` | Keep one meaning and both origins. Record stronger evidence even if the value stays the same. |
+| `"Y"` | Also applicable `"01"` | Conflict. Hold the disputed meaning and ask an authorized human which definition applies. |
+| `"Y"` | Empty string, whitespace only or JSON `null` in the code field | Invalid input. Reject the edit and explain how to omit the attribute or explicitly withdraw the meaning. |
+| `"Y"` | Authorized instruction to stop using the inherited code here | Block the inherited code for this source. Keep the reason and do not fall back to `"Y"`. |
+
+**A blank cell in a specification is ambiguous.** If it means “no local definition,” omit the attribute. If the study explicitly says the global rule does not apply, record a scoped exclusion with a reason. If the intent is unclear, ask about the blank before relying on the inherited meaning for that task. A missing patient value never changes clinical knowledge.
+
+For a genuine conflict, ask a focused question such as “Which safety inclusion code applies to the interim cut in period 1, and which specification supports that choice?” Record the answer, scope, supporting evidence and reason. Keep the other source and unrelated facts usable. A human clinical decision cannot override a disclosure prohibition. See the [resolution procedure](design/DS-00010-knowledge-api.md#deciding-a-clinical-conflict).
+
 ## Human clarifications and audit
 
 Suppose a programmer confirms that `"01"` is the affirmative safety code for the interim extract because it uses a legacy convention. The agent submits a [knowledge update](data-sources.md#record-a-clarification) for the interim directory with that reason and the expected base revision.
 
-An agent-reported confirmation is saved as a proposal. When an independent trusted channel verifies the exact change and policy permits automatic application, the definition can become effective immediately. Unverified or conflicting claims require review. Disclosure remains a separate decision.
+An agent-reported confirmation is saved as a proposal. When an independent trusted channel verifies the exact change and policy permits automatic application, the definition can become effective immediately. A report alone cannot displace an approved definition. When two verified claims conflict, an authorized human must resolve the disagreement. Disclosure remains a separate decision.
 
 | Question in a later session | Interim ADaM | Final ADaM |
 | --- | --- | --- |
