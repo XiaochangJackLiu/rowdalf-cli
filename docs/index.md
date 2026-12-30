@@ -37,6 +37,7 @@
 - [DS-00005 Infer clinical roles without disclosing observations](design/DS-00005-semantic-inference.md "DS-00005") — active
 - [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — active
 - [DS-00007 Apply central rules before autonomous study setup](design/DS-00007-organization-policy.md "DS-00007") — draft
+- [DS-00009 Evaluate one agent from study setup to a clinical draft](design/DS-00009-single-agent-pilot.md "DS-00009") — draft
 
 ## Decisions
 

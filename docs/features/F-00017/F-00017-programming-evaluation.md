@@ -36,6 +36,8 @@ Measure whether the agent can write useful programs from approved dataset eviden
 
 - [Apply central rules before autonomous study setup](../../design/DS-00007-organization-policy.md "DS-00007")
 
+- [Evaluate one agent from study setup to a clinical draft](../../design/DS-00009-single-agent-pilot.md "DS-00009")
+
 ## Verification notes
 
 ### Delivery 1

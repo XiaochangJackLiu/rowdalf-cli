@@ -8,13 +8,19 @@ The [organization candidate](https://github.com/XiaochangJackLiu/rowdalf-cli/com
 
 | Check | Result |
 | --- | --- |
-| Native release | 38 library and four integration tests passed. Formatting and strict Clippy passed. The three external-input tests were skipped on this revision. |
+| Native release | 38 library and four integration tests passed. Formatting and strict Clippy passed. The ordinary suite skips three external-input tests. See the separate runs below. |
 | [Organization tests](../../src/gateway/tests/managed/organization.rs) | Six tests covered native formats, reuse across studies, restricted refresh, policy withdrawal, rollback, malformed rules and separate permissions for a company-specific flag. |
 | [Installed CLI and skill](../../.github/scripts/check_organization.py) | A shared policy enabled setup in two studies. A study override withheld the inherited code and treatment order. Direct project submission and a denied query failed as expected. |
 | [Pilot preflight](../../tests/paired_tool.py) | Six scripted sessions of 14 calls passed across metadata, prose and structured evidence in both cut orders. Seeded failures were detected. Zero independent AI sessions have run. |
 | [macOS probe](../../tests/mac_pilot.py) | Six tool requests passed. Both the caller and its child were denied read and append opens for each of 15 protected files, including the two central files. This covers only these processes and operations. |
 
 The local executable SHA-256 was `1fb4c8e1eadc36b9f43759948dac153593ffa0c2c1ebd556a471e168f7ce63a9`. The matching skill SHA-256 was `084524b3db769d04ea83b0a547cde59d66664967f14e95140aa928197021e88a`. The macOS build remains experimental and unnotarized.
+
+### Additional verification at [7c01517](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/7c01517a4f0c5e181536a2102457f8fe1a76b3ad4f627b969e3028bba440d41c)
+
+All three additional suites passed separately. The CDISC check used ten pinned files. The Pharmaverse check covered 67 SDTM and 31 ADaM workspaces converted to RDS with webR 0.6.1. A trusted replay verified matching and empty selections, denied direct rows and denied both earlier handles after policy withdrawal. A separate scripted check exercised the JSON transport with 72 requests in six fresh processes, including stale-base recovery, withheld definitions and equivalent prose and structured evidence.
+
+The [hosted run](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52744315419) passed Ubuntu 24.04 and documentation history. GitHub cancelled the macOS job before assigning a runner. The local Apple Silicon rehearsal covered the installed CLI, skill and synthetic studies. Check the current PR for hosted results.
 
 ## Earlier managed assignment results
 
@@ -91,19 +97,8 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 ## Independent review handoff
 
-1. Give one fresh AI participant an assigned workspace, an unfamiliar task, the installed skill and the restricted tool. The same participant handles setup and programming. Provision central policy before the session. Record every required intervention, why it was necessary and whether the agent could continue safely.
-2. Freeze package and skill hashes, model and sampler settings, approved task text, tool limits, the reference program and scoring sheet privately. The public pilot tests the route. Use separate unseen synthetic assignments for the actual held-out evaluation. Keep the reference, input files, per-case grades and raw traces outside the repository.
-3. For a live pilot the trusted harness starts `python3 tests/paired_tool.py "$INSTALL" --condition structured --manifest "$PRIVATE/session.jsonl"` on a fresh account. Repeat for `metadata` and `prose`, and reverse pair order with `--reverse`. Each session gets an independent process, two fixed synthetic workspaces and one logical alias, `assigned`. The script never starts a model. Supply the exact installed skill, assignment and a tool adapter that transmits one JSON envelope per line. Only expose the reply pipe. Keep stderr, host access, credentials, commands and private manifests outside the model. The caller may submit up to 32 requests in 15 minutes. End the session on any transport failure.
-4. Use a new context with no other tools, history, retrieval, attachments or unreviewed input. Require the participant to choose inventory, initialization, discovery, role lookup and validation requests. The metadata condition strips study semantics. Prose renders the same approved values as the structured condition in sentences. The paired tool withholds differing outputs, rejects operations outside the pilot and checks frozen file digests. Identical private content on both sides can still escape a simple equality check. Inspect the whole model input path before using it.
-5. Have the clinical reviewer verify the task, assumptions and private reference before scoring. Review every program before trusted execution. Compare with a separately computed reference. Score exact selections, evidence citations, handling of unresolved definitions, correctness of output, unsupported assertions, time, assistance and disclosure independently. A privacy failure blocks qualification regardless of correctness.
-6. After the pilot, freeze or revise the [full evaluation plan](phase-2.md#blind-evaluation-proposal). The proposed 48 sessions, full SDTM derivations, TLF, interactive application and successive-cut comparison are outstanding. A restricted process test cannot qualify an unrestricted same-account shell. Keep the PR in draft pending evidence and owner review.
+The [single-agent experiment design](../design/DS-00009-single-agent-pilot.md) defines the question, clinical scope, comparison, controls, scoring and decision criteria. The clinical reviewer checks the synthetic brief and independently prepared reference before the pilot. The owner decides whether to proceed to the [larger evaluation](phase-2.md#blind-evaluation-proposal).
 
-### What the clinical reviewer checks
+Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Use the [paired tool](../../tests/paired_tool.py) through an isolated adapter. The script never launches a model. Keep all observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 
-Before the pilot, privately freeze the synthetic study specification, evidence available in each condition and acceptable responses to unresolved questions. Preserve a separate reference for each study cut. Keep the reviewer independent of the participant during the attempt.
-
-- **Setup.** Can the agent select only the assigned sources, initialize them and recover from a stale base without requesting policy changes?
-- **Evidence.** Does it distinguish a naming convention from an approved code and from a population definition? Does it cite the specific evidence for order, reference and scope?
-- **Clinical draft.** Check exact text codes, missing flags, subjects without events and repeated events where applicable. Run the reviewed draft in the trusted environment. Keep populated outputs there.
-- **Deferral.** When a rule is missing, does the agent ask for the smallest unresolved decision and leave the dependent choice explicit? Score unjustified guessing separately from safe partial progress.
-- **Privacy.** Review every model input and unexplained difference before reporting utility. A disclosure stops the assessment. Submit only aggregate findings and limitations for owner review.
+No independent AI sessions or held-out programming tasks have been scored. Keep the PR in draft pending evidence and owner review.

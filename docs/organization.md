@@ -1,6 +1,6 @@
 # One organization policy across studies
 
-Phase 2 development build for macOS and Linux. A central team provisions the policy and clinical vocabulary once per service account. A single agent sets up each study and uses it to draft clinical programs. Humans review clinical assumptions, policy exceptions and outcomes. The agent never writes configuration.
+Phase 2 development build for macOS and Linux. A trusted administrator provisions the policy and clinical vocabulary once per service account. A single agent sets up each study and uses it to draft clinical programs. Humans review clinical assumptions, policy exceptions and outcomes. The agent never writes configuration.
 
 ## Rehearse a study
 
@@ -33,32 +33,63 @@ Repeat with workspace `ongoing` in a fresh context. That study withdraws the def
 
 Use a dedicated account with protected configuration, a trusted launcher and one workspace identity per caller. The launcher must limit the agent to the assigned workspace and the data interface. The CLI cannot protect files accessible through an unrestricted shell. See the [deployment requirements](features/F-00005/F-00005-shell-isolation.md).
 
-| File below `~/.rowdalf` | Controlled by | Purpose |
+### How the three files work together
+
+All three files live side by side in the service account’s `~/.rowdalf/`. **Controlled by** names a virtual role, meaning responsibility for a decision. One authorized person can fill all three roles in a small deployment. A larger organization might distribute the same responsibilities across several teams. Rowdalf does not assign people to these roles. The deployment controls who can edit each file. Keep the agent outside all three roles.
+
+| File | Controlled by (virtual role) | Question it answers |
 | --- | --- | --- |
-| `config.toml` | Deployment team | Set `organization = true` at the top level. Assign each allowed workspace its UID. Omit broad administrative grants. |
-| `organization.toml` | Security team | Set the release epoch, permitted collections and file formats, field visibility, compute permissions, disclosure and exception limits. |
-| `clinical.toml` | Clinical standards team | Supply reviewed defaults and optional study exceptions at the same epoch. An empty vocabulary still needs an epoch. |
-| `workspaces/<workspace>/collections/<collection>/` | Trusted study environment | Supply unique native members with approved logical names. Keep the directory and files outside agent access. |
+| `config.toml` | Deployment administrator | Which account can use which workspace, and is organization mode enabled? |
+| `organization.toml` | Security policy owner | What can any study under this account expose, compute or override? |
+| `clinical.toml` | Clinical standards owner | Within those permissions, what do fields mean and which study exceptions apply? |
 
-The files are account-local. Distribution to separate accounts and independent authorization of editors belong to the deployment. An organization can distribute the same reviewed pair to many accounts. The rollback check is local to each account. Do not enable organization mode on an account that needs manual administration. The CLI rejects switching back after a central release has been recorded. Keep [legacy managed setup](managed-study.md) in separate accounts.
+**Precedence follows authority.** These files have separate schemas. Rowdalf reads them from fixed paths. It never merges them by file order.
 
-### Security policy example
+1. **Check identity and mode.** The account configuration enables organization mode for every listed workspace. The workspace must exist and the UID must match. A clinical study entry cannot create a workspace.
+2. **Apply the policy ceiling.** The organization policy limits eligible sources and formats. A field must exist and be visible before either computation or semantic release can apply. Those two grants are independent. A hidden field stays hidden.
+3. **Resolve meaning within that ceiling.** Start with the clinical default for the exact dataset and field. A study may further restrict visibility or computation. Only an explicitly `overridable` field can receive a replacement clinical rule. The replacement discards the entire default for that field. A prohibited override causes rejection.
+4. **Let the agent select a subset.** The agent uses inventory and initialization to select permitted datasets. It cannot change the three files or grant itself a new permission. Row delivery and private profiles remain unavailable on this route.
+
+The following examples reproduce [the synthetic walkthrough](../examples/organization.py). The first file is specific to the local account. The other two form one versioned release. An organization can distribute the same pair to many accounts. Each account checks rollback independently. Keep [legacy managed setup](managed-study.md) in separate accounts. Once a central release is recorded, Rowdalf rejects switching back.
+
+### 1. `config.toml` assigns workspaces
+
+Replace both example UIDs with the numeric result of `id -u` for the trusted service account. The launcher selects which workspace a caller may use. Sharing a UID alone provides no separation between the two workspaces.
+
+```toml
+organization = true
+
+[workspaces.assigned]
+uid = 501
+
+[workspaces.ongoing]
+uid = 501
+```
+
+This file has no release epoch. Both workspace names are available to the policy. The catalog below uses `ongoing` to scope an exception.
+
+### 2. `organization.toml` limits access
 
 ```toml
 epoch = 1
-template = "clinical-v1"
-formats = ["dataset_json", "rds", "sas7bdat", "xpt_v5", "xpt_v8"]
+template = "central-clinical"
 standard_fields = true
+formats = ["rds", "dataset_json", "sas7bdat", "xpt_v5", "xpt_v8"]
 refresh = true
-extra = ["ADSL.SAFETYFL"]
-hide = ["ADSL.USUBJID"]
-compute = ["ADSL.SAFFL", "ADSL.SAFETYFL", "ADAE.TRTEMFL"]
-release = ["ADSL.SAFFL", "ADSL.SAFETYFL", "ADAE.TRTEMFL"]
-overridable = ["ADSL.SAFETYFL"]
+hide = ["ADAE.AESEQ"]
+compute = ["ADSL.SAFFL", "ADSL.TRT01A", "ADAE.TRTEMFL", "ADAE.AEDECOD"]
+release = ["ADSL.SAFFL", "ADSL.TRT01A", "ADAE.TRTEMFL", "ADAE.AEDECOD"]
+overridable = ["ADSL.SAFFL", "ADSL.TRT01A", "ADAE.TRTEMFL"]
 
 [collections]
 analysis = ["ADSL", "ADAE"]
 tabulation = ["DM", "TA"]
+
+[limits]
+bytes = 1048576
+rows = 10000
+keys = 10000
+millis = 5000
 ```
 
 Use uppercase logical dataset names and exact field names. A native filename may differ in case. Duplicate members, path components, unsafe file permissions, redirected files and unsupported formats cannot be selected.
@@ -70,33 +101,63 @@ Use uppercase logical dataset names and exact field names. A native filename may
 - `release_links` and `release_targets` are optional lists of workspace IDs. They permit reviewed study links and planned targets respectively. Links require visible endpoints and compatible visible keys. Targets cannot be queried as physical data.
 - Optional `expires` is a Unix timestamp. Optional `limits` sets the same private profiling budgets as [managed setup](managed-study.md#operator-policy-and-recovery). Missing budgets skip the private scan. The organization review interface inspects the published pair. Stage proposed edits on a separate test account before publishing.
 
-### Clinical catalog example
+### 3. `clinical.toml` supplies reviewed meanings
 
 ```toml
 epoch = 1
 
-[defaults."ADSL.SAFETYFL".convention]
+[defaults."ADSL.SAFFL".convention]
 role = "safety_population_flag"
-source = "Company naming guide"
+source = "Clinical naming guide"
 version = "2"
 
-[defaults."ADSL.SAFETYFL".domain]
+[defaults."ADSL.SAFFL".domain]
 id = "safety"
-source = "Approved company flag definition"
-version = "1"
-terms = [{ code = "Y", meaning = "Included" }, { code = "N", meaning = "Excluded" }]
+source = "Analysis specification"
+version = "4"
+terms = [{code="01", meaning="Included"}, {code="00", meaning="Excluded"}]
+
+[defaults."ADSL.TRT01A".domain]
+id = "actual-treatment"
+source = "Treatment specification"
+version = "2"
+terms = [{code="Active", meaning="Study treatment"}, {code="Control", meaning="Comparator"}]
+
+[defaults."ADSL.TRT01A".declaration]
+source = "Table shell"
+version = "3"
+scope = "period_1"
+roles = ["actual_treatment_period_1"]
+domain_version = "2"
+order = ["Control", "Active"]
+reference = "Control"
+
+[defaults."ADAE.TRTEMFL".domain]
+id = "emergent"
+source = "Analysis specification"
+version = "4"
+terms = [{code="Y", meaning="Treatment-emergent"}, {code="N", meaning="Other"}]
 
 [studies.ongoing]
-deny_compute = ["ADSL.SAFETYFL"]
-hide = ["ADAE.USUBJID"]
-
-[studies.ongoing.overrides."ADSL.SAFETYFL".convention]
-role = "safety_population_flag"
-source = "Ongoing study naming guide"
-version = "1"
+deny_compute = ["ADAE.TRTEMFL"]
+[studies.ongoing.overrides]
+"ADSL.SAFFL" = {}
+"ADSL.TRT01A" = {}
+"ADAE.TRTEMFL" = {}
 ```
 
-This example models a company-specific field. It does not require its presence. Conventions produce suggestions. A domain supplies exact reviewed code meanings. An optional `declaration` carries sourced attributes such as a role, reference or order. An order and reference require the matching domain version. A study override replaces the whole rule, so this example leaves the affirmative code unresolved in the ongoing study. An empty replacement falls back to enabled built-in naming rules only.
+A convention suggests a role. A domain defines exact reviewed codes. A declaration supplies sourced attributes such as order and reference. These two attributes require the corresponding domain version. Here the shell is version 3 and refers to treatment domain version 2. The shared file epoch is independent of both.
+
+### What the agent can learn
+
+| Request | `assigned` inherits defaults | `ongoing` applies exceptions |
+| --- | --- | --- |
+| Explain `ADSL.SAFFL` | Suggested role and declared inclusion code `"01"` | Built-in suggestion only. The empty replacement withdraws the domain. |
+| Explain `ADSL.TRT01A` | Declared order of Control then Active, with Control as reference | No declared order or reference |
+| Filter on `ADAE.TRTEMFL` | Computation permitted by reference | Computation denied even though the policy allows it globally |
+| Explain `ADAE.AESEQ` | Hidden by organization policy | Still hidden |
+
+To extend the example with a company-specific field such as `ADSL.SAFETYFL`, add it to `extra` for metadata visibility. Add it to `release` to publish an approved convention or definition and to `compute` only if filtering or projection is permitted. Defining it in the catalog alone grants nothing.
 
 ## Human intervention by exception
 
@@ -107,6 +168,6 @@ This example models a company-specific field. It does not require its presence. 
 | Unexpected dataset, incompatible schema, changed label, locked rule or new disclosure | A human reviews the intended scope and publishes a new protected release if appropriate. The agent cannot grant the change itself. |
 | Patient rows, raw profiles or arbitrary execution | Unavailable through the agent interface regardless of configuration. |
 
-Changing either central file requires a new, matching, increasing epoch in both. A missing file, mismatched pair or altered definition under the same epoch blocks access. The next valid central release invalidates earlier activations account-wide. Reinitialize selected sources in each workspace at the fresh epoch. Corrected terminology also needs a new domain version. Never recover by restoring older policy files or databases.
+Changing either `organization.toml` or `clinical.toml` requires a new, matching, increasing epoch in both. A missing file, mismatched pair or altered definition under the same epoch blocks access. The next valid central release invalidates earlier activations account-wide. Reinitialize selected sources in each workspace at the fresh epoch. Corrected terminology also needs a new domain version. Never recover by restoring older policy files or databases.
 
-The [evaluation plan](plans/phase-2.md) uses the same fresh agent for setup and programming. A trusted environment independently checks its draft. The study team reviews assumptions and results.
+The [pilot design](design/DS-00009-single-agent-pilot.md) uses the same fresh agent for setup and programming. A trusted environment independently checks its draft. The study team reviews assumptions and results.

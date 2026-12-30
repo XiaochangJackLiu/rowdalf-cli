@@ -34,16 +34,16 @@ Rowdalf is a standalone clinical dataset gateway. It lets a single AI agent hand
 
 ## What automatic setup means
 
-The programmer should be able to start with an assigned study and a task. Keep these responsibilities separate.
+The programmer should be able to start with an assigned study and a task. These are virtual roles. A person or team may hold several responsibilities. Keep authority over protected settings outside the agent.
 
 | Material | Who controls it | Example |
 | --- | --- | --- |
-| Security policy | Central security team | Approved sources, visibility, computation and disclosure limits |
-| Clinical vocabulary | Central standards team and authorized study reviewers | Default naming conventions, code definitions and scoped exceptions |
+| Security policy | Security policy owner | Approved sources, visibility, computation and disclosure limits |
+| Clinical vocabulary | Clinical standards owner and authorized study reviewers | Default naming conventions, code definitions and scoped exceptions |
 | Study selection | Agent using the restricted data interface | Select logical datasets from inventory and refresh compatible cuts |
 | Private profile | Trusted local code and authorized reviewers | Candidate classifications, observed levels, consistency checks and changes between cuts |
 
-In [organization mode](organization.md), a central team distributes the protected rules to each service account. The agent cannot write those files. A study can narrow permissions or replace an explicitly unlocked clinical rule. Updating either file requires a new shared version and reinitialization of affected workspaces. The deployment enforces file isolation and controls policy distribution.
+In [organization mode](organization.md), the deployment administrator distributes the protected rules to each service account. The agent cannot write those files. A study can narrow permissions or replace an explicitly unlocked clinical rule. Updating either file requires a new shared version and reinitialization of affected workspaces. The deployment enforces file isolation and controls policy distribution.
 
 Trusted code can profile data privately. Reuse approved rules for routine cases. Send sensitive exceptions directly to the authorized reviewer. For example, discovering two values in a flag column does not authorize a model to learn either value. The reviewer can consult a study specification and approve a reusable code definition.
 
@@ -79,9 +79,9 @@ For example, two studies can share the same approved severity scale while only o
 
 | Owner | Responsibility |
 | --- | --- |
-| Agent | Propose and maintain study configuration within existing authority. Investigate evidence, cite sources, ask focused questions and write downstream code. |
+| Agent | Select and refresh eligible datasets through the data interface. Investigate evidence, cite sources, ask focused questions and write downstream code. |
 | Rowdalf | Read clinical files, profile locally with deterministic code, enforce active grants and return permitted facts and query responses. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
-| Study team and policy owner | Establish the permitted scope, resolve clinical ambiguity and authorize exceptional disclosures. A change to agent-authored configuration cannot grant new authority. |
+| Study team and policy owner | Establish the permitted scope, resolve clinical ambiguity and authorize exceptional disclosures. Agent requests cannot grant new authority. |
 | Deployment owner and future access and execution gateway | Restrict direct access to files, credentials, processes and real execution output. Govern access to approved documents and runtime feedback. The separate gateway is outside this repository. |
 | Downstream programs | Derive populations, join datasets, perform statistics and produce deliverables in the trusted environment. A Rowdalf handle grants no direct access to patient rows. |
 

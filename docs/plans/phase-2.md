@@ -16,7 +16,7 @@ The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishe
 
 ## Organization deployment
 
-The [organization design](../design/DS-00007-organization-policy.md) extends the approved authority model. A central team preconfigures the service account. One agent performs both setup and statistical programming through a restricted interface. A human resolves policy changes, clinical questions without sufficient evidence and final review. The [organization feature](../features/F-00018/F-00018-organization-defaults.md) replaces the separate participant requirements in the earlier onboarding and evaluation records for this phase. Keep those delivery records as history.
+The [organization design](../design/DS-00007-organization-policy.md) extends the approved authority model. The deployment, security and clinical roles can be held by one or more people. They preconfigure the service account. One agent performs both setup and statistical programming through a restricted interface. A human resolves policy changes, clinical questions without sufficient evidence and final review. The [organization feature](../features/F-00018/F-00018-organization-defaults.md) replaces the separate participant requirements in the earlier onboarding and evaluation records for this phase. Keep those delivery records as history.
 
 ## First demonstration
 
@@ -66,7 +66,7 @@ Check that a user cannot learn a hidden link through search, a diagnostic, a sug
 
 ## Blind evaluation proposal
 
-Start with a disposable pilot to test the harness, cost and scoring. The proposed pilot has six sessions on a separate assignment. The full design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
+Start with the [six-session pilot](../design/DS-00009-single-agent-pilot.md) on a separate assignment to test the harness, cost and scoring. The full design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
 
 | Assignment | Hidden test of correctness |
 | --- | --- |

@@ -1,2 +1,5 @@
 /target/
 __pycache__/
+
+# Machine-specific evaluation plans and private pilot material
+/.local/phase-2-pilot/

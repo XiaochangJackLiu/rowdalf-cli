@@ -27,6 +27,8 @@ A central team provisions one effective security policy and a separate clinical 
 
 - [Apply central rules before autonomous study setup](../../design/DS-00007-organization-policy.md "DS-00007")
 
+- [Evaluate one agent from study setup to a clinical draft](../../design/DS-00009-single-agent-pilot.md "DS-00009")
+
 ## Verification notes
 
 ### Delivery 1
