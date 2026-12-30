@@ -37,6 +37,12 @@ Agent-facing commands cannot approve themselves, change global policy, read a pr
 4. Pin shared packages independently in each source. Reuse exports a versioned snapshot of eligible definitions only. Never follow another directory's live configuration. Exclude all paths, access grants, private evidence, profiles, patient observations and raw change notes. Require explicit adoption of upgrades. Recheck revocation independently of version pins.
 5. Recheck disclosure separately for each attribute and the combined response. A narrower limit wins. Unresolved clinical meaning need not block unrelated, independently authorized physical metadata.
 
+## Which values can be inherited?
+
+Include binding constraints from a standard only where they apply. Leave illustrative values out of the package. For example, sample `TRT01A` labels in a template supply no treatment names for a study. A study can narrow a binding list when the standard permits a subset. An incompatible study declaration needs human review.
+
+A cut containing only `MILD` satisfies a declared severity scale of `MILD`, `MODERATE` and `SEVERE`. Keep the declaration intact. A value outside that scale calls for private data quality review. Neither case changes the knowledge returned to the agent. Trusted reviewers may investigate a possible correction, but any change needs independent support and the normal write and disclosure checks.
+
 ## Deciding a clinical conflict
 
 The [organization guide](../organization.md) illustrates inheritance and proposed blank handling. Evaluate each fact independently before checking related attributes together. A fact has a dataset, variable, attribute and applicable context. Resolve applicability for the selected source, study, cut, analysis period and relevant domain version. Compare claims only where their contexts overlap. An unknown scope needs clarification before use.

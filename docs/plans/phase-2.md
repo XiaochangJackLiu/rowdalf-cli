@@ -84,6 +84,8 @@ Check that a user cannot learn a hidden link through search, a diagnostic, a sug
 
 Keep knowledge mutations out of the controlled reading comparison. Reset source state between participants, except for the distinct persistence exercise above. Start with the [six-session pilot](../design/DS-00009-single-agent-pilot.md) on a separate assignment to test the harness, cost and scoring. The full design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
 
+Track [where the agent gets stuck](../design/DS-00009-single-agent-pilot.md#where-does-the-agent-get-stuck) in each condition. Review avoidable stops, repeated lookups and silent program errors before expanding. The proposed severity exercise has its own results and adds no sessions to either count.
+
 | Assignment | Hidden test of correctness |
 | --- | --- |
 | Write ADSL and ADAE programs from SDTM | Distinguish available inputs from planned targets. Check partial dates, missing exposure and unresolved derivations. |

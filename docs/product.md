@@ -78,7 +78,15 @@ When a field is missing from the authorized view, avoid claims about the full da
 
 A programmer using [junco](https://johnsonandjohnson.github.io/junco/articles/junco.html) may need an exact control label to build a reference path. [rtables](https://pharmaverse.github.io/rtables/main/reference/sort_at_path.html) can apply a sort to every branch matching a path. The program can therefore specify how to rank terms without sending the ranked terms to a model.
 
-A **value domain** describes permitted representations, meanings, display labels, order, grouping and reference roles where known. Treat each as a separately disclosable fact. Choose among three paths.
+A **value domain** describes permitted representations, meanings, display labels, order, grouping and reference roles where known. Treat each as a separately disclosable fact. Keep three questions separate.
+
+| Question | Source of the answer |
+| --- | --- |
+| What does a standard allow? | Applicable rules in a maintained package. Examples in a template supply no study codes. |
+| What has this study specified? | The approved specification can declare three severity levels and their order even before any events occur. |
+| What occurs in this cut? | Only trusted processing can inspect observations. Even a list without counts could disclose an event. |
+
+The reporting instructions determine whether empty categories must appear. Choose among three paths.
 
 | Path | Example | Agent behavior |
 | --- | --- | --- |
@@ -86,7 +94,7 @@ A **value domain** describes permitted representations, meanings, display labels
 | Resolve during execution | Visit order comes from an approved `AVISIT` to `AVISITN` mapping, or the shell ranks preferred terms by incidence within each class. | Write the ordering algorithm. Let trusted code resolve values and check consistency. Keep realized levels, ranks and counts private. |
 | Request clarification | There is no approved control mapping or the specification conflicts with the shell. | Leave the parameter open and ask which reference applies. Never infer the control from frequency or position. |
 
-For example, two studies can share the same approved severity scale while only one contains a severe event. A request for the declared scale must give the same answer in both. Even a count-free list of observed categories would reveal a difference. Embedded factor levels, formats, labels and free text also need provenance review.
+When only `MILD` occurs, a fixed table may still require rows for `MODERATE` and `SEVERE`. A later severe event changes the table contents without changing the answer to a query for the declared scale. Embedded factor levels, formats, labels and free text also need provenance review.
 
 ## Who enforces what
 

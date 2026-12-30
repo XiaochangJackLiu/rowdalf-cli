@@ -118,6 +118,8 @@ Two sources can pin the same package and upgrade independently. To share a local
 
 **Proposed rule.** A conflict exists when two applicable definitions make incompatible claims about the same fact in the same context. Compare the dataset, variable, attribute and overlapping scope, including the analysis period and applicable data cut. An inclusion code and a suggested role answer different questions. Different codes for disjoint periods can both be correct.
 
+First check what the standard actually requires. Example treatment arms in a `TRT01A` template are placeholders. Leave them out of inherited knowledge. A study can supply its own arms without an override. For a binding list, check whether the standard permits a study subset. [Separate standard rules, study declarations and observations](design/DS-00010-knowledge-api.md#which-values-can-be-inherited) before asking a human to resolve a conflict.
+
 Consider the affirmative code for `ADSL.SAFFL` in one period. Each row is a separate example. Assume the policy permits source refinements.
 
 | Inherited claim | Source contribution | Proposed outcome |
