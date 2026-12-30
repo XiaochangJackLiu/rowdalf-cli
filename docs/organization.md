@@ -1,5 +1,7 @@
 # One organization policy across studies
 
+> **Current Phase 2 organization mode.** The three files below configure the current development build. The [proposed source workflow](data-sources.md) combines operational and security policy in one global file, keeps clinical defaults separate and replaces workspace enrollment with automatic registration. Keep the two formats separate.
+
 Phase 2 development build for macOS and Linux. A trusted administrator provisions the policy and clinical vocabulary once per service account. A single agent sets up each study and uses it to draft clinical programs. Humans review clinical assumptions, policy exceptions and outcomes. The agent never writes configuration.
 
 ## Rehearse a study

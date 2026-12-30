@@ -145,6 +145,8 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-[Product definition](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
+**Planned source workflow.** The [design walkthrough](docs/data-sources.md) shows how an agent would query a dataset by path, share versioned clinical knowledge and record a human clarification with a reason. The commands above use the existing workspace interface. The proposed source and knowledge commands are not available in the preview or current development CLI.
+
+[Product definition](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Current workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Proposed source architecture](docs/architecture/A-00003-source-architecture.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
 
 Rowdalf is available under the [MIT License](LICENSE). See the [dependency notices](third-party/README.md) and [test fixture provenance](tests/fixtures/manifest.json) for third-party terms.

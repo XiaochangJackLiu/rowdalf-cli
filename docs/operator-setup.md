@@ -1,5 +1,7 @@
 # Rehearse an ADAE policy change
 
+> **Manual workspace administration.** This guide documents the existing workspace CLI. See the [proposed source workflow](data-sources.md) for automatic registration and reusable clinical definitions.
+
 Use a fresh disposable Unix account, the CLI built from this branch on the path and the repository checkout as the working directory. Use the same shell throughout. This exercise creates a private study root in the account’s actual home. It stops if the root already exists. Changing `HOME` does not redirect the CLI.
 
 This example uses a synthetic RDS file and no Define-XML. Only the trusted operator handles files, grants and revision receipts. A data caller with independent shell access to the same account can bypass the CLI. Use separate deployment controls before working with sensitive data.

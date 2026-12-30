@@ -1,6 +1,19 @@
 # Phase 2 qualification record
 
-**Implementation candidate under review. Independent assessment pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [organization walkthrough](../organization.md). These development builds leave the published preview unchanged.
+**Workspace baseline tested. Independent assessment and source implementation pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [organization walkthrough](../organization.md). These development builds leave the published preview unchanged.
+
+## What the evidence covers
+
+The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the organization guide matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
+
+The [source walkthrough](../data-sources.md) illustrates a proposed interface. The checks below provide a regression baseline only. Add new results here with the exact binary, package set, policy and skill revisions when the corresponding implementation exists.
+
+| Pending evidence | Required comparison |
+| --- | --- |
+| Source identity and migration | Equivalent paths, concurrent first use, long paths, distinct directories, read-only global policy, revoked access and replacement under the same path |
+| Knowledge resolution | One executable with no package and two pinned versions, nested includes, stale dependencies, override conflicts and isolation of sibling sources |
+| Update integrity | Reported and verified human clarification, mandatory reasons, no-op value with stronger evidence, retry, interrupted transaction, withdrawal and audit linkage |
+| Independent use | Fresh context after an authorized update, sibling and withdrawn cases, paired disclosure through lookup, search, history, diff and validation |
 
 ## Central policy and one agent
 
@@ -97,7 +110,7 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 ## Independent review handoff
 
-The [single-agent experiment design](../design/DS-00009-single-agent-pilot.md) defines the question, clinical scope, comparison, controls, scoring and decision criteria. The clinical reviewer checks the synthetic brief and independently prepared reference before the pilot. The owner decides whether to proceed to the [larger evaluation](phase-2.md#blind-evaluation-proposal).
+Keep the workspace pilot separate from the planned source assessment. The [single-agent experiment design](../design/DS-00009-single-agent-pilot.md) defines the question, clinical scope, comparison, controls, scoring and decision criteria. The clinical reviewer checks the synthetic brief and independently prepared reference before the pilot. The owner decides whether to proceed to the [larger evaluation](phase-2.md#blind-evaluation-proposal).
 
 Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Use the [paired tool](../../tests/paired_tool.py) through an isolated adapter. The script never launches a model. Keep all observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 

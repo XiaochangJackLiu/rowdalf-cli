@@ -6,10 +6,12 @@ Start from updated `main` after the owner merges [Phase 2](phase-2.md). Open one
 
 ## Implementation order
 
-1. **Prove compatibility.** Rehearse clean installation, upgrade, configuration migration, interrupted upgrade and rollback with synthetic workspaces. Verify active grants, revocation, audit continuity and a recovery path for incompatible state.
+1. **Prove compatibility.** Rehearse clean installation, upgrade, configuration migration, interrupted upgrade and rollback with synthetic legacy workspaces and path-based sources. Cover independent CLI and knowledge package versions, absent optional packages, preserved source identity and withdrawn definitions. Verify active grants, revocation, audit continuity and a recovery path for incompatible state.
 2. **Verify each claimed platform.** Repeat native builds and installed-package checks on clean hosts. Record architectures and toolchains. Track macOS signing and notarization separately from functional results. Leave untested platforms outside support claims.
 3. **Qualify the exact candidate.** Record hashes, provenance, dependency notices and the matching skill. Repeat the [reader and agent evaluation](../features/F-00007/F-00007-candidate-evaluation.md) and disclosure checks on those bytes. Recheck any changed artifact.
 4. **Prepare the release decision.** Document known limits, install and recovery instructions, operator impact, platform trust and unresolved risks. Follow the [distribution decision](../decisions/D-00001-separate-publication.md). A phase merge grants no publication authority.
+
+If a clinical package is distributed, verify its provenance, redistribution terms, dependency pins and compatibility independently of the executable. Installing the CLI must work without downloading clinical knowledge.
 
 ## Review gate
 

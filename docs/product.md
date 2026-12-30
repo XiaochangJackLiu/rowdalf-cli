@@ -2,16 +2,22 @@
 
 **Product definition · 30 December 2026**
 
-Rowdalf is a standalone clinical dataset gateway. It lets a single AI agent handle routine setup, investigate SDTM and ADaM datasets, check proposed selections and write downstream programs using authorized study definitions. A programmer should be able to assign a study and a task without hand-editing configuration.
+Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clinical knowledge needed to use them. A programmer gives one AI agent a task and the locations of the relevant datasets. The agent can investigate their structure, validate selections, ask for a missing definition and preserve an authorized clarification for a later session.
+
+| Capability | Question the agent can ask |
+| --- | --- |
+| Governed data queries | Can I use these fields in a filter and projection? |
+| Clinical knowledge | What does this code mean here, who established it and what remains uncertain? |
+| Governance | Which evidence may I use and disclose for this source under the current policy? |
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-[Phase 1](plans/phase-1-checks.md) tested governed queries, descriptions, declared terminology and validation. It used prepared responses for the blind programming exercise. The [Phase 2 implementation](organization.md) provides managed setup and semantic discovery. [Independent qualification](plans/phase-2-checks.md) remains open. The [operator guide](operator-setup.md) describes the existing configuration process.
+**Implementation status.** [Phase 1](plans/phase-1-checks.md) tested workspace queries and validation. The [Phase 2 development build](organization.md) also supports managed setup and semantic lookup. The [path and knowledge walkthrough](data-sources.md) describes the next design. Automatic source registration, reusable packages and persistent agent updates are planned. [Independent qualification](plans/phase-2-checks.md) remains open.
 
 ## Product commitments
 
 1. **Keep the scope on datasets.** Explain structure, exact representations, roles, declared relationships and available evidence. The approved study documents and study team remain authoritative for clinical decisions. A study can be useful before its documentation is complete.
-2. **Automate the routine work.** Let the agent select and refresh eligible datasets through restricted commands. Keep manual operation available. A trusted policy owner resolves exceptional access decisions.
+2. **Automate the routine work.** Register an eligible directory automatically on first use and recheck authority on every request. A trusted policy owner resolves exceptional access decisions.
 3. **Keep observations private.** Profile locally with deterministic code. A proposed classification never grants access. Changing only patient observations must not change the authorized meaning, ordering or availability of a declaration.
 4. **Make uncertainty useful.** Distinguish a physical fact, a suggested interpretation and a confirmed declaration. If a rule is unresolved, identify the missing evidence and continue work that does not depend on it.
 5. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
@@ -20,10 +26,11 @@ Rowdalf is a standalone clinical dataset gateway. It lets a single AI agent hand
 
 > Set up this study and draft a table of treatment-emergent adverse events by actual treatment for the safety population.
 
-1. **Set up the study.** The programmer identifies an assigned workspace. The agent manages routine configuration without asking the programmer to write TOML. A trusted policy limits which sources can be bound and which facts can be released. The programmer should only need to intervene for exceptions.
+1. **Set up the study.** The programmer supplies the permitted SDTM and ADaM locations. The agent identifies the files needed for the task. An authorized first request registers each source without a project file, workspace enrollment or human setup step.
 2. **Find the evidence.** The agent checks the approved statistical analysis plan (SAP) for the population and denominator. It asks Rowdalf which relevant fields and definitions are available. The order can vary. A study in progress may have no Define-XML.
 3. **Resolve uncertainty.** A visible `ADSL.SAFFL` is a candidate. An approved mapping may establish its affirmative code. Neither fact proves the flag implements a particular exclusion in the SAP. If the mapping or derivation is unclear, consult the approved specification or ask the study team which rule applies. Continue independent work with the choice left explicit.
-4. **Draft and check the program.** Use Rowdalf to validate supported selections. The agent writes the program against permitted definitions. A separately authorized environment runs it on protected data. Keep populated results, logs and previews out of model inputs.
+4. **Remember the answer.** When a programmer confirms a definition, record a source-specific knowledge update with its reason and evidence. Check its authority before relying on it. A later agent can retrieve the authorized definition and its provenance.
+5. **Draft and check the program.** Use Rowdalf to validate supported selections. The agent writes the program against permitted definitions. A separately authorized environment runs it on protected data. Keep populated results, logs and previews out of model inputs.
 
 ### Two common assignments
 
@@ -34,18 +41,24 @@ Rowdalf is a standalone clinical dataset gateway. It lets a single AI agent hand
 
 ## What automatic setup means
 
-The programmer should be able to start with an assigned study and a task. These are virtual roles. A person or team may hold several responsibilities. Keep authority over protected settings outside the agent.
+A [data source](terms/T-00002-data-source.md#definition) is a directory containing clinical datasets. A study can span many directories, and one analysis can use several studies. Inputs can be beside the program, beneath it or elsewhere. Every source operation accepts a path. Rowdalf keeps the canonical absolute path and a generated UUID privately. The user never needs a UUID or a specially named project folder.
 
-| Material | Who controls it | Example |
-| --- | --- | --- |
-| Security policy | Security policy owner | Approved sources, visibility, computation and disclosure limits |
-| Clinical vocabulary | Clinical standards owner and authorized study reviewers | Default naming conventions, code definitions and scoped exceptions |
-| Study selection | Agent using the restricted data interface | Select logical datasets from inventory and refresh compatible cuts |
-| Private profile | Trusted local code and authorized reviewers | Candidate classifications, observed levels, consistency checks and changes between cuts |
+The [target architecture](architecture/A-00003-source-architecture.md) has two configuration scopes.
 
-In [organization mode](organization.md), the deployment administrator distributes the protected rules to each service account. The agent cannot write those files. A study can narrow permissions or replace an explicitly unlocked clinical rule. Updating either file requires a new shared version and reinitialization of affected workspaces. The deployment enforces file isolation and controls policy distribution.
+- **Global per user.** Central maintainers may distribute read-only operating and disclosure policy in `~/.rowdalf/config.toml` and clinical defaults in `~/.rowdalf/clinical.toml`. The statistical computing environment (SCE) identifies the user, controls access to files and protects configuration. Users need no explicit UID entries.
+- **Per data source.** Keep supplemental knowledge under the user's Rowdalf home. Associate it by path through the CLI. The agent can submit routine updates and select approved packages within policy. It cannot change global permissions. Clinical directories can remain read-only.
 
-Trusted code can profile data privately. Reuse approved rules for routine cases. Send sensitive exceptions directly to the authorized reviewer. For example, discovering two values in a flag column does not authorize a model to learn either value. The reviewer can consult a study specification and approve a reusable code definition.
+Automatic registration records use. Access still depends on the SCE and the current Rowdalf policy. A file replacement triggers freshness checks even if its directory stays the same. A replacement directory must not inherit prior meanings solely because its path was reused.
+
+## Clinical knowledge across sessions
+
+The CLI implements readers, a generic rules engine, disclosure checks and auditing. Users or teams maintain CDISC conventions, organization standards and study definitions as **optional, independently versioned knowledge packages**. Ordinary updates to supported clinical rules should require no Rust release. Without selected knowledge, authorized physical inspection and queries remain useful. Avoid assigning clinical meaning solely because a variable name is familiar.
+
+A source can include an approved study package, which can in turn include an exact version of a standards package. Two directories can share a package while keeping separate local clarifications. Reuse between sources takes a reviewed snapshot. Later edits in one source have no implicit effect on the other.
+
+The [knowledge API](design/DS-00010-knowledge-api.md) lets the agent find, explain, propose, validate, update and compare definitions. Record a reason for every change, even a new citation confirming the same value. A human clarification is a knowledge update. An agent's assertion that a person confirmed something is a report until independently verified. Policy governs both automatic application and what may reach a model.
+
+Knowledge history explains why a definition changed. The audit journal records who attempted an operation and the authorization decision. A private event identifier links the two. Access to history, reasons and earlier values remains subject to current disclosure limits.
 
 ## What Rowdalf can establish
 
@@ -59,7 +72,7 @@ The semantic layer describes datasets and their definitions. It models the role 
 | Declared relationship or grain | The specification expects one ADSL record per subject and describes how to link events. | Do the actual records satisfy the expectation? |
 | Insufficient authorized evidence | The agent cannot establish the answer. | Which approved source or person can resolve it? |
 
-When a field is missing from the authorized view, avoid claims about the full dataset. If a decision exists only in correspondence or a colleague’s memory, request a precise clarification. An authorized reviewer can record a scoped, versioned declaration. Do not import private correspondence or promote the agent’s guess into a study fact.
+When a field is missing from the authorized view, avoid claims about the full dataset. If a decision exists only in correspondence or a colleague’s memory, request a precise clarification. The agent can record the clarification for that source and route exceptions to an authorized reviewer. Do not import private correspondence or promote the agent’s guess into a study fact.
 
 ## When a program needs exact values
 
@@ -79,14 +92,16 @@ For example, two studies can share the same approved severity scale while only o
 
 | Owner | Responsibility |
 | --- | --- |
-| Agent | Select and refresh eligible datasets through the data interface. Investigate evidence, cite sources, ask focused questions and write downstream code. |
-| Rowdalf | Read clinical files, profile locally with deterministic code, enforce active grants and return permitted facts and query responses. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
+| Agent | Choose permitted sources, query and update clinical knowledge through the API, cite evidence, ask focused questions and draft downstream code. |
+| Rowdalf | Register directories, read clinical files, resolve definitions, enforce policy and audit decisions. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
 | Study team and policy owner | Establish the permitted scope, resolve clinical ambiguity and authorize exceptional disclosures. Agent requests cannot grant new authority. |
 | Deployment owner and future access and execution gateway | Restrict direct access to files, credentials, processes and real execution output. Govern access to approved documents and runtime feedback. The separate gateway is outside this repository. |
 | Downstream programs | Derive populations, join datasets, perform statistics and produce deliverables in the trusted environment. A Rowdalf handle grants no direct access to patient rows. |
+
+These are virtual responsibilities. A single person can maintain the policy and clinical standards. Separate people or teams can also share the work.
 
 On a shared machine, a shell able to open the original files can bypass the CLI. Any deployment claiming the full privacy guarantee must also verify those other routes, including child processes, IDE indexing, error messages, telemetry and browser tools. See the [deployment checks](features/F-00005/F-00005-shell-isolation.md) and [authority decision](decisions/D-00002-agent-managed-setup.md).
 
 ## How to judge success
 
-Give a fresh agent an assigned workspace and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.
+Give a fresh agent authorized source locations and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.

@@ -1,6 +1,6 @@
 # Rowdalf development roadmap
 
-**Phase 2 implementation · 30 December 2026**
+**Phase 2 · Workspace implementation and source design · 30 December 2026**
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
@@ -11,16 +11,16 @@ Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-a
 | Phase | Branch | Status or prerequisite |
 | --- | --- | --- |
 | [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) |
-| [2 · Autonomous Study Understanding](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · Independent qualification pending |
+| [2 · Autonomous Study Understanding](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · Source workflow planned, independent qualification pending |
 | [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
 
 ## Product boundary
 
 | Responsibility | Owner |
 | --- | --- |
-| Assign approved sources, define access limits, verify declarations and authorize exceptions | Study team and policy owner |
-| Read clinical datasets, describe permitted fields, filter, project, refine handles, enforce disclosure policy and record decisions | Rowdalf |
-| Restrict direct access to files, accounts, credentials and other tools on the host | Deployment owner |
+| Maintain user-wide policy, review clinical definitions and authorize exceptions | Policy and clinical owners |
+| Register authorized sources automatically, query clinical datasets, manage scoped knowledge, enforce disclosure policy and record decisions | Rowdalf |
+| Authenticate the caller, protect configuration and govern direct access to files, credentials and tools | Statistical computing environment and deployment owner |
 | Derive analysis populations, run statistical methods and generate clinical tables, listings and figures | Downstream R, Python or SAS programs in an authorized environment |
 
 A caller who can independently open the source file can bypass the CLI. Rowdalf cannot govern that separate access or control how a caller uses an approved response. A shell agent on the study machine therefore needs deployment controls if direct reads must be prevented. A mandatory local service would add operational complexity without changing the accountability for host access.
@@ -78,14 +78,18 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Phase 2 · Autonomous Study Understanding
 
-A programmer assigns a study and a task. The agent selects and refreshes datasets under [organization defaults](features/F-00018/F-00018-organization-defaults.md) and can identify which facts are known, which need confirmation and which require an approved specification or a human decision. See the [implementation plan](plans/phase-2.md) for the proposed order and open choices.
+One agent starts with a clinical task and permitted data locations. It queries physical structure and approved knowledge, records a clarification with its reason and drafts the downstream program. A second session can retrieve the authorized definition without the first conversation. See the [source walkthrough](data-sources.md) and [implementation plan](plans/phase-2.md).
 
-- Automate [study onboarding](features/F-00014/F-00014-study-onboarding.md) within an [independent disclosure policy](decisions/D-00002-agent-managed-setup.md). Keep readable commands and the JSON interface consistent.
-- Profile clinical files locally with deterministic code. Expose only approved [roles, value domains and relationships](features/F-00016/F-00016-study-semantics.md). Test how declarations survive new cuts and policy changes.
-- Have one fresh agent handle setup and clinical programming in the [study tutorial](features/F-00012/F-00012-study-tutorial.md). Compare [held-out programming tasks](features/F-00017/F-00017-programming-evaluation.md) with and without structured study definitions.
-- Evaluate [same-host isolation](features/F-00005/F-00005-shell-isolation.md) as a deployment track. Keep the separate access and execution gateway outside this repository.
+**Existing development build.** The [organization defaults](features/F-00018/F-00018-organization-defaults.md), [study onboarding](features/F-00014/F-00014-study-onboarding.md) and [semantic view](features/F-00016/F-00016-study-semantics.md) use workspaces. Retain these as migration and regression cases. The [authority decision](decisions/D-00002-agent-managed-setup.md) continues to separate ordinary agent actions from disclosure permissions.
 
-**Exit criteria.** Demonstrate routine setup without hand edits, safe handling of an unresolved clinical decision and a useful downstream program. Require independent disclosure checks and documented recovery. Defer [aggregate release](features/F-00010/F-00010-teae-by-arm.md). Statistical analyses, joins and reporting remain in trusted downstream programs.
+| Planned work in the same Phase 2 PR | Evidence for completion |
+| --- | --- |
+| [Automatic registration by path](features/F-00019/F-00019-source-registration.md) | Relative and absolute aliases converge. Long paths, source replacement, new cuts and revoked access behave safely without hand-written UID entries. |
+| [Optional knowledge packages](features/F-00020/F-00020-knowledge-packages.md) | Generic reading works without a package. A standards update changes approved interpretations without a new executable. Two sources can pin and update definitions independently. |
+| [Agent knowledge API](features/F-00021/F-00021-knowledge-updates.md) | Demonstrate a human clarification, evidence-only revision, withdrawal, conflict recovery and traceable audit. No new permission follows from a knowledge change. |
+| [Study tutorial](features/F-00012/F-00012-study-tutorial.md) and [held-out programming assessment](features/F-00017/F-00017-programming-evaluation.md) | Exercise a matching installed skill and CLI. Test cross-session reuse separately from the blinded reading comparison. Report clinical performance and disclosure independently. |
+
+**Exit criteria.** Demonstrate automatic setup, safe handling of missing evidence, correct use of source-specific knowledge and a useful downstream program. Require independent disclosure checks and documented migration and recovery. Verify [same-host isolation](features/F-00005/F-00005-shell-isolation.md) as a deployment concern. Defer [aggregate release](features/F-00010/F-00010-teae-by-arm.md). Statistical analyses, joins and reporting remain in trusted downstream programs.
 
 ## Phase 3 · Qualify stable distribution
 
@@ -99,4 +103,4 @@ A programmer assigns a study and a task. The agent selects and refreshes dataset
 
 ## Next steps
 
-The [three approved designs](plans/phase-2.md#approved-designs) cover disclosure policy, semantic inference and configuration authority. Reproduce the [organization walkthrough](organization.md) and complete the [independent assessment](plans/phase-2-checks.md#independent-review-handoff). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+Review the [source architecture](architecture/A-00003-source-architecture.md) and [knowledge API](design/DS-00010-knowledge-api.md) against the [three approved designs](plans/phase-2.md#approved-designs). Start with the registration and migration tests in the [Phase 2 plan](plans/phase-2.md#implementation-order). Keep the [current walkthrough](organization.md) and [independent assessment](plans/phase-2-checks.md#independent-review-handoff) tied to the build they exercise. Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

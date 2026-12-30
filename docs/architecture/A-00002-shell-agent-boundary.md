@@ -9,6 +9,8 @@ approval: null
 
 # Define the boundary of a Rowdalf query
 
+**Existing manual CLI.** This record documents the workspace implementation. The [source architecture](A-00003-source-architecture.md "A-00003") describes the planned path interface and the transition for existing users.
+
 Rowdalf reads SDTM and ADaM datasets under a configured policy. Its responsibility starts when a caller sends a request and includes every response it returns. The [workspace model](A-00001-workspace-boundaries.md "A-00001") applies to human and agent callers.
 
 ## Configuration and active state

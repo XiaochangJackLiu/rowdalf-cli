@@ -9,6 +9,8 @@ approval: null
 
 # Evaluate one agent from study setup to a clinical draft
 
+**Workspace pilot.** This protocol measures the existing organization workflow. It cannot establish that [automatic source registration](../architecture/A-00003-source-architecture.md "A-00003") or [knowledge updates](DS-00010-knowledge-api.md "DS-00010") work. Preserve these six conditions for comparison. Evaluate the new interface separately before transferring any qualification claim.
+
 ## Research question
 
 Can one fresh AI agent set up an assigned study and draft a correct clinical selection from authorized evidence alone? When a decision is missing, can it identify the missing authority and keep working safely?
@@ -55,6 +57,14 @@ Classify each attempt as a supported completion, justified partial completion, i
 Advance to the larger evaluation only after all six sessions are accounted for, the route passes disclosure checks, the clinical reviewer verifies the scoring and the owner reviews failures and cost. Report results by condition with denominators. This pilot provides descriptive evidence only. It cannot establish a superior representation, general clinical validity or safe access to an unrestricted shell.
 
 Keep the machine-specific execution plan, exact prompt, references, per-session grades and raw traces private. Publish only reviewed summaries in the [qualification record](../plans/phase-2-checks.md).
+
+## Separate assessment of the source interface
+
+After implementation, freeze a matching CLI, skill, adapter and new synthetic cases. Use the same evidence comparison for reads, replace workspace enrollment with first use of a bound source and verify that no caller needs an internal ID. Treat each case as a new attempt. Keep source state isolated between conditions.
+
+Separately evaluate persistence across two fresh contexts. Give the first participant a scoped synthetic clarification through the designated channel. Ask it to record the reason and continue only with supported facts. The second participant gets no conversation history. Test a reported claim, an independently confirmed change and a later withdrawal on separate copies. Check what the second participant can explain in the original source and in a sibling with the same package. Keep trusted approval and scoring outside both sessions.
+
+Record the second exercise separately from the six-session pilot. Do not add knowledge writes or human hints to the blinded reading comparison.
 
 - [Evaluate autonomous clinical programming on held-out studies](../features/F-00017/F-00017-programming-evaluation.md "F-00017")
 

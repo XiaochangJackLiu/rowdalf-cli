@@ -1,8 +1,19 @@
 # Phase 2 · Autonomous Study Understanding
 
-**Implementation in draft PR · Independent qualification pending** · `phase/2-repeatable-adoption` → `main`
+**Workspace baseline implemented · Source workflow planned · Independent qualification pending** · `phase/2-repeatable-adoption` → `main`
 
 [Phase 1](phase-1.md) merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6). Keep one [phase branch and draft PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) from the start of implementation through owner review. The [product definition](../product.md) defines the intended experience and privacy boundary.
+
+## What changes next
+
+The [source architecture](../architecture/A-00003-source-architecture.md) and [knowledge API](../design/DS-00010-knowledge-api.md) are drafts for the next implementation work in this PR. The [worked example](../data-sources.md) follows an interim safety flag from discovery to a verified update. Code and packaged skills still use workspaces. No source API or package behavior has been qualified.
+
+| Current development build | Target for this phase |
+| --- | --- |
+| Workspace names, listed UIDs, approved collections and explicit initialization | The statistical computing environment (SCE) authenticates the user. The CLI registers an authorized directory on first use, keeps the UUID private and rechecks access. |
+| Account, organization and clinical TOML files with a shared policy and catalog epoch | One global operating and disclosure policy, global clinical defaults and supplemental source knowledge. Maintain independent versions and publish consistent combinations. |
+| Built-in clinical naming rules and a protected catalog | Generic rules engine with optional, separately maintained clinical packages. Missing knowledge stays unresolved. |
+| Lookup, explanation and validation of provisioned definitions | Also search, propose, update, reuse and inspect authorized changes across sessions. Require a reason for every mutation. |
 
 ## Approved designs
 
@@ -14,15 +25,19 @@ The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishe
 | How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Approved | Suggest a role from permitted evidence. Never guess its affirmative code. |
 | Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Approved | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
 
-## Organization deployment
+The approved records describe the earlier implementation. Preserve their disclosure and authorization requirements during the transition. Their approval does not apply automatically to the proposed storage, CLI syntax or mutation API.
 
-The [organization design](../design/DS-00007-organization-policy.md) extends the approved authority model. The deployment, security and clinical roles can be held by one or more people. They preconfigure the service account. One agent performs both setup and statistical programming through a restricted interface. A human resolves policy changes, clinical questions without sufficient evidence and final review. The [organization feature](../features/F-00018/F-00018-organization-defaults.md) replaces the separate participant requirements in the earlier onboarding and evaluation records for this phase. Keep those delivery records as history.
+## Current organization deployment
+
+The [organization design](../design/DS-00007-organization-policy.md) and [organization feature](../features/F-00018/F-00018-organization-defaults.md) describe the current development CLI. The [explicit assignment guide](../managed-study.md) covers the earlier per-workspace mode. Keep both available for comparison. A single participant handles setup and programming. Independent review concerns clinical correctness, disclosure and exceptions.
 
 ## First demonstration
 
-A programmer assigns a study without Define-XML. A fresh agent sets it up without manual configuration edits, finds an eligible population flag, verifies the approved treatment order and drafts a downstream selection. In a second workspace the code meaning is withheld. The agent identifies the missing evidence and requests clarification without exposing a hidden declaration or guessing from rows.
+Use synthetic interim and final ADaM directories without Define-XML. Give a fresh agent a permitted location and an unfamiliar task. It finds a candidate safety flag, identifies a missing meaning, asks a precise question and keeps unsupported decisions explicit. Verify its selection and treatment ordering against an independent private reference.
 
-The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used two prepared responses and one R draft. This time the agent must choose its own requests through a restricted route to the installed CLI. Verify the entire route on synthetic material before connecting any model.
+In a separate exercise, record a human clarification for the interim source. Require a new context to distinguish a reported claim from a verified declaration. Preserve the independent global role, check that the sibling source still lacks the interim code and repeat after a withdrawal. No operation may expose matches, observed levels or the existence of private review material.
+
+The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used prepared responses. The [current pilot](../design/DS-00009-single-agent-pilot.md) uses a restricted live interface. Qualify the revised interface on its own installed build.
 
 ### One flag across revisions
 
@@ -43,11 +58,12 @@ A declared code supports interpreting a literal. The agent still needs evidence 
 
 ## Implementation order
 
-1. **Establish authority first.** Specify the initial grant and [activation boundary](../decisions/D-00002-agent-managed-setup.md). Test that agent-controlled settings cannot broaden the trusted source roots, read policy credentials, enable administrative operations or publish observations. Keep raw profiles and the review interface inaccessible to the caller. Record host assumptions.
-2. **Automate [study setup](../features/F-00014/F-00014-study-onboarding.md).** Use inventory, initialization and refresh within preconfigured limits. Reserve protected configuration changes for the authorized team. Retain [explicit project proposals](../managed-study.md) for existing deployments. Route readable commands and existing JSON requests through the same authorization and response path.
-3. **Build the [semantic view](../features/F-00016/F-00016-study-semantics.md).** A local deterministic profiler inspects structure, patterns, cardinality, missingness and candidate mappings. Reuse approved clinical vocabulary and organization rules where available. Test role lookup, versioned declarations, reference levels, ordering and unresolved evidence. Never use observed rarity, a column name or an agent suggestion as permission to disclose.
-4. **Handle the next data cut.** Compare schemas and bindings privately, invalidate stale facts and recheck grants before delivery. Exercise a renamed flag, changed label, revised code meaning, unchanged header with different patients and a failed activation. Recover using a verified source and reviewed policy through a new revision. Old handles stay invalid.
-5. **Teach and evaluate.** Extend the [study tutorial](../features/F-00012/F-00012-study-tutorial.md) and run the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Complete the first demonstration before expanding the vocabulary or adding query operators. Document missing coverage.
+1. **Establish [source identity](../features/F-00019/F-00019-source-registration.md).** Start with failing tests for equivalent absolute and relative paths, a file versus its parent directory, different working directories, read-only sources, long paths, aliasing, replacement and concurrent first use. Record the canonical path privately with one UUID. Recheck the effective principal, SCE access and active policy on every route, including handles and caches.
+2. **Migrate configuration safely.** Introduce a distinct schema version. Permit centrally provisioned read-only global policy without a hand-entered UID. Keep existing [workspace setup](../features/F-00014/F-00014-study-onboarding.md) explicit. Preview legacy source mappings privately and require resolution of conflicting grants. Test failed migration, partial state, restart and revocation. Preserve audit history and invalidate old handles. Never infer new permissions from a path.
+3. **Extract [clinical rules](../features/F-00020/F-00020-knowledge-packages.md).** Inventory hard-coded recognition in [organization rules](../../src/gateway/managed/organization.rs), [role and companion inference](../../src/gateway/managed/facts.rs), [private profiling](../../src/gateway/managed/profile.rs) and [source profiles](../../src/gateway/source.rs). Preserve mandatory protections when extracting conventions. Test zero selected packages, immutable pins, nested includes, explicit overrides, cycles, conflicting domains and independent upgrades. A standard profile cannot enable row delivery.
+4. **Implement [knowledge operations](../features/F-00021/F-00021-knowledge-updates.md).** Give the CLI and JSON one validation and authorization path. Test reasons, scope, actor attribution, verified evidence, stale bases, retries, interruption, evidence-only updates, supersession, rollback and withdrawal. Check history, diffs, audit decisions and permitted reuse across two sources. Compare the entire caller-visible result on paired inputs.
+5. **Preserve query behavior across cuts.** Retain the [semantic view](../features/F-00016/F-00016-study-semantics.md), equality filters, projections, validation and reference refinement. Test changed labels, renamed flags, a changed directory behind a path, unchanged headers with new records and stale clinical evidence. Recover only through a verified revision under current policy.
+6. **Teach and evaluate.** Update the [tutorial](../features/F-00012/F-00012-study-tutorial.md), packaged skill and adapter when the syntax exists. Rehearse each installed workflow on synthetic inputs before the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Keep participant sessions separate from scripted checks and private scoring.
 
 ## Proposed disclosure test cases
 
@@ -66,7 +82,7 @@ Check that a user cannot learn a hidden link through search, a diagnostic, a sug
 
 ## Blind evaluation proposal
 
-Start with the [six-session pilot](../design/DS-00009-single-agent-pilot.md) on a separate assignment to test the harness, cost and scoring. The full design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
+Keep knowledge mutations out of the controlled reading comparison. Reset source state between participants, except for the distinct persistence exercise above. Start with the [six-session pilot](../design/DS-00009-single-agent-pilot.md) on a separate assignment to test the harness, cost and scoring. The full design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
 
 | Assignment | Hidden test of correctness |
 | --- | --- |
@@ -81,6 +97,9 @@ For example, a safety table may require all eligible ADSL subjects in the denomi
 
 ## Review gate
 
+- [ ] Path registration, account-level policy, migration and revocation pass without any model-visible source IDs or private filesystem metadata.
+- [ ] One binary works with no clinical packages and with two independently pinned versions. Conflicts and withdrawal fail safely.
+- [ ] A reasoned human update survives a fresh session. Its evidence and audit link can be verified privately. Its permissions cannot spread to another source.
 - [ ] One fresh agent reproduces the documented workflow with the exact installed skill and no routine hand edits. Record any assistance and authorized exceptions.
 - [ ] Phase 1 regressions and paired disclosure checks pass. Inspect every enabled model input, including tool results, errors, memory and visual channels. Report timing and polling behavior separately. Any confirmed patient-level disclosure or unresolved difference blocks qualification.
 - [ ] Report correct completions, unsupported assertions, justified deferrals, missing evidence and human interventions separately. A trusted evaluator checks program output. Do not combine utility and privacy in a single score.
@@ -91,7 +110,8 @@ For example, a safety table may require all eligible ADSL subjects in the denomi
 
 | Choice | Design constraint | Evidence before adoption |
 | --- | --- | --- |
-| Trusted host integration | The deployment owner supplies initial authority outside the project. | Demonstrate a restricted caller cannot modify policy or access private state. |
+| Trusted host integration | The SCE supplies the authenticated identity and protects the configuration and data paths. | Demonstrate a restricted caller cannot modify policy or access private state. |
+| Evidence attribution | Keep a reported clarification distinct from independent confirmation. | Bind the actor, exact change, source and base to a trusted confirmation. Test a forged claim and reused receipt. |
 | Publication transaction | Make the complete checked revision visible together. | Test failure between registration and activation, simultaneous changes and restart. |
 | Vocabulary and resource limits | Use deterministic, scoped rules. Keep private checks optional and bounded. | Compare false suggestions, memory use and time by format on representative synthetic cuts. |
 | Review workflow | Ask for a precise missing decision. Preserve provenance and permit withdrawal. | Have an authorized reviewer correct a mapping without sharing private evidence. |

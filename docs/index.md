@@ -7,6 +7,7 @@
 
 - [A-00001 Agent and workspace boundaries](architecture/A-00001-workspace-boundaries.md "A-00001") — active
 - [A-00002 Define the boundary of a Rowdalf query](architecture/A-00002-shell-agent-boundary.md "A-00002") — draft
+- [A-00003 Resolve data sources and clinical knowledge for the current user](architecture/A-00003-source-architecture.md "A-00003") — draft
 
 ## Features
 
@@ -27,6 +28,9 @@
 - [F-00016 Explain dataset roles, value domains and relationships](features/F-00016/F-00016-study-semantics.md "F-00016") — delivered
 - [F-00017 Evaluate autonomous clinical programming on held-out studies](features/F-00017/F-00017-programming-evaluation.md "F-00017") — active
 - [F-00018 Inherit central policy and clinical defaults across studies](features/F-00018/F-00018-organization-defaults.md "F-00018") — delivered
+- [F-00019 Register clinical data sources automatically by path](features/F-00019/F-00019-source-registration.md "F-00019") — planned
+- [F-00020 Reuse versioned clinical knowledge across sources](features/F-00020/F-00020-knowledge-packages.md "F-00020") — planned
+- [F-00021 Query and update clinical knowledge with reasons](features/F-00021/F-00021-knowledge-updates.md "F-00021") — planned
 
 ## Designs
 
@@ -38,6 +42,7 @@
 - [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — active
 - [DS-00007 Apply central rules before autonomous study setup](design/DS-00007-organization-policy.md "DS-00007") — draft
 - [DS-00009 Evaluate one agent from study setup to a clinical draft](design/DS-00009-single-agent-pilot.md "DS-00009") — draft
+- [DS-00010 Resolve, share and update clinical knowledge through the agent API](design/DS-00010-knowledge-api.md "DS-00010") — draft
 
 ## Decisions
 
@@ -47,3 +52,4 @@
 ## Terms
 
 - [T-00001 Query handle](terms/T-00001-query-handle.md#definition "T-00001") — active
+- [T-00002 Data source](terms/T-00002-data-source.md#definition "T-00002") — draft

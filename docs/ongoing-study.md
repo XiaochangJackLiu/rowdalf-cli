@@ -1,5 +1,7 @@
 # Query an ongoing study before Define-XML is available
 
+> **Current workspace example.** This guide documents the existing workspace CLI. See the [proposed source workflow](data-sources.md) for automatic registration and reusable clinical definitions.
+
 An agent needs to draft a selection for a downstream adverse-event program. The study has delivered ADAE, but its final metadata package is still in preparation. The agent can check the permitted fields immediately. It can explain a study code once the operator supplies an approved definition.
 
 ## Start with the current data cut

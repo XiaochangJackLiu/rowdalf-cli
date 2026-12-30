@@ -1,5 +1,7 @@
 # Set up a study and draft a clinical selection
 
+> **Explicit workspace assignment.** This guide documents the existing workspace CLI. See the [proposed source workflow](data-sources.md) for automatic registration and reusable clinical definitions.
+
 For centrally managed deployments, start with the [organization walkthrough](organization.md). This page covers the earlier per-workspace assignment mode on a separate account.
 
 Use a matching Phase 2 CLI and [skill](../skills/rowdalf/SKILL.md). The published preview predates managed workspaces. The example uses synthetic data and requires no R or SAS installation. Separate the operator and the agent as described below before using a model. Never give a model the operator terminal or this repository's test inputs.

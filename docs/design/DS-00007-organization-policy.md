@@ -9,6 +9,8 @@ approval: null
 
 # Apply central rules before autonomous study setup
 
+**Current development implementation.** This design describes the three-file workspace setup in the organization walkthrough. The [source architecture](../architecture/A-00003-source-architecture.md "A-00003") describes the planned two-scope replacement. Continue using the workspace commands with the existing binary.
+
 Use the [independent authority decision](../decisions/D-00002-agent-managed-setup.md "D-00002") for an entire account. The [proposal design](DS-00006-configuration-authority.md "DS-00006") remains available for legacy explicit workspaces. Organization mode replaces project TOML with a selection of logical datasets sent through the data API.
 
 ## Trust and precedence
