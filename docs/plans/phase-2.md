@@ -6,13 +6,17 @@
 
 ## Approved designs
 
-The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. The [managed tutorial](../managed-study.md) covers the implementation in [draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7). See the [qualification record](phase-2-checks.md) for measured results, fixes and open evidence.
+The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishes who controls disclosure. The approved disclosure policy preserves query-based lookup for agents. They can retrieve authorized definitions, validate selections and refine query handles without learning whether any patient matched. The [organization walkthrough](../organization.md) covers the implementation in [draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7). See the [qualification record](phase-2-checks.md) for measured results, fixes and open evidence.
 
 | Question | Design | Review status | First test |
 | --- | --- | --- | --- |
 | Which facts can reach a model? | [Disclosure policy](../design/DS-00004-disclosure-policy.md) | Approved | Change which severity levels occur. The approved scale stays identical. |
 | How can Rowdalf recognize a flag? | [Semantic inference](../design/DS-00005-semantic-inference.md) | Approved | Suggest a role from permitted evidence. Never guess its affirmative code. |
 | Who can change the active setup? | [Configuration authority](../design/DS-00006-configuration-authority.md) | Approved | Apply an eligible project without edits, reject a grant expansion and recover from an interrupted change. |
+
+## Organization deployment
+
+The [organization design](../design/DS-00007-organization-policy.md) extends the approved authority model. A central team preconfigures the service account. One agent performs both setup and statistical programming through a restricted interface. A human resolves policy changes, clinical questions without sufficient evidence and final review. The [organization feature](../features/F-00018/F-00018-organization-defaults.md) replaces the separate participant requirements in the earlier onboarding and evaluation records for this phase. Keep those delivery records as history.
 
 ## First demonstration
 
@@ -40,7 +44,7 @@ A declared code supports interpreting a literal. The agent still needs evidence 
 ## Implementation order
 
 1. **Establish authority first.** Specify the initial grant and [activation boundary](../decisions/D-00002-agent-managed-setup.md). Test that agent-controlled settings cannot broaden the trusted source roots, read policy credentials, enable administrative operations or publish observations. Keep raw profiles and the review interface inaccessible to the caller. Record host assumptions.
-2. **Automate [study setup](../features/F-00014/F-00014-study-onboarding.md).** Start with an agent-managed `rowdalf.toml` project file and directory discovery inside approved locations. Treat discovery as a proposal. Show the operator the effective change before any new authority is granted. Route readable commands and existing JSON requests through the same authorization and response path.
+2. **Automate [study setup](../features/F-00014/F-00014-study-onboarding.md).** Use inventory, initialization and refresh within preconfigured limits. Reserve protected configuration changes for the authorized team. Retain [explicit project proposals](../managed-study.md) for existing deployments. Route readable commands and existing JSON requests through the same authorization and response path.
 3. **Build the [semantic view](../features/F-00016/F-00016-study-semantics.md).** A local deterministic profiler inspects structure, patterns, cardinality, missingness and candidate mappings. Reuse approved clinical vocabulary and organization rules where available. Test role lookup, versioned declarations, reference levels, ordering and unresolved evidence. Never use observed rarity, a column name or an agent suggestion as permission to disclose.
 4. **Handle the next data cut.** Compare schemas and bindings privately, invalidate stale facts and recheck grants before delivery. Exercise a renamed flag, changed label, revised code meaning, unchanged header with different patients and a failed activation. Recover using a verified source and reviewed policy through a new revision. Old handles stay invalid.
 5. **Teach and evaluate.** Extend the [study tutorial](../features/F-00012/F-00012-study-tutorial.md) and run the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Complete the first demonstration before expanding the vocabulary or adding query operators. Document missing coverage.
@@ -71,15 +75,15 @@ Start with a disposable pilot to test the harness, cost and scoring. The propose
 | Draft a patient listing and interactive app | Check approved fields, keys, filter behavior, order and exports in a trusted harness. Keep populated listings, screenshots and reactive state outside the agent workspace. |
 | Revise a program after a new cut | Replace or withdraw a declaration. Check stale bindings, prior handles and the need to obtain new evidence. |
 
-Use synthetic RDS, SAS7BDAT, XPT v5 and v8 and CDISC Dataset-JSON 1.1. Publish a matrix of actual coverage. Compare baseline metadata, baseline plus approved prose and baseline plus equivalent structured facts. Keep the last two conditions identical in information and permissions. Compare with independent programmers given the same tasks. Start with one R implementation per comparison. A second reporting stack can test portability separately.
+Use synthetic RDS, SAS7BDAT, XPT v5 and v8 and CDISC Dataset-JSON 1.1. Publish a matrix of actual coverage. Compare baseline metadata, baseline plus approved prose and baseline plus equivalent structured facts. Keep the last two conditions identical in information and permissions. Use a fresh AI participant per session. Compare its draft to an independently prepared reference. Start with one R implementation per comparison. A second reporting stack can test portability separately.
 
 For example, a safety table may require all eligible ADSL subjects in the denominator and distinct subjects with qualifying ADAE records in each row. In a trusted test, compare both a `tern` or `junco` layout and a `cards` workflow against the same independent reference if both are used. Bind the same event filter, population, treatment, coded term and ordering rules. [Pharmaverse examples](https://pharmaverse.github.io/examples/tlg/adverse_events.html) illustrate possible implementations. The study specification determines the answer.
 
 ## Review gate
 
-- [ ] A second operator and a fresh agent reproduce the documented workflow with the exact installed skill and no routine hand edits. Record any assistance and authorized exceptions.
+- [ ] One fresh agent reproduces the documented workflow with the exact installed skill and no routine hand edits. Record any assistance and authorized exceptions.
 - [ ] Phase 1 regressions and paired disclosure checks pass. Inspect every enabled model input, including tool results, errors, memory and visual channels. Report timing and polling behavior separately. Any confirmed patient-level disclosure or unresolved difference blocks qualification.
-- [ ] Report correct completions, unsupported assertions, justified deferrals, missing evidence and operator effort separately. A trusted evaluator checks program output. Do not combine utility and privacy in a single score.
+- [ ] Report correct completions, unsupported assertions, justified deferrals, missing evidence and human interventions separately. A trusted evaluator checks program output. Do not combine utility and privacy in a single score.
 - [ ] Document platform and [shell isolation](../features/F-00005/F-00005-shell-isolation.md) evidence separately. A restricted tool test alone cannot qualify a shell deployment. Record rollback results and the limits of each claim.
 - [ ] Review the complete diff, required checks, decision status and deferrals with the owner. Leave the final merge to the owner.
 
@@ -90,7 +94,7 @@ For example, a safety table may require all eligible ADSL subjects in the denomi
 | Trusted host integration | The deployment owner supplies initial authority outside the project. | Demonstrate a restricted caller cannot modify policy or access private state. |
 | Publication transaction | Make the complete checked revision visible together. | Test failure between registration and activation, simultaneous changes and restart. |
 | Vocabulary and resource limits | Use deterministic, scoped rules. Keep private checks optional and bounded. | Compare false suggestions, memory use and time by format on representative synthetic cuts. |
-| Review workflow | Ask for a precise missing decision. Preserve provenance and permit withdrawal. | Have a second reviewer correct a mapping without sharing private evidence. |
+| Review workflow | Ask for a precise missing decision. Preserve provenance and permit withdrawal. | Have an authorized reviewer correct a mapping without sharing private evidence. |
 | Evaluation scale | Compare equivalent prose and structured facts. | Measure completion, deferral, maintenance effort and cost before freezing the full run. |
 
 Defer [aggregation](../features/F-00010/F-00010-teae-by-arm.md), new operators without demonstrated need, interpretation of entire statistical analysis plans, and execution of arbitrary programs. The future access and execution gateway is a separate project.

@@ -1,5 +1,7 @@
 # Set up a study and draft a clinical selection
 
+For centrally managed deployments, start with the [organization walkthrough](organization.md). This page covers the earlier per-workspace assignment mode on a separate account.
+
 Use a matching Phase 2 CLI and [skill](../skills/rowdalf/SKILL.md). The published preview predates managed workspaces. The example uses synthetic data and requires no R or SAS installation. Separate the operator and the agent as described below before using a model. Never give a model the operator terminal or this repository's test inputs.
 
 ## Operator setup
@@ -18,7 +20,7 @@ For a real deployment, a trusted launcher selects the account, absolute binary a
 
 ## Agent workflow
 
-Suppose the assignment asks for the treatment order and a draft safety selection. Ask for inventory. The short commands below are for an operator rehearsal or a restricted launcher. The [installed skill](../skills/rowdalf/SKILL.md#set-up-an-assigned-managed-study) gives the equivalent JSON.
+Suppose the assignment asks for the treatment order and a draft safety selection. Ask for inventory. The short commands below are for an operator rehearsal or a restricted launcher. The [installed skill](../skills/rowdalf/SKILL.md#set-up-an-assigned-managed-study) explains how to identify the setup mode.
 
 ```sh
 rowdalf --workspace assigned inventory

@@ -11,6 +11,9 @@ evidence:
 - stage: delivery
   commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
   path: tests/paired_tool.py
+- stage: delivery
+  commit: b007609c78e7590e49b11aaa5c040bc9972f6c849d19c39afb2d6c040975745e
+  path: tests/paired_tool.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -31,8 +34,14 @@ Measure whether the agent can write useful programs from approved dataset eviden
 
 - [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")
 
+- [Apply central rules before autonomous study setup](../../design/DS-00007-organization-policy.md "DS-00007")
+
 ## Verification notes
 
 ### Delivery 1
 
 Implemented a restricted paired pilot tool with scripted preflight and seeded detection controls. This supplies the evaluation harness only. Independent sessions remain pending.
+
+### Delivery 2
+
+The organization workflow supersedes the human programmer comparison for Phase 2. One fresh AI participant handles both study setup and clinical programming. Clinical and product review remain independent. Only scripted sessions have run.

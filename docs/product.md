@@ -1,22 +1,22 @@
 # Rowdalf for clinical programming
 
-**Product definition · 21 December 2026**
+**Product definition · 30 December 2026**
 
-Rowdalf is a standalone clinical dataset gateway. It lets statistical programmers and their agents investigate SDTM and ADaM datasets, check proposed selections and write downstream programs using authorized study definitions. A programmer should be able to assign a study and a task without hand-editing configuration.
+Rowdalf is a standalone clinical dataset gateway. It lets a single AI agent handle routine setup, investigate SDTM and ADaM datasets, check proposed selections and write downstream programs using authorized study definitions. A programmer should be able to assign a study and a task without hand-editing configuration.
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-[Phase 1](plans/phase-1-checks.md) tested governed queries, descriptions, declared terminology and validation. It used prepared responses for the blind programming exercise. The [Phase 2 implementation](managed-study.md) provides managed setup and semantic discovery. [Independent qualification](plans/phase-2-checks.md) remains open. The [operator guide](operator-setup.md) describes the existing configuration process.
+[Phase 1](plans/phase-1-checks.md) tested governed queries, descriptions, declared terminology and validation. It used prepared responses for the blind programming exercise. The [Phase 2 implementation](organization.md) provides managed setup and semantic discovery. [Independent qualification](plans/phase-2-checks.md) remains open. The [operator guide](operator-setup.md) describes the existing configuration process.
 
 ## Product commitments
 
 1. **Keep the scope on datasets.** Explain structure, exact representations, roles, declared relationships and available evidence. The approved study documents and study team remain authoritative for clinical decisions. A study can be useful before its documentation is complete.
-2. **Automate the routine work.** Let the agent manage reproducible configuration within independently established permissions. Keep manual operation available. A trusted policy owner resolves exceptional access decisions.
+2. **Automate the routine work.** Let the agent select and refresh eligible datasets through restricted commands. Keep manual operation available. A trusted policy owner resolves exceptional access decisions.
 3. **Keep observations private.** Profile locally with deterministic code. A proposed classification never grants access. Changing only patient observations must not change the authorized meaning, ordering or availability of a declaration.
 4. **Make uncertainty useful.** Distinguish a physical fact, a suggested interpretation and a confirmed declaration. If a rule is unresolved, identify the missing evidence and continue work that does not depend on it.
 5. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
 
-## The programmer’s workflow
+## One agent from setup to programming
 
 > Set up this study and draft a table of treatment-emergent adverse events by actual treatment for the safety population.
 
@@ -34,15 +34,18 @@ Rowdalf is a standalone clinical dataset gateway. It lets statistical programmer
 
 ## What automatic setup means
 
-The programmer should be able to start with an assigned study and a task. Three things must stay separate.
+The programmer should be able to start with an assigned study and a task. Keep these responsibilities separate.
 
 | Material | Who controls it | Example |
 | --- | --- | --- |
-| Security policy | Deployment and study authorities | Approved source locations and which kinds of evidence may leave the trusted workspace |
-| Study configuration | Agent working within that policy | Proposed dataset bindings and references to approved study definitions |
+| Security policy | Central security team | Approved sources, visibility, computation and disclosure limits |
+| Clinical vocabulary | Central standards team and authorized study reviewers | Default naming conventions, code definitions and scoped exceptions |
+| Study selection | Agent using the restricted data interface | Select logical datasets from inventory and refresh compatible cuts |
 | Private profile | Trusted local code and authorized reviewers | Candidate classifications, observed levels, consistency checks and changes between cuts |
 
-The agent can request profiling without seeing the profile. Reuse approved rules for routine cases. Send sensitive exceptions directly to the authorized reviewer. For example, discovering two values in a flag column does not authorize a model to learn either value. The reviewer can consult a study specification and approve a reusable code definition.
+In [organization mode](organization.md), a central team distributes the protected rules to each service account. The agent cannot write those files. A study can narrow permissions or replace an explicitly unlocked clinical rule. Updating either file requires a new shared version and reinitialization of affected workspaces. The deployment enforces file isolation and controls policy distribution.
+
+Trusted code can profile data privately. Reuse approved rules for routine cases. Send sensitive exceptions directly to the authorized reviewer. For example, discovering two values in a flag column does not authorize a model to learn either value. The reviewer can consult a study specification and approve a reusable code definition.
 
 ## What Rowdalf can establish
 
@@ -86,4 +89,4 @@ On a shared machine, a shell able to open the original files can bypass the CLI.
 
 ## How to judge success
 
-Give a new programmer an assigned workspace and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.
+Give a fresh agent an assigned workspace and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.

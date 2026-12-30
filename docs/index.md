@@ -26,6 +26,7 @@
 - [F-00014 Set up a study without hand-editing configuration](features/F-00014/F-00014-study-onboarding.md "F-00014") — delivered
 - [F-00016 Explain dataset roles, value domains and relationships](features/F-00016/F-00016-study-semantics.md "F-00016") — delivered
 - [F-00017 Evaluate autonomous clinical programming on held-out studies](features/F-00017/F-00017-programming-evaluation.md "F-00017") — active
+- [F-00018 Inherit central policy and clinical defaults across studies](features/F-00018/F-00018-organization-defaults.md "F-00018") — delivered
 
 ## Designs
 
@@ -35,6 +36,7 @@
 - [DS-00004 Decide which study facts may reach an agent](design/DS-00004-disclosure-policy.md "DS-00004") — active
 - [DS-00005 Infer clinical roles without disclosing observations](design/DS-00005-semantic-inference.md "DS-00005") — active
 - [DS-00006 Activate agent proposals under independent authority](design/DS-00006-configuration-authority.md "DS-00006") — active
+- [DS-00007 Apply central rules before autonomous study setup](design/DS-00007-organization-policy.md "DS-00007") — draft
 
 ## Decisions
 

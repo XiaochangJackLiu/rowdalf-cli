@@ -1,6 +1,6 @@
 # Rowdalf development roadmap
 
-**Phase 2 implementation · 21 December 2026**
+**Phase 2 implementation · 30 December 2026**
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
@@ -78,11 +78,11 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Phase 2 · Autonomous Study Understanding
 
-A programmer assigns a study and a task. The agent handles routine configuration and can identify which facts are known, which need confirmation and which require an approved specification or a human decision. See the [implementation plan](plans/phase-2.md) for the proposed order and open choices.
+A programmer assigns a study and a task. The agent selects and refreshes datasets under [organization defaults](features/F-00018/F-00018-organization-defaults.md) and can identify which facts are known, which need confirmation and which require an approved specification or a human decision. See the [implementation plan](plans/phase-2.md) for the proposed order and open choices.
 
 - Automate [study onboarding](features/F-00014/F-00014-study-onboarding.md) within an [independent disclosure policy](decisions/D-00002-agent-managed-setup.md). Keep readable commands and the JSON interface consistent.
 - Profile clinical files locally with deterministic code. Expose only approved [roles, value domains and relationships](features/F-00016/F-00016-study-semantics.md). Test how declarations survive new cuts and policy changes.
-- Have a second operator and a fresh agent follow the [study tutorial](features/F-00012/F-00012-study-tutorial.md). Compare [held-out programming tasks](features/F-00017/F-00017-programming-evaluation.md) with and without structured study definitions.
+- Have one fresh agent handle setup and clinical programming in the [study tutorial](features/F-00012/F-00012-study-tutorial.md). Compare [held-out programming tasks](features/F-00017/F-00017-programming-evaluation.md) with and without structured study definitions.
 - Evaluate [same-host isolation](features/F-00005/F-00005-shell-isolation.md) as a deployment track. Keep the separate access and execution gateway outside this repository.
 
 **Exit criteria.** Demonstrate routine setup without hand edits, safe handling of an unresolved clinical decision and a useful downstream program. Require independent disclosure checks and documented recovery. Defer [aggregate release](features/F-00010/F-00010-teae-by-arm.md). Statistical analyses, joins and reporting remain in trusted downstream programs.
@@ -99,4 +99,4 @@ A programmer assigns a study and a task. The agent handles routine configuration
 
 ## Next steps
 
-The [three approved designs](plans/phase-2.md#approved-designs) cover disclosure policy, semantic inference and configuration authority. Reproduce the [managed tutorial](managed-study.md) and complete the [independent assessment](plans/phase-2-checks.md#independent-review-handoff). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+The [three approved designs](plans/phase-2.md#approved-designs) cover disclosure policy, semantic inference and configuration authority. Reproduce the [organization walkthrough](organization.md) and complete the [independent assessment](plans/phase-2-checks.md#independent-review-handoff). Use the [docbokki register](index.md) for planned features, review status and evidence. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.

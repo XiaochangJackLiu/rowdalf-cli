@@ -91,15 +91,17 @@ For an agent project, follow the [skill instructions](skills/rowdalf/SKILL.md). 
 
 ### Set up a managed study
 
-The Phase 2 development build adds agent-managed setup and clinical role lookup.
-Start with an operator-assigned workspace and a restricted data tool. The
-published preview predates these commands. See the [synthetic tutorial](docs/managed-study.md)
-for the project file, expected results and recovery steps.
+In the Phase 2 development build, a central team can provision a shared policy
+and clinical vocabulary. Give the agent an assigned workspace and a restricted
+data tool. When inventory returns `"setup":"initialize"`, the agent can select
+datasets without writing configuration files. The published preview predates
+these commands. See the [two-study walkthrough](docs/organization.md) for
+shared defaults, study exceptions and recovery.
 
 ```sh
 rowdalf --workspace assigned inventory
 # Use the base and epoch from inventory. These values assume a fresh tutorial.
-rowdalf --workspace assigned apply 0 1 < rowdalf.toml
+rowdalf --workspace assigned initialize 0 1 ADSL ADAE
 rowdalf --workspace assigned lookup safety_population_flag
 rowdalf --workspace assigned explain ADSL TRT01A
 ```

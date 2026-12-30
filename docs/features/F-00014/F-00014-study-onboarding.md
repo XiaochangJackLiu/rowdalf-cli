@@ -11,6 +11,9 @@ evidence:
 - stage: delivery
   commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
   path: src/gateway/managed/mod.rs
+- stage: delivery
+  commit: b007609c78e7590e49b11aaa5c040bc9972f6c849d19c39afb2d6c040975745e
+  path: skills/rowdalf/SKILL.md
 ---
 
 # Set up a study without hand-editing configuration
@@ -29,8 +32,14 @@ A statistical programmer assigns a study and a task. The agent prepares one revi
 
 - [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")
 
+- [Apply central rules before autonomous study setup](../../design/DS-00007-organization-policy.md "DS-00007")
+
 ## Verification notes
 
 ### Delivery 1
 
 Managed activation validates a logical project against a protected assignment, fences policy revisions and commits selected datasets together. Manual workspaces remain separate.
+
+### Delivery 2
+
+In organization mode the agent selects eligible datasets through the data interface without writing a project. One AI participant now covers both setup and programming. The explicit project flow remains available separately.
