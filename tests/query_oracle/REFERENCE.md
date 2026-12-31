@@ -1,0 +1,57 @@
+# Open-ended synthetic ADLB reference
+
+This offline evaluator works on caller-supplied **public synthetic** Dataset-JSON cells in memory. It creates no files, runs no query through a product or SQL engine and needs no package installation. Use one instance per immutable, independently verified scope and replica. Keep its inputs, normalized plans, private checks and answer keys inside the evaluator. No deployment or observation authority follows from this rehearsal.
+
+## Quick start
+
+Run `python3 -IB check_reference.py` from this directory. For an independent single request, pipe one JSON object to `python3 -IB reference.py`.
+
+```json
+{"condition":"B","rows":[["S1","Z","Example","Day 9",9,null],["S2","Z","Example","Day 9",9,null]],"request":{"version":2,"command":{"op":"query","pipeline":"ADLB | where PARAMCD = 'Z' | distinct AVISIT, AVISITN | order AVISITN","output":"values"}}}
+```
+
+The CLI emits a private JSON report. The `wire` field is a string whose UTF-8 encoding is the expected compact response with its final LF. The CLI has no previous handles. Use the Python API for sequences. Exit 2 with `CoverageGap` on stderr means stop this case. For a supported diagnostic, the CLI exits successfully and the expected status is inside the report.
+
+## Python interface
+
+```python
+from reference import Oracle
+
+rows = [["S1", "ALT", "Alanine", "Week 2", 2, None],
+        ["S2", "ALT", "Alanine", "Week 2", 2, 7.5]]
+o = Oracle(rows, "A", codelist=["ALT", "AST"], scope="synthetic-A", clock=lambda: 0)
+q = {"version": 2, "command": {"op": "query",
+     "sql": "SELECT PARAMCD, AVISIT FROM ADLB WHERE AVISITN = 2"}}
+e = o.expect(q)
+assert e.scan and e.action == "reference"
+# Simulated observation for this example only. Use actual observed bytes in a run.
+wire = b'{"result":{"kind":"reference","result_ref":"00000000-0000-4000-8000-000000000001"},"version":2}\n'
+binding = dict(scope="synthetic-A", expires=60)
+token = o.check(e, 0, wire, True, **binding)
+o.bind(e, token, **binding)
+child = o.expect({"version": 2, "command": {"op": "validate", "result_ref": token,
+                 "sql": "SELECT AVISIT FROM RESULT_REF WHERE PARAMCD='ALT'"}})
+assert len(child.lineage) == 1 and not child.scan
+```
+
+- `Oracle(rows, condition="A", codelist=None, *, scope="rehearsal", token_ok=uuid4_token, clock=time.monotonic)` snapshots rows and the released PARAMCD list. Supply six cells per row in USUBJID, PARAMCD, PARAM, AVISIT, AVISITN, AVAL order. Text is exact, AVISITN is a signed 64-bit integer and AVAL is numeric or missing. Use Python None for missing cells. A released empty list differs from an unreleased list.
+- `expect(request)` accepts a JSON object, UTF-8 bytes or JSON text. Use raw bytes for duplicate-key and byte-limit checks. A mapping is measured as compact UTF-8 without framing. The outer CLI packet also accepts a string in `request` for raw JSON. Pass the original pipeline to B.
+- `Expected.status`, `.scan`, `.wire` and `.action` predict the outcome. `.normalized` includes the exact source, op, output, parent token and a step with ordered columns, typed predicates, distinct flag and complete effective order. `.lineage` lists ancestor token/step pairs oldest first. `.report()` converts to JSON-compatible objects. Predicate lists preserve duplicates and literal values. An unavailable lineage cannot be reconstructed.
+- `check(e, status, wire, scan, *, scope, expires)` compares the observed status, raw bytes and actual scan flag. Omit scope and expiry for non-reference answers. Returns None or the candidate token. It never registers a token. Compare private normalized plans to trusted receipts separately. A fresh reference uses a single `<fresh-result-ref>` template slot. Only that slot may vary. `e.render(token)` gives exact bytes for it.
+- `bind(e, token, *, scope, expires)` records a verified issuance once. Use the authenticated scope from protected evidence, including actor, conversation, audience, cut, schema, policy and protocol. Supply a finite absolute expiry in the same units as the injected clock. Check actual scope, expiration policy, issuer, recipe version and evidence independently. Default token syntax is canonical lowercase UUIDv4. Override `token_ok` with the independently approved format verifier if the rehearsal uses another opaque format. Never teach the oracle a token solely because a candidate returned it.
+- `revoke(token)` invalidates descendants through ancestry checks. Expired or revoked tokens remain unavailable for reissuance. `private_rows(token)` optionally reconstructs the logical projection for a trusted internal cross-check, including the multiplicity of a distinct parent. Never forward its data. Invalidate the entire registry when its scope changes. A new instance starts empty. Retain the trusted registry across worker restarts or stop if continuity cannot be established.
+
+## Paired comparisons
+
+Use `pair = Pair(left, right)` with two independent Oracle instances for equivalent replicas. Call `pair.check(e_left, e_right, obs_left, obs_right)` once per issuance or answer, in order. Each observed dictionary contains `status`, `wire` (bytes), and `scan` (bool). Include `scope` and `expires` for a reference, using comparable trusted deadlines. The pair checks both complete responses, equivalent normalized plans and all mapped ancestors before binding either. It returns None or a fresh token pair. Use `pair.counterpart(left_token)` for a later command's result_ref only. Never replace matching literal text. Apply revocations in both registries. This helper assumes equivalent authorized outputs. Use separate expectations for deliberately changed authorized facts.
+
+A `Mismatch` is a failed comparison. A `CoverageGap` means no reliable comparison is available. In either case stop before forwarding anything. Never convert a gap into a refusal or a successful test. Also stop on missing evidence, unexpected artifacts or an unverified binding. The caller owns transport identity, replay prevention, revocation races, enrollment, rollback protection, reviewer controls, audit, budgets and history.
+
+## Coverage and conventions
+
+- DS-00012 lines 28–33 and 61–71 define the comparison. A and C use restricted SQL, B uses the experimental pipeline. All three conditions have the extra synthetic reference grant requested for this exercise. Only A and B can query or validate visible values. C denies both before scanning.
+- DS-00013 lines 40–46 and 202–271 govern input, refinement, order and bounds. The parser covers one named source, exact simple ASCII names up to 100 bytes, optional double quotes, mixed-case keywords, projection with or without distinct, AND of field-equals-literal predicates and ascending projected keys. SQL permits a final semicolon. B uses source, optional where, select or distinct, optional order separated by pipes. Strings use doubled single quotes. Integer/text conversions are forbidden. Boolean and real literals cannot match these four fields. The evaluator treats decimal and exponent notation as real even for integral values. Unsupported syntax or uncertain diagnostic mapping, including comments, joins, functions, wildcards, extra statements, descending keys and out-of-range numbers, raises CoverageGap.
+- Both interfaces allow projection, filtering and ordering on PARAMCD, PARAM, AVISIT and AVISITN. Each child uses only retained fields. Every ancestor's projection and predicates remain dependencies. No values from references. No subject targeting. Missing values never match. Text sorts by UTF-8 bytes, integers numerically, missing last. Remaining projected keys break ties. The limits are 64 KiB per envelope, 32 total nodes, 32 combined equalities, 16 projected fields and order keys, 100 rows and distinct tuples, 1 MiB source and reply for this profile. Oversize fixtures are gaps. The actual Dataset-JSON file size, decoder, time and memory require external verification.
+- DS-00011 lines 109–126, DS-00015 lines 34–46 and DS-00016 lines 333–426 govern validation and delivery. Assume the routine whole-class assurance is independently verified before invoking this profile. Discovery requires distinct PARAMCD, PARAM in projection order with no predicates. Visits requires distinct AVISIT, AVISITN ordered by AVISITN then AVISIT with exactly one PARAMCD text equality. Unknown and externally supplied codes are valid. Empty visits are authorized. Empty discovery is withheld. Values check all keys and descriptors, then at least two distinct contributors per returned tuple after filtering. A faulty input exercises isolated post-scan withholding. A missing prior assurance or protected status difference is outside this routine profile.
+- Validation reports only explicit predicates in order. PARAMCD is declared or absent from the released list independently of row membership. Every other field or unavailable list is unverified. Validation never scans, issues a handle or confirms delivery. Reference queries scan even on zero matches.
+- The designs do not prescribe every response spelling. The rehearsal uses sorted compact UTF-8 JSON with LF, status 0 for success, 2 for invalid_request, expected_text or expected_integer, and 3 for denied. Duplicate fields, repeated or hidden order keys, missing authority and over-budget expanded plans are modeled as denied. Invalid envelope structure and inconsistent RESULT_REF placement use invalid_request. These wire conventions and token format should be frozen independently before scoring.

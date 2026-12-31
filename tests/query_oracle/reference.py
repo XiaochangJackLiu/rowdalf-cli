@@ -1,0 +1,573 @@
+"""Independent, evaluator-only ADLB reference for the synthetic A/B/C rehearsal."""
+import json
+import math
+import re
+import sys
+import time
+import uuid
+from dataclasses import dataclass, field
+
+
+class CoverageGap(Exception):
+    """No independently established expectation. Stop this exercise."""
+
+
+class Mismatch(Exception):
+    """An observed response, binding or protected fact failed comparison."""
+
+
+class _Invalid(Exception):
+    pass
+
+
+FIELDS = ("USUBJID", "PARAMCD", "PARAM", "AVISIT", "AVISITN", "AVAL")
+VISIBLE = frozenset(FIELDS[1:5])
+DISCOVERY = ("PARAMCD", "PARAM")
+VISITS = ("AVISIT", "AVISITN")
+FRESH = "<fresh-result-ref>"
+REQUEST_LIMIT = 65536
+REPLY_LIMIT = 1048576
+
+
+def _wire(obj):
+    return (json.dumps(obj, ensure_ascii=False, allow_nan=False, sort_keys=True,
+                       separators=(",", ":")) + "\n").encode("utf-8")
+
+
+def _unique(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise _Invalid()
+        out[k] = v
+    return out
+
+
+def _bad_number(_):
+    raise _Invalid()
+
+
+def _decode(raw):
+    if isinstance(raw, bytes):
+        raw = raw.decode("utf-8")
+    return json.loads(raw, object_pairs_hook=_unique, parse_constant=_bad_number)
+
+
+def _envelope(raw, condition):
+    language = "pipeline" if condition == "B" else "sql"
+    try:
+        if isinstance(raw, dict):
+            raw = _wire(raw)[:-1]
+        if isinstance(raw, str):
+            raw = raw.encode("utf-8")
+        if not isinstance(raw, bytes):
+            raise CoverageGap("pass JSON bytes, text or a JSON object")
+        if len(raw) > REQUEST_LIMIT:
+            raise _Invalid()
+        obj = _decode(raw)
+        if (type(obj) is not dict or set(obj) != {"version", "command"}
+                or type(obj["version"]) is not int or obj["version"] != 2):
+            raise _Invalid()
+        cmd = obj["command"]
+        if (type(cmd) is not dict or not {"op", language} <= cmd.keys()
+                or cmd.keys() - {"op", language, "output", "result_ref"}
+                or cmd["op"] not in ("query", "validate")
+                or cmd.get("output", "reference") not in ("values", "reference")
+                or type(cmd[language]) is not str):
+            raise _Invalid()
+        if "result_ref" in cmd and (type(cmd["result_ref"]) is not str or not cmd["result_ref"]):
+            raise _Invalid()
+        _wire(obj)  # Check UTF-8 after JSON escape decoding.
+        return (cmd["op"], cmd.get("output", "reference"),
+                cmd[language], cmd.get("result_ref"))
+    except (ValueError, UnicodeError, RecursionError, TypeError, OverflowError) as exc:
+        raise _Invalid() from exc
+
+
+# Each token consumes input. Strings are lexed before looking for separators.
+_TOKEN = re.compile(r"""
+      (?P<space>[ \t\n\r\f\v]+)
+    | (?P<text>'(?:[^']|'')*')
+    | (?P<quoted>"[A-Za-z_][A-Za-z0-9_]*")
+    | (?P<word>[A-Za-z_][A-Za-z0-9_]*)
+    | (?P<number>[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)
+    | (?P<punct>[,=|;()*-])
+""", re.ASCII | re.VERBOSE)
+
+
+def _tokens(text):
+    i = 0
+    while i < len(text):
+        if text.startswith(("--", "/*"), i):
+            raise CoverageGap("comment diagnostic outside this grammar")
+        m = _TOKEN.match(text, i)
+        if not m:
+            raise CoverageGap("uncovered token or quoting")
+        kind, raw = m.lastgroup, m.group()
+        if kind not in ("space", "punct") and m.end() < len(text):
+            if text[m.end()] not in " \t\r\n\f\v,=|;()*-":
+                raise CoverageGap("adjacent SQL tokens")
+        if kind != "space":
+            yield kind, raw
+        i = m.end()
+    yield "end", ""
+
+
+@dataclass(frozen=True)
+class Step:
+    columns: tuple
+    predicates: tuple
+    distinct: bool
+    order: tuple
+
+    def normalized(self):
+        return dict(columns=list(self.columns), distinct=self.distinct, order=list(self.order),
+                    predicates=[dict(column=n, value=v) for n, v in self.predicates])
+
+
+@dataclass(frozen=True)
+class Plan:
+    op: str
+    output: str
+    source: str
+    result_ref: object
+    step: Step
+
+    def normalized(self):
+        return dict(op=self.op, output=self.output, source=self.source,
+                    result_ref=self.result_ref, step=self.step.normalized())
+
+
+class _Parser:
+    def __init__(self, text):
+        self.tokens = iter(_tokens(text))
+        self.current = next(self.tokens)
+
+    def pop(self):
+        kind, raw = self.current
+        if kind == "end":
+            raise CoverageGap("incomplete statement")
+        self.current = next(self.tokens)
+        return kind, raw
+
+    def accept(self, word):
+        kind, raw = self.current
+        if kind in ("word", "punct") and raw.upper() == word:
+            self.pop()
+            return True
+        return False
+
+    def require(self, word):
+        if not self.accept(word):
+            raise CoverageGap("outside supported grammar at " + word)
+
+    def name(self):
+        kind, raw = self.pop()
+        if kind not in ("quoted", "word"):
+            raise CoverageGap("expected simple identifier")
+        name = raw.strip('"')
+        if len(name) > 100:
+            raise CoverageGap("identifier exceeds the grammar")
+        return name
+
+    def literal(self):
+        negative = self.accept("-")
+        kind, raw = self.pop()
+        if kind == "number":
+            if any(c in raw for c in ".Ee"):
+                value = float(raw)
+                if not math.isfinite(value) or (not value and any(
+                        c in "123456789" for c in raw.lower().split("e")[0])):
+                    raise CoverageGap("numeric literal range")
+                # A real literal has no compatible visible field in this profile.
+                # Do not coerce it to an integer even when it is integral.
+                return -value if negative else value
+            digits = raw.lstrip("0") or "0"
+            if len(digits) > 19:
+                raise CoverageGap("integer range")
+            value = int(digits) * (-1 if negative else 1)
+            if not -(2**63) <= value < 2**63:
+                raise CoverageGap("integer range")
+            return value
+        if not negative:
+            if kind == "text":
+                return raw[1:-1].replace("''", "'")
+            if kind == "word" and raw.upper() in ("TRUE", "FALSE"):
+                return raw.upper() == "TRUE"
+        raise CoverageGap("unsupported literal")
+
+    def names(self, ordering=False):
+        result = []
+        while True:
+            result.append(self.name())
+            if ordering:
+                self.accept("ASC")
+            if not self.accept(","):
+                return tuple(result)
+
+    def where(self):
+        predicates = []
+        while True:
+            name = self.name()
+            self.require("=")
+            predicates.append((name, self.literal()))
+            if not self.accept("AND"):
+                return tuple(predicates)
+
+    def parse(self, pipeline):
+        filters, order = (), ()
+        if pipeline:
+            source = self.name()
+            self.require("|")
+            if self.accept("WHERE"):
+                filters = self.where()
+                self.require("|")
+            distinct = self.accept("DISTINCT")
+            if not distinct:
+                self.require("SELECT")
+            columns = self.names()
+            if self.accept("|"):
+                self.require("ORDER")
+                order = self.names(True)
+        else:
+            self.require("SELECT")
+            distinct = self.accept("DISTINCT")
+            columns = self.names()
+            self.require("FROM")
+            source = self.name()
+            if self.accept("WHERE"):
+                filters = self.where()
+            if self.accept("ORDER"):
+                self.require("BY")
+                order = self.names(True)
+            self.accept(";")
+        if self.current[0] != "end":
+            raise CoverageGap("extra clause or statement")
+        # Complete the effective order only after preserving duplicate keys.
+        order += tuple(n for n in columns if n not in order)
+        return source, Step(columns, filters, distinct, order)
+
+
+@dataclass(frozen=True)
+class Expected:
+    status: int
+    wire: bytes
+    scan: bool
+    action: str
+    plan: object = None
+    lineage: tuple = ()
+    _owner: object = field(default=None, repr=False, compare=False)
+    _issue: object = field(default=None, repr=False, compare=False)
+
+    @property
+    def normalized(self):
+        return self.plan.normalized() if self.plan else None
+
+    def report(self):
+        return dict(status=self.status, wire=self.wire.decode("utf-8"),
+                    scan=self.scan, action=self.action, request=self.normalized,
+                    lineage=[dict(result_ref=token, step=step.normalized())
+                             for token, step in self.lineage])
+
+    def render(self, token):
+        """Fill only the fresh token slot. Verification is done by Oracle.check."""
+        if self.action != "reference" or type(token) is not str:
+            raise Mismatch("no reference slot")
+        return _wire(dict(version=2, result=dict(kind="reference", result_ref=token)))
+
+
+def _error(name="denied", plan=None, lineage=(), scan=False):
+    status = 3 if name == "denied" else 2
+    return Expected(status, _wire(dict(version=2, error=name)), scan, name, plan, lineage)
+
+
+def _valid_step(step, retained):
+    cols = set(step.columns)
+    return (len(step.columns) == len(cols) <= 16 and len(step.order) <= 16
+            and len(step.order) == len(set(step.order)) and set(step.order) == cols
+            and cols <= retained and all(n in retained for n, _ in step.predicates))
+
+
+def _values_shape(step):
+    if not step.distinct:
+        return False
+    if step.columns == DISCOVERY:
+        return not step.predicates and step.order == DISCOVERY
+    return (step.columns == VISITS and step.order == ("AVISITN", "AVISIT")
+            and len(step.predicates) == 1 and step.predicates[0][0] == "PARAMCD")
+
+
+def _wrong_type(step):
+    for name, value in step.predicates:
+        if name == "AVISITN":
+            if type(value) is not int:
+                return "expected_integer"
+        elif type(value) is not str:
+            return "expected_text"
+    return None
+
+
+def _sort_key(value):
+    return (value is None, value.encode("utf-8") if type(value) is str else value)
+
+
+def _project(rows, names, step):
+    """Return (projected tuple, private contributor set) pairs."""
+    positions = {n: i for i, n in enumerate(names)}
+    kept, groups = [], {}
+    for row, people in rows:
+        if any(row[positions[n]] != v for n, v in step.predicates):
+            continue
+        projected = tuple(row[positions[n]] for n in step.columns)
+        if step.distinct:
+            groups.setdefault(projected, set()).update(people)
+        else:
+            kept.append((projected, people))
+    if step.distinct:
+        kept = list(groups.items())
+    indices = [step.columns.index(n) for n in step.order]
+    kept.sort(key=lambda pair: tuple(_sort_key(pair[0][i]) for i in indices))
+    return kept
+
+
+def _fixture(rows):
+    out = []
+    for raw in rows:
+        if not isinstance(raw, (list, tuple)) or len(raw) != 6:
+            raise CoverageGap("fixture requires six ordered cells")
+        row = tuple(raw)
+        if any(v is not None and type(v) is not str for v in row[:4]):
+            raise CoverageGap("text schema")
+        if row[4] is not None and (type(row[4]) is not int or not -(2**63) <= row[4] < 2**63):
+            raise CoverageGap("AVISITN schema")
+        if row[5] is not None and (type(row[5]) not in (int, float)
+                                   or type(row[5]) is float and not math.isfinite(row[5])):
+            raise CoverageGap("AVAL schema")
+        out.append(row)
+        if len(out) > 100:
+            raise CoverageGap("fixture exceeds the 100-row rehearsal profile")
+    try:
+        if len(_wire(out)) > 1048576:
+            raise CoverageGap("fixture exceeds rehearsal source budget")
+    except (ValueError, UnicodeError, OverflowError) as exc:
+        raise CoverageGap("invalid fixture encoding") from exc
+    return tuple(out)
+
+
+def uuid4_token(token):
+    try:
+        parsed = uuid.UUID(token)
+        return str(parsed) == token and parsed.version == 4
+    except (ValueError, AttributeError, TypeError):
+        return False
+
+
+@dataclass(frozen=True)
+class _Handle:
+    plan: Plan
+    expires: float
+
+
+class Oracle:
+    """One immutable synthetic scope. Never share a registry across bindings."""
+    def __init__(self, rows, condition="A", codelist=None, *, scope="rehearsal",
+                 token_ok=uuid4_token, clock=time.monotonic):
+        if condition not in ("A", "B", "C"):
+            raise CoverageGap("unknown condition")
+        if codelist is not None:
+            if isinstance(codelist, (str, bytes, dict)):
+                raise CoverageGap("expected a sequence of released codes")
+            codelist = frozenset(codelist)
+            if not all(type(v) is str for v in codelist):
+                raise CoverageGap("codes must be exact strings")
+        self._condition, self._codes = condition, codelist
+        self._rows, self._scope = _fixture(rows), scope
+        self._token_ok, self._clock = token_ok, clock
+        self._identity = object()
+        self._handles, self._spent, self._revoked = {}, set(), set()
+
+    def _lineage(self, token):
+        chain = []
+        now = self._clock()
+        while token is not None:
+            h = self._handles.get(token)
+            if h is None or token in self._revoked or h.expires <= now:
+                return None
+            if len(chain) >= 32:
+                return None
+            chain.append((token, h.plan.step))
+            token = h.plan.result_ref
+        chain.reverse()
+        return tuple(chain)
+
+    def _run(self, steps):
+        table = [(row, {row[0]}) for row in self._rows]
+        names = FIELDS
+        for step in steps:
+            table = _project(table, names, step)
+            names = step.columns
+        return table
+
+    def expect(self, request):
+        try:
+            op, output, text, token = _envelope(request, self._condition)
+            source, step = _Parser(text).parse(self._condition == "B")
+        except _Invalid:
+            return _error("invalid_request")
+        plan = Plan(op, output, source, token, step)
+        if (source == "RESULT_REF") != (token is not None):
+            return _error("invalid_request", plan)
+        if source not in ("ADLB", "RESULT_REF"):
+            return _error(plan=plan)
+        chain = self._lineage(token)
+        if chain is None:
+            return _error(plan=plan)
+        steps = [s for _, s in chain] + [step]
+        if len(steps) > 32 or sum(len(s.predicates) for s in steps) > 32:
+            return _error(plan=plan, lineage=chain)
+        retained = VISIBLE
+        for s in steps:
+            if not _valid_step(s, retained):
+                return _error(plan=plan, lineage=chain)
+            retained = frozenset(s.columns)
+        if output == "values" and (self._condition == "C" or chain or not _values_shape(step)):
+            return _error(plan=plan, lineage=chain)
+        error = _wrong_type(step)
+        if error:
+            return _error(error, plan, chain)
+        if op == "validate":
+            terms = ["unverified" if n != "PARAMCD" or self._codes is None else
+                     "declared" if v in self._codes else "absent_from_version"
+                     for n, v in step.predicates]
+            body = dict(kind="validation", structure="valid", compute="permitted", terminology=terms)
+            return Expected(0, _wire(dict(version=2, result=body)), False, "validation", plan, chain)
+        if output == "reference":
+            body = dict(kind="reference", result_ref=FRESH)
+            return Expected(0, _wire(dict(version=2, result=body)), True, "reference",
+                            plan, chain, self._identity, object())
+        # The entire source must pass evidence checks, even on zero matches.
+        if any(row[4] is None or any(v is None or not v.strip() for v in row[:4])
+               for row in self._rows):
+            return _error(plan=plan, lineage=chain, scan=True)
+        answer = self._run(steps)
+        if (not answer and step.columns == DISCOVERY) or any(len(ids) < 2 for _, ids in answer):
+            return _error(plan=plan, lineage=chain, scan=True)
+        body = dict(kind="values", columns=step.columns, rows=[row for row, _ in answer])
+        wire = _wire(dict(version=2, result=body))
+        if len(wire) > REPLY_LIMIT:
+            raise CoverageGap("response exceeds rehearsal limit")
+        return Expected(0, wire, True, "values", plan, chain)
+
+    def _fresh(self, expected, token, scope, expires):
+        if (expected.action != "reference" or expected._owner is not self._identity
+                or expected._issue in self._spent):
+            raise Mismatch("wrong or already bound issuance")
+        if (scope != self._scope or type(expires) not in (int, float)
+                or not math.isfinite(expires) or expires <= self._clock()):
+            raise Mismatch("wrong scope or expiry")
+        if (type(token) is not str or not token or token == FRESH
+                or token in self._handles or not self._token_ok(token)):
+            raise Mismatch("invalid or recycled token")
+        if self._lineage(expected.plan.result_ref) != expected.lineage:
+            raise Mismatch("stale parent")
+        if len(expected.render(token)) > REPLY_LIMIT:
+            raise Mismatch("oversized reference")
+
+    def bind(self, expected, token, *, scope, expires):
+        """Register a separately verified token after checking trusted scope and expiry."""
+        self._fresh(expected, token, scope, expires)
+        self._record(expected, token, expires)
+
+    def _record(self, expected, token, expires):
+        self._handles[token] = _Handle(expected.plan, expires)
+        self._spent.add(expected._issue)
+
+    def revoke(self, token):
+        if token not in self._handles:
+            raise Mismatch("unknown revocation")
+        self._revoked.add(token)
+
+    def private_rows(self, token):
+        """Optional evaluator cross-check. Never use this data as a response."""
+        chain = self._lineage(token)
+        if not chain:
+            raise Mismatch("unavailable lineage")
+        return tuple(row for row, _ in self._run([s for _, s in chain]))
+
+    def check(self, expected, status, wire, scan, *, scope=None, expires=None):
+        """Check an observation without mutating state. Return its fresh token or None."""
+        if type(status) is not int or status != expected.status or scan is not expected.scan:
+            raise Mismatch("status or scan differs")
+        if type(wire) is not bytes:
+            raise Mismatch("raw response bytes required")
+        if expected.action != "reference":
+            if wire != expected.wire:
+                raise Mismatch("wire differs")
+            return None
+        try:
+            token = _decode(wire)["result"]["result_ref"]
+            self._fresh(expected, token, scope, expires)
+            if wire != expected.render(token):
+                raise Mismatch("reference wire differs")
+        except (_Invalid, ValueError, TypeError, KeyError, UnicodeError, RecursionError) as exc:
+            raise Mismatch("invalid reference response") from exc
+        return token
+
+
+class Pair:
+    """Compare equivalent requests on independent replicas, with fresh token mapping."""
+    def __init__(self, left, right):
+        if left is right:
+            raise CoverageGap("two independent registries required")
+        self.left, self.right = left, right
+        self._pairs = {}
+
+    def counterpart(self, token):
+        if token not in self._pairs:
+            raise CoverageGap("unpaired reference")
+        return self._pairs[token]
+
+    def check(self, a, b, observed_a, observed_b):
+        """Verify both observations before binding either. Return token pair or None."""
+        if (a.action, a.status, a.scan, a.wire) != (b.action, b.status, b.scan, b.wire):
+            raise Mismatch("oracle outcomes differ")
+        if bool(a.plan) != bool(b.plan) or len(a.lineage) != len(b.lineage):
+            raise Mismatch("incompatible plans")
+        if a.plan:
+            left = a.normalized
+            right = b.normalized
+            first, second = left.pop("result_ref"), right.pop("result_ref")
+            if left != right or self._pairs.get(first, first) != second:
+                raise Mismatch("different request or parent")
+        for (x, sx), (y, sy) in zip(a.lineage, b.lineage):
+            if self._pairs.get(x) != y or sx.normalized() != sy.normalized():
+                raise Mismatch("different ancestry")
+        x = self.left.check(a, **observed_a)
+        y = self.right.check(b, **observed_b)
+        if x is None and y is None:
+            return None
+        if (x == y or x in self.right._handles or y in self.left._handles
+                or observed_a["expires"] != observed_b["expires"]):
+            raise Mismatch("reused token or inconsistent expiry")
+        self.left._record(a, x, observed_a["expires"])
+        self.right._record(b, y, observed_b["expires"])
+        self._pairs[x] = y
+        return x, y
+
+
+def main():
+    try:
+        packet = _decode(sys.stdin.buffer.read())
+        if type(packet) is not dict or packet.keys() - {"rows", "condition", "codelist", "request"}:
+            raise CoverageGap("invalid rehearsal packet")
+        oracle = Oracle(packet["rows"], packet["condition"], packet.get("codelist"))
+        print(_wire(oracle.expect(packet["request"]).report()).decode("utf-8"), end="")
+    except (CoverageGap, KeyError, TypeError, ValueError, _Invalid, RecursionError) as exc:
+        print("CoverageGap: " + (str(exc) if isinstance(exc, CoverageGap) else "invalid packet"),
+              file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
