@@ -4,6 +4,10 @@
 
 [Phase 1](phase-1.md) merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6). Keep one [phase branch and draft PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) from the start of implementation through owner review. The [product definition](../product.md) defines the intended experience and privacy boundary.
 
+## First priority
+
+Review the [observed-set contract](../design/DS-00011-observed-sets.md) and [laboratory evaluation](../design/DS-00012-observed-evaluation.md) together. Decide which audience, delivery and prior releases can be verified before enabling the operation. Start with an unfiltered, predefined code list on synthetic ADLB. Measure the benefit to an agent and the effect of withholding the answer. The existing policy and binaries remain unchanged.
+
 ## What changes next
 
 The [source architecture](../architecture/A-00003-source-architecture.md) and [knowledge API](../design/DS-00010-knowledge-api.md) are drafts for the next implementation work in this PR. The [organization guide](../organization.md) explains the two scopes. The [worked example](../data-sources.md) follows an interim safety flag from discovery to a verified update. Code and packaged skills still use workspaces. No source API or package behavior has been qualified.
@@ -34,13 +38,13 @@ The approved records describe the earlier implementation. Preserve their disclos
 
 The [organization design](../design/DS-00007-organization-policy.md) and [organization feature](../features/F-00018/F-00018-organization-defaults.md) describe the current development CLI. The [explicit assignment guide](../managed-study.md) covers the earlier per-workspace mode. Keep both available for comparison. A single participant handles setup and programming. Independent review concerns clinical correctness, disclosure and exceptions.
 
-## First demonstration
+## Additional setup and knowledge demonstrations
 
 Use synthetic interim and final ADaM directories without Define-XML. Give a fresh agent a permitted location and an unfamiliar task. It finds a candidate safety flag, identifies a missing meaning, asks a precise question and keeps unsupported decisions explicit. Verify its selection and treatment ordering against an independent private reference.
 
 In a separate exercise, record a human clarification for the interim source. Require a new context to distinguish a reported claim from a verified declaration. Preserve the independent global role, check that the sibling source still lacks the interim code and repeat after a withdrawal. Neither of these exercises grants access to observed information. Keep matches, observed levels and private review activity hidden.
 
-The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used prepared responses. The [current pilot](../design/DS-00009-single-agent-pilot.md) uses a restricted live interface. Qualify the revised interface on its own installed build.
+The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used prepared responses. The [deferred workspace pilot](../design/DS-00009-single-agent-pilot.md) uses a restricted live interface. Qualify the revised interface on its own installed build.
 
 ### One flag across revisions
 
@@ -61,17 +65,22 @@ A declared code supports interpreting a literal. The agent still needs evidence 
 
 ## Implementation order
 
-1. **Establish [source identity](../features/F-00019/F-00019-source-registration.md).** Start with failing tests for equivalent absolute and relative paths, a file versus its parent directory, different working directories, read-only sources, long paths, aliasing, replacement and concurrent first use. Record the canonical path privately with one UUID. Recheck the effective principal, SCE access and active policy on every route, including handles and caches.
+1. **Write the disclosure tests first.** Freeze the allowed response and failure cases for the laboratory task. Exercise private replicas with equivalent permitted outputs, a single approved membership change and a withheld answer. The existing binary cannot pass the positive case.
+2. **Build the minimum trusted path.** Bind the caller, audience, immutable delivery, source identity, exact released vocabulary and authorization history. Exercise revocation, competing releases and failure of the audit transaction. Keep this operation disabled where a dependency is missing.
+3. **Implement and evaluate the observed query.** After design review, route CLI and JSON through the same checks and native reader. Verify the installed skill, command guard and paired harness. Run the safety checks before any AI session. Review the laboratory results before expanding to more fields, reporting tasks or grants.
+
+### Remaining Phase 2 work
+
+1. **Extend [source identity](../features/F-00019/F-00019-source-registration.md).** Start with failing tests for equivalent absolute and relative paths, a file versus its parent directory, different working directories, read-only sources, long paths, aliasing, replacement and concurrent first use. Record the canonical path privately with one UUID. Recheck the effective principal, SCE access and active policy on every route, including handles and caches.
 2. **Migrate configuration safely.** Introduce a distinct schema version. Permit centrally provisioned read-only global policy without a hand-entered UID. Keep existing [workspace setup](../features/F-00014/F-00014-study-onboarding.md) explicit. Preview legacy source mappings privately and require resolution of conflicting grants. Test failed migration, partial state, restart and revocation. Preserve audit history and invalidate old handles. Never infer new permissions from a path.
 3. **Extract [clinical rules](../features/F-00020/F-00020-knowledge-packages.md).** Inventory hard-coded recognition in [organization rules](../../src/gateway/managed/organization.rs), [role and companion inference](../../src/gateway/managed/facts.rs), [private profiling](../../src/gateway/managed/profile.rs) and [source profiles](../../src/gateway/source.rs). Preserve mandatory protections when extracting conventions. Test zero selected packages, immutable pins, nested includes, explicit overrides, cycles, conflicting domains and independent upgrades. A standard profile cannot enable row delivery.
 4. **Implement [knowledge operations](../features/F-00021/F-00021-knowledge-updates.md).** Give the CLI and JSON one validation and authorization path. Test reasons, scope, actor attribution, verified evidence, stale bases, retries, interruption, evidence-only updates, supersession, rollback and withdrawal. Check history, diffs, audit decisions and permitted reuse across two sources. Compare the entire caller-visible result on paired inputs.
 5. **Preserve query behavior across cuts.** Retain the [semantic view](../features/F-00016/F-00016-study-semantics.md), equality filters, projections, validation and reference refinement. Test changed labels, renamed flags, a changed directory behind a path, unchanged headers with new records and stale clinical evidence. Recover only through a verified revision under current policy.
-6. **Test an observed query separately.** Start with the proposed whole-cut laboratory parameter example below. Review the disclosure rule and how it handles previous releases before enabling any new route. Require one authorization and audit path for CLI and JSON.
-7. **Teach and evaluate.** Update the [tutorial](../features/F-00012/F-00012-study-tutorial.md), packaged skill and adapter when the syntax exists. Rehearse each installed workflow on synthetic inputs before the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Keep participant sessions separate from scripted checks and private scoring.
+6. **Teach and evaluate.** Update the [tutorial](../features/F-00012/F-00012-study-tutorial.md), packaged skill and adapter when the syntax exists. Rehearse each installed workflow on synthetic inputs before the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Keep participant sessions separate from scripted checks and private scoring.
 
 ## Proposed observed query
 
-Ask which approved `ADLB.PARAMCD` codes occur in a synthetic delivery. Compare a declaration-only agent with an agent authorized to receive the observed set. Give both the same task and specification. Score whether each draft includes the required laboratory sections and respects the shell. Keep these sessions separate from the six-session pilot.
+Ask which approved `ADLB.PARAMCD` codes occur in a synthetic delivery. Use [eight proposed sessions](../design/DS-00012-observed-evaluation.md#matched-comparison) across two cases, two permissions and two independent attempts per combination. Grade the static menu and reusable R function separately. The agent should be able to prepare the latter in either condition. A withheld set must never be interpreted as an empty set.
 
 | Test case | Expected behavior |
 | --- | --- |
@@ -79,7 +88,7 @@ Ask which approved `ADLB.PARAMCD` codes occur in a synthetic delivery. Compare a
 | A permitted code appears, and the new disclosure is independently authorized for this audience and history | Only the observed answer can change. The declared list, suggestions and terminology checks stay the same. |
 | The grant is absent or revoked, the scope is narrowed by a filter, or a previous release makes the comparison unsafe | Withhold the observation. Ensure the refusal itself cannot identify what occurred. |
 
-## Proposed disclosure test cases
+## Disclosure checks without the observed grant
 
 The following examples assume no observed-information grant. Vary only protected observations between paired inputs and compare caller-visible behavior for the same requests.
 
@@ -96,9 +105,9 @@ Check that a user cannot learn a hidden link through search, a diagnostic, a sug
 
 ## Blind evaluation proposal
 
-Keep knowledge mutations out of the controlled reading comparison. Reset source state between participants, except for the distinct persistence exercise above. Start with the [six-session pilot](../design/DS-00009-single-agent-pilot.md) on a separate assignment to test the harness, cost and scoring. The full design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
+Keep knowledge mutations out of the controlled reading comparison. Reset source state between participants, except for the distinct persistence exercise above. Run the laboratory comparison first. Defer independent runs of the [six-session workspace baseline](../design/DS-00009-single-agent-pilot.md). The broader design has four assignments × two paired data variants × three evidence conditions × two fresh runs, or **48 agent sessions**. These figures are planning estimates. Freeze the scale, model settings, approved inputs, expected facts, clinical rules, task budget and scoring criteria before the held-out run.
 
-Track [where the agent gets stuck](../design/DS-00009-single-agent-pilot.md#where-does-the-agent-get-stuck) in each condition. Review avoidable stops, repeated lookups and silent program errors before expanding. The proposed severity exercise has its own results and adds no sessions to either count.
+Track [where the agent gets stuck](../design/DS-00009-single-agent-pilot.md#where-does-the-agent-get-stuck) in each condition. Review avoidable stops, repeated lookups and silent program errors before expanding. The proposed severity exercise has its own results and is outside all three session counts.
 
 | Assignment | Hidden test of correctness |
 | --- | --- |
@@ -132,6 +141,6 @@ For example, a safety table may require all eligible ADSL subjects in the denomi
 | Publication transaction | Make the complete checked revision visible together. | Test failure between registration and activation, simultaneous changes and restart. |
 | Vocabulary and resource limits | Use deterministic, scoped rules. Keep private checks optional and bounded. | Compare false suggestions, memory use and time by format on representative synthetic cuts. |
 | Review workflow | Ask for a precise missing decision. Preserve provenance and permit withdrawal. | Have an authorized reviewer correct a mapping without sharing private evidence. |
-| Evaluation scale | Compare equivalent prose and structured facts. | Measure completion, deferral, maintenance effort and cost before freezing the full run. |
+| Evaluation scale | Compare equivalent prose and structured facts. | Measure completion, deferral, maintenance effort and cost in the later study. First compare observed access with a definition-only workflow. |
 
 Defer [aggregation](../features/F-00010/F-00010-teae-by-arm.md), new operators without demonstrated need, interpretation of entire statistical analysis plans, and execution of arbitrary programs. The future access and execution gateway is a separate project.

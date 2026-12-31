@@ -36,3 +36,7 @@ The agent can use the observed set to choose report sections when the reporting 
 - Reject subject filters, saved selections, groupings, joins and comparisons outside the grant. Recheck current policy, source integrity, prior disclosures and audit readiness before delivery. Test replacement, revocation, restart and cached results. Keep the grant and observation out of reusable knowledge.
 - On paired synthetic cuts, vary protected rows while holding the approved set constant. Require equivalent visible behavior. Then change one authorized code's presence. Only the approved observed answer may differ. Without the grant, both cuts must remain indistinguishable. Check diagnostics, search, validation and audit views in both cases.
 - Compare an agent's report draft with and without this permission in a separate exercise. Check correct parameter selection, retained mandatory sections, avoidable questions and disclosure independently.
+
+- [Release an authorized set of observed codes](../../design/DS-00011-observed-sets.md "DS-00011")
+
+- [Test whether observed codes improve a laboratory report](../../design/DS-00012-observed-evaluation.md "DS-00012")

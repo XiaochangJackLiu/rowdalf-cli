@@ -55,7 +55,7 @@ A narrower restriction wins. A clinical definition cannot grant visibility or co
 
 ### Who authorizes an observed result?
 
-[Observed information](features/F-00023/F-00023-observed-disclosure.md) needs a separate policy decision. The example above grants none. In the proposed workflow a central policy owner could authorize an agent to ask which approved laboratory codes occur across one delivery of `ADLB`. That permission would cover neither an arm-specific subset nor a new cut. Routine queries within the grant can proceed automatically. A source definition, a shared package or an agent update cannot create or extend the grant.
+[Observed information](features/F-00023/F-00023-observed-disclosure.md) needs a separate policy decision. The example above grants none. See the [proposed global policy entry and release checks](design/DS-00011-observed-sets.md#who-can-authorize-the-answer). In the proposed workflow a central policy owner could authorize an agent to ask which approved laboratory codes occur across one delivery of `ADLB`. That permission would cover neither an arm-specific subset nor a new cut. Routine queries within the grant can proceed automatically. A source definition, a shared package or an agent update cannot create or extend the grant.
 
 ## Global clinical knowledge
 

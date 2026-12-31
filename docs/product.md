@@ -114,4 +114,6 @@ On a shared machine, a shell able to open the original files can bypass the CLI.
 
 ## How to judge success
 
+First test whether a [scoped observation](design/DS-00011-observed-sets.md) helps an agent [configure a laboratory report](design/DS-00012-observed-evaluation.md). Check whether a reusable program can solve the runtime task without any disclosure.
+
 Give a fresh agent authorized source locations and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.

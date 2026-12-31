@@ -28,7 +28,7 @@ The statistical computing environment (SCE) authenticates the user and determine
 
 Rowdalf resolves the effective OS identity and the account home. Retain the principal internally for access checks, handles and audit. Remove hand-entered UID assignments from the new public configuration. Support a centrally provisioned read-only file where the deployment establishes trust. Validate configuration shape, version and consistency. Deny affected operations if required authority is missing or untrustworthy.
 
-The CLI enforces the [disclosure policy](../design/DS-00004-disclosure-policy.md "DS-00004") on its own interfaces. It enforces permissions, validates revisions, records decisions and keeps observations out of every model-facing route. The SCE or separate execution gateway runs reviewed programs. Shell isolation remains an independent [deployment assessment](../features/F-00005/F-00005-shell-isolation.md "F-00005").
+The CLI enforces the [disclosure policy](../design/DS-00004-disclosure-policy.md "DS-00004") on its own interfaces. It enforces permissions, validates revisions, records decisions and keeps patient-level information out of every model-facing route. Only the proposed [observed-set operation](../design/DS-00011-observed-sets.md "DS-00011") could disclose authorized membership in a fixed vocabulary. No other route inherits this permission. The SCE or separate execution gateway runs reviewed programs. Shell isolation remains an independent [deployment assessment](../features/F-00005/F-00005-shell-isolation.md "F-00005").
 
 ## Request path
 
@@ -61,7 +61,7 @@ This layout illustrates a persistence choice. The agent contract uses paths and 
 | --- | --- |
 | Native decoding, physical schema checks, path identity and freshness | Dataset profiles, variable conventions and expected types |
 | Generic rule evaluation, scope resolution, provenance and conflict detection | Roles, companion fields, terminology, order, relationships and derivation references |
-| Permission checks, reference-only agent output, audit and transaction recovery | Reviewable clinical definitions with exact version and applicability |
+| Permission checks, reference queries and separately authorized results, audit and transaction recovery | Reviewable clinical definitions with exact version and applicability |
 
 A supported rule change should work with the same binary. New encodings or new rule semantics can require software changes. With no package selected, authorized generic reading still works under valid policy. Missing required dependencies must never trigger a permissive fallback. A clinical package cannot turn on a grant or turn off a privacy safeguard.
 

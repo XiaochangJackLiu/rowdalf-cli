@@ -44,6 +44,8 @@
 - [DS-00007 Apply central rules before autonomous study setup](design/DS-00007-organization-policy.md "DS-00007") — draft
 - [DS-00009 Evaluate one agent from study setup to a clinical draft](design/DS-00009-single-agent-pilot.md "DS-00009") — draft
 - [DS-00010 Resolve, share and update clinical knowledge through the agent API](design/DS-00010-knowledge-api.md "DS-00010") — draft
+- [DS-00011 Release an authorized set of observed codes](design/DS-00011-observed-sets.md "DS-00011") — draft
+- [DS-00012 Test whether observed codes improve a laboratory report](design/DS-00012-observed-evaluation.md "DS-00012") — draft
 
 ## Decisions
 

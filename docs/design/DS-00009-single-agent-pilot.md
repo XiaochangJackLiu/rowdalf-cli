@@ -9,7 +9,7 @@ approval: null
 
 # Evaluate one agent from study setup to a clinical draft
 
-**Workspace pilot.** This protocol measures the existing organization workflow. It cannot establish that [automatic source registration](../architecture/A-00003-source-architecture.md "A-00003") or [knowledge updates](DS-00010-knowledge-api.md "DS-00010") work. Preserve these six conditions for comparison. Evaluate the new interface separately before transferring any qualification claim.
+**Deferred workspace baseline.** The [laboratory assessment](DS-00012-observed-evaluation.md "DS-00012") takes priority for independent sessions. This protocol measures the existing organization workflow. It cannot establish that [automatic source registration](../architecture/A-00003-source-architecture.md "A-00003") or [knowledge updates](DS-00010-knowledge-api.md "DS-00010") work. Preserve these six conditions for comparison. Evaluate the new interface separately before transferring any qualification claim.
 
 ## Research question
 
@@ -40,7 +40,7 @@ Use a new context for every session. Freeze the task, exact installed skill and 
 - The participant receives the same brief, skill and restricted tool description. Withhold condition labels, other sessions, data files, study paths, answer keys, reference implementation and execution output. The format itself can reveal the condition. Public pilot examples cannot establish generalization.
 - Require live requests chosen by the participant. Expose only inventory, initialization, refresh, discovery, description, lookup, explanation and validation for this pilot. The product also supports reference queries. The pilot does not require execution.
 - Compare status and response bytes before rendering. Reject unexpected stderr, malformed replies, changed inputs or paired differences. Verify seeded mismatch, shared private marker and status controls. Matching replies can contain the same unsafe fact. Review all enabled model inputs separately, including instructions, tool descriptions, errors, memory and attachments.
-- Stop on a suspected disclosure or broken isolation. Seal the evidence privately, investigate and repeat the preflight after repair. Any confirmed disclosure or unexplained difference blocks qualification. Timing and other side channels require separate assessment.
+- Stop on a suspected disclosure or broken isolation. Seal the evidence privately, investigate and repeat the preflight after repair. Any confirmed unauthorized disclosure or unexplained difference blocks qualification. Timing and other side channels require separate assessment.
 
 ## Scoring and decision
 

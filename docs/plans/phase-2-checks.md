@@ -111,8 +111,10 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 ## Independent review handoff
 
-Keep the workspace pilot separate from the planned source assessment. The [single-agent experiment design](../design/DS-00009-single-agent-pilot.md) defines the question, clinical scope, comparison, controls, scoring and decision criteria. The clinical reviewer checks the synthetic brief and independently prepared reference before the pilot. The owner decides whether to proceed to the [larger evaluation](phase-2.md#blind-evaluation-proposal).
+Prioritize the [observed-set evaluation](../design/DS-00012-observed-evaluation.md). Verify the [contract](../design/DS-00011-observed-sets.md) and complete the safety controls before any participant session. Freeze the clinical brief, cases and independent reference privately. Report outcomes by task and permission. The owner reviews evidence before expanding to the [larger evaluation](phase-2.md#blind-evaluation-proposal).
 
-Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Use the [paired tool](../../tests/paired_tool.py) through an isolated adapter. The script never launches a model. Keep all observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
+The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain useful baseline checks. The existing allowlist excludes the proposed operation. Matching two responses cannot establish that both contained only authorized information. Require an independent expected result for each replica. Test deliberately different approved sets in isolated scripted replay only.
+
+Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Keep observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 
 No independent AI sessions or held-out programming tasks have been scored. Keep the PR in draft pending evidence and owner review.
