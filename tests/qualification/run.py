@@ -1,0 +1,30 @@
+"""One ephemeral rehearsal. No repository write, private study or publishing."""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from fixtures import FORMATS, ROOT
+
+
+def run(*args):
+    subprocess.run([sys.executable, "-B", *args], cwd=ROOT, check=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json-only", action="store_true",
+                        help="Generate variants only as Dataset-JSON. Still test checked-in native files.")
+    args = parser.parse_args()
+    os.umask(0o077)
+    with tempfile.TemporaryDirectory(prefix="rowdalf-qualification-") as folder:
+        work = Path(folder).resolve()
+        options = ["--json-only"] if args.json_only else []
+        formats = ["json"] if args.json_only else FORMATS
+        run("tests/query_oracle/check_oracle.py")
+        run("tests/qualification/install.py", work, "--release", *options)
+        run("tests/qualification/controls.py", work, "-v")
+        run("tests/qualification/compare.py", work, *formats)
+        run("tests/qualification/sequences.py", work, *formats)

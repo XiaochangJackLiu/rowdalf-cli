@@ -1,0 +1,85 @@
+"""Stage a private synthetic installation. Never include issuers in a release."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+from fixtures import ROOT, generate
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def digest(path):
+    return sha(path.read_bytes())
+
+
+def openssl(*args):
+    return subprocess.check_output([os.environ.get("OPENSSL", "openssl"), *args])
+
+
+def public_key(key):
+    if not key.exists():
+        openssl("genpkey", "-algorithm", "ed25519", "-out", key)
+    der = openssl("pkey", "-in", key, "-pubout", "-outform", "DER")
+    assert len(der) == 44 and der[:-32].hex() == "302a300506032b6570032100"
+    return der[-32:].hex()
+
+
+def sign(key, message):
+    # OpenSSL needs a seekable message for one-shot Ed25519.
+    with tempfile.NamedTemporaryFile(dir=key.parent) as fp:
+        fp.write(message)
+        fp.flush()
+        return openssl("pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", fp.name).hex()
+
+
+def build(work, *, native=True, release=False):
+    if not __debug__:
+        raise RuntimeError("Assertions must be enabled")
+    os.umask(0o077)
+    work.mkdir(mode=0o700, exist_ok=True)
+    if work.is_relative_to(ROOT) or work.stat().st_mode & 0o077:
+        raise ValueError("Use a private temporary directory outside the checkout")
+    # Never pick up files dropped into an old control directory. Admit only
+    # the output of this build's fresh public generator.
+    inputs = Path(tempfile.mkdtemp(dir=work, prefix="public-")) / "inputs"
+    files = generate(inputs, native)
+    hashes = {str(p.relative_to(inputs)): digest(p) for p in sorted(files)}
+    keys = work / "private"
+    keys.mkdir(exist_ok=True)
+    issuer = public_key(keys / "supervisor.pem")
+    reviewer = public_key(keys / "reviewer.pem")
+    assert issuer != reviewer
+    env = dict(os.environ, ROWDALF_PREFLIGHT_SUPERVISOR=issuer,
+               ROWDALF_PREFLIGHT_REVIEWER=reviewer,
+               ROWDALF_PREFLIGHT_INPUTS=",".join(sorted(set(hashes.values()))))
+    target = work / "build"
+    target_dir = target / ("release" if release else "debug")
+    command = ["cargo", "build", "--locked", "--offline", "--bin", "rowdalf",
+               "--target-dir", target, "--features", "private-qualification"]
+    if release:
+        command.append("--release")
+        env.update(LZMA_API_STATIC="1", RUSTFLAGS=f"--remap-path-prefix={Path.home()}=build-home "
+                   f"--remap-path-prefix={ROOT}=source --remap-path-scope=all")
+    subprocess.run(command, cwd=ROOT, env=env, check=True)
+    install = work / "installed"
+    install.mkdir(exist_ok=True)
+    shutil.copy2(target_dir / "rowdalf", install / "rowdalf")
+    shutil.copy2(ROOT / "skills/rowdalf/SKILL.md", install / "SKILL.md")
+    manifest = dict(revision=subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip(),
+                    clean=not subprocess.check_output(["git","status","--porcelain"], cwd=ROOT),
+                    release=release, inputs=hashes, fixture_root=str(inputs.relative_to(work)),
+                    issuer=issuer, reviewer=reviewer,
+                    binary=digest(install / "rowdalf"), skill=digest(install / "SKILL.md"))
+    (work / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print("Installed private worker", manifest["binary"], "with", len(hashes), "synthetic inputs")
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1]).resolve(), native="--json-only" not in sys.argv, release="--release" in sys.argv)

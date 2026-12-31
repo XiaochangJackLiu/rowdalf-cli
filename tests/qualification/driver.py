@@ -1,0 +1,321 @@
+"""One local synthetic audience. All controller state is outside the agent view.
+
+This driver simulates the trusted service for public controls. Its co-located
+fixture, signer and reviewer accounts cannot certify live deployment isolation.
+"""
+import contextlib
+import fcntl
+import json
+import os
+from pathlib import Path
+import select
+import shutil
+import socket
+import sqlite3
+import subprocess
+import tempfile
+import time
+import tomllib
+import uuid
+
+from fixtures import ROOT
+from install import digest, sha, sign
+
+if not __debug__:
+    raise RuntimeError("Private qualification requires Python assertions")
+
+WORKSPACE = "managed-lab-1"
+DEFINITION = (ROOT / "docs/design/DS-00016-variable-classification.md").read_text().split(
+    "## Synthetic ADLB policy v1", 1)[1].split("```toml\n", 1)[1].split("```", 1)[0]
+CLEAN = dict(floor=0, exposure=False, verified=True)
+DENIED = b'{"error":"denied","version":2}\n'
+ORGANIZATION = """epoch = 1
+template = "qualification"
+collections = { labs = ["ADLB"] }
+formats = ["rds", "dataset_json", "xpt_v5", "xpt_v8", "sas7bdat"]
+standard_fields = false
+extra = ["ADLB.PARAMCD", "ADLB.PARAM", "ADLB.AVISIT", "ADLB.AVISITN"]
+compute = ["ADLB.PARAMCD", "ADLB.PARAM", "ADLB.AVISIT", "ADLB.AVISITN"]
+"""
+
+
+def encode(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def proof(key, prefix, data):
+    payload = encode(data)
+    return dict(payload=payload, signature=sign(key, prefix + payload.encode()))
+
+
+def write_secure(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as fp:
+        fp.write(data)
+        fp.flush()
+        os.fsync(fp.fileno())
+    os.replace(fp.name, path)
+    fd = os.open(path.parent, os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+class Blocked(RuntimeError):
+    """A worker exited without handing a payload to the test controller."""
+
+
+class Audience:
+    def __init__(self, work, variant="public_adlb", suffix="json", policy=DEFINITION):
+        os.umask(0o077)
+        self.work = work
+        self.binary = work / "installed/rowdalf"
+        manifest = json.loads((work / "manifest.json").read_bytes())
+        self.binary_hash = manifest["binary"]
+        assert digest(self.binary) == self.binary_hash
+        assert digest(work / "installed/SKILL.md") == manifest["skill"]
+        self.base = Path(tempfile.mkdtemp(dir=work, prefix="audience-"))
+        self.root = self.base / "account"
+        self.external = self.base / "supervisor"
+        self.external.mkdir()
+        self.checkpoint = self.external / "head.json"
+        self.suspended = self.external / "suspended"
+        self.fence = self.external / "writer.lock"
+        self.enrollment = str(uuid.uuid4())
+        initial = dict(revision=0, chain=sha(("rowdalf-ledger-v1/" + self.enrollment).encode()))
+        self.commit_head(initial)
+        self.supervisor = work / "private/supervisor.pem"
+        self.reviewer = work / "private/reviewer.pem"
+        self.workspace = self.root / "workspaces" / WORKSPACE
+        lab = self.workspace / "collections/labs"
+        lab.mkdir(parents=True)
+        input_name = f"{variant}/adlb.{suffix}"
+        fixture = work / manifest["fixture_root"] / input_name
+        self.file = lab / ("adlb." + suffix.split(".")[-1])
+        shutil.copyfile(fixture, self.file)
+        assert digest(self.file) == manifest["inputs"][input_name]
+        uid = os.geteuid()
+        (self.root / "config.toml").write_text(
+            f"organization=true\n[workspaces.{WORKSPACE}]\nuid={uid}\nmanaged=true\n")
+        (self.root / "organization.toml").write_text(ORGANIZATION + "\n" + policy)
+        (self.root / "clinical.toml").write_text("epoch=1\n")
+        query = tomllib.loads(policy)["query"]
+        self.binding = query["binding"]
+        self.assurance = dict(profile="routine", assertion="routine-schedule",
+                              declarations=dict(query["roles"]), channels_safe=True,
+                              prior_history=True, authorized_schedule=True, parameter_absence=True,
+                              guaranteed_support=2, content=True, linkage=True,
+                              review_available=False, computation=CLEAN.copy(), combined=CLEAN.copy())
+        self.deployment = dict(
+            uid=uid, root=str(self.root), enrollment=self.enrollment,
+            inventory=sha(b"no prior exposures outside this isolated synthetic history"),
+            config=digest(self.root / "config.toml"),
+            organization=digest(self.root / "organization.toml"),
+            clinical=digest(self.root / "clinical.toml"), fixture=self.file.name,
+            content=digest(self.file), binding=self.binding, assurance=self.assurance,
+            expires=int(time.time()) + 1800)
+        self.authority = None
+        self.snapshot = None
+        self.trace = []
+        self.deadlines = {}
+        self.connect()
+
+    def connect(self):
+        if hasattr(self, "receiver"):
+            self.receiver.close()
+            self.endpoint.close()
+        self.recipient = str(uuid.uuid4())
+        self.receiver, self.endpoint = socket.socketpair()
+
+    def live(self, ticket):
+        # A restarted supervisor has neither this connection nor its deadline.
+        # Unexpected inbound bytes also terminate this one-way recipient.
+        return (self.recipient == ticket["recipient"]
+                and time.time() < ticket["until"]
+                and time.monotonic() < self.deadlines.get(ticket["submission"], 0)
+                and not select.select([self.endpoint], [], [], 0)[0])
+
+    def close(self):
+        self.receiver.close()
+        self.endpoint.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    @property
+    def head(self):
+        return json.loads(self.checkpoint.read_bytes())
+
+    def commit_head(self, head):
+        write_secure(self.checkpoint, encode(head).encode())
+
+    def enroll(self):
+        assert self.authority is None and self.head["revision"] == 0
+        msg = self.worker(None, None)
+        assert msg["head"] == self.head
+        self.authority, self.snapshot = msg["authority"], msg["snapshot"]
+
+    def ticket(self, data, submission=None, *, conversation="test-session"):
+        if submission is not None:
+            saved = self.external / str(uuid.UUID(submission))
+            if saved.exists():
+                ticket = json.loads(saved.read_bytes())
+                assert ticket["request"] == sha(data.encode()) and ticket["conversation"] == conversation
+                return ticket
+        ticket = dict(submission=submission or str(uuid.uuid4()), caller=self.binding["principal"],
+                      recipient=self.recipient, until=int(time.time()) + 120,
+                      conversation=conversation, audience=self.binding["audience"],
+                      family=self.binding["family"], cut=self.binding["cut"],
+                      authority=self.authority, snapshot=self.snapshot, request=sha(data.encode()))
+        assert self.authority and self.snapshot
+        path = self.external / str(uuid.UUID(ticket["submission"]))
+        assert not path.exists()
+        self.deadlines[ticket["submission"]] = time.monotonic() + 120
+        write_secure(path, encode(ticket).encode())
+        return ticket
+
+    def approval(self, ticket, stage, **changes):
+        record = dict(authorization=str(uuid.uuid4()), reviewer="independent-test-reviewer",
+                      reason="Synthetic single-use control", stage=stage,
+                      submission=ticket["submission"], head=self.head,
+                      expires=int(time.time()) + 120, approve=True)
+        record.update(changes)
+        return proof(self.reviewer, b"rowdalf.review.v1\n", record)
+
+    def records(self):
+        path = self.root / "state/audience.sqlite3"
+        with contextlib.closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+            return [json.loads(row[0]) for row in db.execute(
+                "SELECT record FROM history ORDER BY revision")]
+
+    def ask(self, request, **options):
+        data = request if isinstance(request, str) else encode(request)
+        return self.worker(data, self.ticket(data), **options)
+
+    def worker(self, data, ticket, *, review=None, interrupt=False, finding=None, fault=None):
+        with self.fence.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            if self.suspended.exists():
+                raise Blocked("installation suspended")
+            self.trace = []
+            self.summaries = []
+            call = dict(operation="enroll" if data is None else "submit", deployment=self.deployment,
+                        head=self.head, ticket=ticket, request=data, review=review,
+                        interrupt=interrupt)
+            parent, child = socket.socketpair()
+            with parent, child:
+                return self._invoke(parent, child, call, fault, finding or CLEAN)
+
+    def _invoke(self, parent, child, call, fault, finding):
+        # The controller sees the complete worker stream. It refuses stray bytes
+        # and keeps diagnostic channels away from any simulated recipient.
+        started = time.monotonic()
+        deadline = started + 10
+        result = None
+        frozen = None
+        session = ""
+        nonces = set()
+        with subprocess.Popen([self.binary, "--workspace", WORKSPACE], stdin=child,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              cwd=self.work / "installed", env={"LANG": "C"}) as proc:
+            child.close()
+            try:
+                with parent.makefile("rb") as reader:
+                    while True:
+                        parent.settimeout(max(0.01, deadline - time.monotonic()))
+                        line = reader.readline(8192)
+                        if not line:
+                            break
+                        event = json.loads(line)
+                        if event.get("action") == "enrolled":
+                            assert call["operation"] == "enroll" and result is None
+                            result = event
+                            continue
+                        if event.get("action") == "response":
+                            assert result is None and 0 < event["length"] <= 1 << 20
+                            if fault == "during_write":
+                                proc.kill()
+                                break
+                            buf = reader.read(event["length"])
+                            assert len(buf) == event["length"]
+                            if event["status"] != 3:
+                                assert sha(buf) == frozen
+                                if not self.live(call["ticket"]):
+                                    raise Blocked("original recipient disconnected")
+                            else:
+                                assert buf == DENIED
+                            result = event["status"], buf
+                            continue
+                        assert event["domain"] == "rowdalf.private.v1"
+                        assert event["session"] == session
+                        nonce = str(uuid.UUID(event["challenge"]))
+                        assert nonce not in nonces
+                        nonces.add(nonce)
+                        command = event["command"]
+                        action = command["action"]
+                        if result is not None:
+                            assert result == (3, DENIED)
+                            assert (action in ("advance", "suspend") or
+                                    command.get("phase") == "confirm_hold")
+                        self.trace.append(command.get("phase", action))
+                        if action == "open":
+                            assert command["binary"] == self.binary_hash
+                            assert command["workspace"] == WORKSPACE
+                            assert not event["session"] and len(nonces) == 1
+                            answer = call
+                        elif action == "suspend":
+                            write_secure(self.suspended, encode(self.head).encode())
+                            answer = True
+                        elif action == "advance":
+                            previous, next_head = command["previous"], command["next"]
+                            assert previous == self.head
+                            assert next_head["revision"] == previous["revision"] + 1
+                            if fault == "lost_checkpoint":
+                                proc.kill()
+                                break
+                            self.commit_head(next_head)
+                            answer = True
+                        elif action in ("verify", "assess"):
+                            assert command["head"] == self.head
+                            ticket = call["ticket"]
+                            assert command["recipient"] == ticket["recipient"]
+                            assert command["until"] == ticket["until"]
+                            phase = command.get("phase", action)
+                            if phase == "commit":
+                                frozen = command["wire"]
+                            if phase in ("handoff", "confirm_hold"):
+                                assert command["wire"] == frozen
+                            if phase == "confirm_hold":
+                                assert result == (3, DENIED)
+                            if fault == phase:
+                                proc.kill()
+                                break
+                            if callable(fault):
+                                fault(phase)
+                            answer = (not self.suspended.exists() and self.live(ticket)
+                                      and fault != "reject:" + phase)
+                            if action == "assess":
+                                self.summaries.append(command["summary"])
+                                answer = finding if answer else dict(CLEAN, verified=False)
+                        else:
+                            raise AssertionError("unknown protected operation")
+                        key = self.reviewer if fault == "wrong_key" else self.supervisor
+                        signed = proof(key, line, answer)
+                        wire = encode(signed).encode() + b"\n"
+                        if action == "open":
+                            session = sha(line + wire)
+                        parent.sendall(wire)
+                stdout, stderr = proc.communicate(timeout=max(0.01, deadline - time.monotonic()))
+                assert not stdout and not stderr, "unexpected secondary channel"
+                if proc.returncode or result is None:
+                    raise Blocked(f"worker withheld response after {self.trace}")
+                if time.monotonic() > deadline:
+                    raise Blocked("worker deadline")
+                return result
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
