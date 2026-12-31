@@ -403,6 +403,57 @@ class Rehearsal(unittest.TestCase):
                 self.assertEqual(p.calls, [])
                 self.assertEqual(p.handles, {})
 
+    def test_a_matching_wire_cannot_excuse_wrong_private_authority(self):
+        for fault in ("refusal", "checks", "approval", "compute", "review", "role", "profile",
+                      "preflight", "assurance", "scope", "ticket", "definition"):
+            condition = "C" if fault in ("refusal", "checks") else "A"
+            with self.subTest(fault=fault), Paired(WORK, condition) as p:
+                study = p.studies[1]
+                original = study.records
+                sent = []
+
+                def corrupted():
+                    rows = original()
+                    if condition == "C":
+                        receipt = rows[-1]["Denial"]["receipt"]
+                        if fault == "refusal":
+                            receipt["assessments"][-1]["action"] = "Release"
+                        else:
+                            receipt["catalog"].remove("Q04")
+                    else:
+                        pending = rows[-2]["Reserve"]
+                        ev = pending["evidence"]
+                        if fault == "approval":
+                            pending["spent"] = dict(approval="unrelated")
+                        elif fault == "compute":
+                            ev["compute"] = "NoNewRisk"
+                        elif fault == "review":
+                            ev["review"] = True
+                        elif fault == "role":
+                            ev["roles"]["AVISIT"] = "test-code"
+                        elif fault == "profile":
+                            ev["profiles"]["USUBJID"] = ["descriptor"]
+                        elif fault == "preflight":
+                            ev["preflight"]["assessments"] = []
+                        elif fault == "assurance":
+                            ev["assurance"]["prior_history"] = False
+                        elif fault == "scope":
+                            ev["preflight"]["scope"] = rows[-1]["Finish"]["receipt"]["scope"] = "0" * 64
+                        elif fault == "ticket":
+                            pending["delivery_request"] = dict(stage="deliver")
+                        else:
+                            ev["preflight"]["definitions"] = []
+                    return rows
+
+                q = request(condition, visits("ZX"), mode="values",
+                            op="validate" if fault == "definition" else "query")
+                with patch.object(study, "records", corrupted):
+                    with self.assertRaises(Mismatch):
+                        p.ask(q, forward=lambda status, wire: sent.append(status) or len(wire))
+                self.assertEqual(sent, [])
+                self.assertTrue(p.halted)
+                self.assertFalse(p.handles or p.calls)
+
     def test_independent_assessment_precedes_forwarding(self):
         questions = (
             ("empty", request("A", visits("ALT"), mode="values")),

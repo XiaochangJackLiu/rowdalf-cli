@@ -4,6 +4,7 @@ import json
 import sys
 import time
 
+from decisions import decision, expected_preflight, reservation
 from driver import DENIED, encode
 from exploration import CODES, provision, public_rows
 from fence import Binding, handoff
@@ -64,7 +65,7 @@ def refusal(expected):
     return "denied"
 
 
-def check_assessment(study, expected, receipt, summary, reserved):
+def check_assessment(study, expected, receipt, summary, reserved, preflight):
     """Check private facts for this replica only, before comparing public bytes."""
     complete = summary is not None
     require(receipt["scan_started"] is expected.scan and receipt["complete"] is complete,
@@ -82,31 +83,14 @@ def check_assessment(study, expected, receipt, summary, reserved):
             markers.extend(("R01", "R02", "R03", "R04", "R05"))
     if complete:
         markers.extend(("R06", "R07"))
-    require([k for k in receipt["catalog"] if k.startswith("R")] == sorted(markers),
-            "incorrect result checks")
-    if expected.status != 0:
-        return
-    # These ordinary practice permissions are fixed. A released definition
-    # is its own decision and cannot replace the decision for a query.
-    def decision(stage, action, feasibility=False, level="Minimal", **fields):
-        return dict(stage=stage, action=action, feasibility=feasibility, grade=level,
-                    floor=level, evidence="Pass", exposure=False, **fields)
-
-    stages = [decision("compute", "Execute"), decision("deliver", "Release", True)]
-    definitions = []
-    if expected.action == "validation":
-        for term in json.loads(expected.wire)["result"]["terminology"]:
-            if term != "unverified":
-                stages.append(decision("deliver", "Release", level="NoNewRisk", component="definition"))
-                definitions = [sha(encode(["PARAMCD", "2"]).encode())]
-    else:
-        stages.append(decision("deliver", "Release"))
-    require(canonical(receipt["assessments"]) == canonical(stages)
-            and receipt["definitions"] == definitions and receipt["failure"] is None,
-            "incorrect decision for a successful reply")
+    wanted = dict(preflight, catalog=preflight["catalog"] + sorted(markers),
+                  scan_started=expected.scan, complete=complete, summary=summary, finding=finding)
+    if expected.status == 0 and expected.action != "validation":
+        wanted["assessments"] = [*preflight["assessments"], decision("deliver", "Release")]
+    require(canonical(receipt) == canonical(wanted), "private decision differs from the lesson policy")
 
 
-def inspect(study, expected, observed, records, ticket, conversation, expires, summary):
+def inspect(study, expected, observed, records, ticket, conversation, expires, summary, condition):
     """Check authenticated history before allowing even a matching pair of replies."""
     status, wire = observed
     bound = study.binding
@@ -115,6 +99,9 @@ def inspect(study, expected, observed, records, ticket, conversation, expires, s
                     snapshot=study.snapshot, recipient=study.recipient)
     require(all(ticket[k] == v for k, v in required.items()), "wrong ticket scope")
     require(len(records) in (1, 2), "unexpected history length")
+    if expected.status and expected.scan:
+        raise CoverageGap("a post-scan refusal is outside the worked lesson")
+    preflight = expected_preflight(expected, condition, refusal(expected) if expected.status else None)
     recipe = None
     if len(records) == 1:
         require("Denial" in records[0], "missing denial")
@@ -123,34 +110,18 @@ def inspect(study, expected, observed, records, ticket, conversation, expires, s
         require(terminal["reason"] == terminal["receipt"]["failure"] == refusal(expected)
                 and terminal["trusted_binding"] and terminal["approval"] is None,
                 "unrelated private refusal")
-        if status == 2:
-            require(terminal["receipt"]["assessments"] == [], "technical error acquired a grade")
-        if terminal["reason"] == "prohibited":
-            require(terminal["receipt"]["assessments"][-1]["grade"] == "Prohibited",
-                    "prohibition missing")
         require("compute" not in study.trace, "unexpected execution")
     else:
         require("Reserve" in records[0] and "Finish" in records[1], "unexpected decision")
-        reservation = records[0]["Reserve"]
-        evidence = reservation["evidence"]
         terminal = records[1]["Finish"]
-        require(reservation["ticket"] == ticket and not reservation["continuation"], "wrong ticket")
-        require(canonical(evidence["request"]) == canonical(expected.normalized), "different plan")
-        require(evidence["content"] == study.deployment["content"]
-                and evidence["revision"] == "adlb-exploration-1", "wrong input or policy")
-        require(evidence["scope"] == ("handles" if expected.plan.output == "reference"
-                                      else "lab_visits"), "wrong operation grant")
-        lineage = None
-        if expected.lineage:
-            lineage = dict(source="ADLB", floor="Minimal",
-                           steps=[step.normalized() for _, step in expected.lineage],
-                           keys=[sha(token.encode()) for token, _ in expected.lineage])
-        require(canonical(evidence["lineage"]) == canonical(lineage), "different ancestry")
+        require(expected.status == 0 and canonical(records[0]["Reserve"]) ==
+                canonical(reservation(study, expected, ticket, preflight)), "unrelated computation authority")
         outcome = terminal["outcome"]
         if status == 0:
             require("Delivered" in outcome, "missing release")
             release = outcome["Delivered"]
-            require(release["wire"].encode() == wire and not release["review"], "uncommitted reply")
+            require(release["wire"].encode() == wire and release["review"] is False
+                    and release["level"] == "Minimal", "uncommitted reply")
             recipe = release["recipe"]
         else:
             require("Refused" in outcome, "unexpected execution failure or hold")
@@ -158,7 +129,7 @@ def inspect(study, expected, observed, records, ticket, conversation, expires, s
     require(terminal["status"] == status and terminal["response_digest"] == sha(wire), "audit differs")
     receipt = terminal["receipt"]
     require(receipt["policy"] == "adlb-exploration-1", "stale decision")
-    check_assessment(study, expected, receipt, summary, len(records) == 2)
+    check_assessment(study, expected, receipt, summary, len(records) == 2, preflight)
     result = dict(status=status, wire=wire, scan=receipt["scan_started"])
     if expected.action == "reference":
         require(isinstance(recipe, dict), "missing reference")
@@ -259,7 +230,8 @@ class Paired:
         self.bindings[index].live(ticket)
         records = study.records()[before["revision"]:]
         require(study.head["revision"] == before["revision"] + len(records), "unanchored decision")
-        checked = inspect(study, expected, observed, records, ticket, self.conversation, self.expires, summary)
+        checked = inspect(study, expected, observed, records, ticket, self.conversation, self.expires,
+                          summary, self.condition)
         self.bindings[index].append(ticket, *observed)
         self.heads[index] = study.head
         self.timings.append((index, elapsed))
