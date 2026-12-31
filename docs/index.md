@@ -31,6 +31,7 @@
 - [F-00019 Register clinical data sources automatically by path](features/F-00019/F-00019-source-registration.md "F-00019") — planned
 - [F-00020 Reuse versioned clinical knowledge across sources](features/F-00020/F-00020-knowledge-packages.md "F-00020") — planned
 - [F-00021 Query and update clinical knowledge with reasons](features/F-00021/F-00021-knowledge-updates.md "F-00021") — planned
+- [F-00023 Disclose observed study information under explicit policy](features/F-00023/F-00023-observed-disclosure.md "F-00023") — planned
 
 ## Designs
 

@@ -48,10 +48,14 @@ overridable = ["ADSL.SAFFL"]
 | --- | --- |
 | `visible` | An agent can discover approved physical metadata for the two fields when they exist. |
 | `compute` | An agent can request permitted predicates and projections on those visible fields. Results stay behind references. |
-| `release` | An agent can receive separately authorized clinical definitions for either field. It cannot obtain the observed values. |
+| `release` | An agent can receive separately authorized clinical definitions for either field. This grant covers definitions only. |
 | `overridable` | An authorized source rule can refine the safety flag. The source cannot replace a locked global treatment definition. |
 
 A narrower restriction wins. A clinical definition cannot grant visibility or computation. Mandatory audit and the prohibition on patient-level model output have no configuration switch.
+
+### Who authorizes an observed result?
+
+[Observed information](features/F-00023/F-00023-observed-disclosure.md) needs a separate policy decision. The example above grants none. In the proposed workflow a central policy owner could authorize an agent to ask which approved laboratory codes occur across one delivery of `ADLB`. That permission would cover neither an arm-specific subset nor a new cut. Routine queries within the grant can proceed automatically. A source definition, a shared package or an agent update cannot create or extend the grant.
 
 ## Global clinical knowledge
 

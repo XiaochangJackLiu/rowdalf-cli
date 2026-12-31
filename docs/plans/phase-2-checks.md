@@ -13,6 +13,7 @@ The [source walkthrough](../data-sources.md) illustrates a proposed interface. T
 | Source identity and migration | Equivalent paths, concurrent first use, long paths, distinct directories, read-only global policy, revoked access and replacement under the same path |
 | Knowledge resolution | One executable with no package and two pinned versions, nested includes, stale dependencies, override conflicts and isolation of sibling sources |
 | Update integrity | Reported and verified human clarification, mandatory reasons, no-op value with stronger evidence, retry, interrupted transaction, withdrawal and audit linkage |
+| [Observed information](../features/F-00023/F-00023-observed-disclosure.md) | Planned. Verify authorized output, equivalent replies for protected changes, default withholding, combined releases and revocation. Earlier pilot results provide no evidence for this operation. |
 | Independent use | Fresh context after an authorized update, sibling and withdrawn cases, paired disclosure through lookup, search, history, diff and validation |
 
 ## Central policy and one agent

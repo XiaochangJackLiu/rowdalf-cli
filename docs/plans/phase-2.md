@@ -13,6 +13,7 @@ The [source architecture](../architecture/A-00003-source-architecture.md) and [k
 | Workspace names, listed UIDs, approved collections and explicit initialization | The statistical computing environment (SCE) authenticates the user. The CLI registers an authorized directory on first use, keeps the UUID private and rechecks access. |
 | Account, organization and clinical TOML files with a shared policy and catalog epoch | One global operating and disclosure policy, global clinical defaults and supplemental source knowledge. Maintain independent versions and publish consistent combinations. |
 | Built-in clinical naming rules and a protected catalog | Generic rules engine with optional, separately maintained clinical packages. Missing knowledge stays unresolved. |
+| Observed lists withheld from the agent | Support a separate policy-controlled query for observed, non-patient-level information. Keep the default closed. |
 | Lookup, explanation and validation of provisioned definitions | Also search, propose, update, reuse and inspect authorized changes across sessions. Require a reason for every mutation. |
 
 ## Approved designs
@@ -27,6 +28,8 @@ The [authority decision](../decisions/D-00002-agent-managed-setup.md) establishe
 
 The approved records describe the earlier implementation. Preserve their disclosure and authorization requirements during the transition. Their approval does not apply automatically to the proposed storage, CLI syntax or mutation API.
 
+**New requirement.** [Policy-controlled disclosure of observed information](../features/F-00023/F-00023-observed-disclosure.md) requires an extension to the approved disclosure policy. The feature is planned. No grant, field, syntax or release rule has been approved by this requirement. Keep the existing definition, inference and validation contracts unchanged.
+
 ## Current organization deployment
 
 The [organization design](../design/DS-00007-organization-policy.md) and [organization feature](../features/F-00018/F-00018-organization-defaults.md) describe the current development CLI. The [explicit assignment guide](../managed-study.md) covers the earlier per-workspace mode. Keep both available for comparison. A single participant handles setup and programming. Independent review concerns clinical correctness, disclosure and exceptions.
@@ -35,7 +38,7 @@ The [organization design](../design/DS-00007-organization-policy.md) and [organi
 
 Use synthetic interim and final ADaM directories without Define-XML. Give a fresh agent a permitted location and an unfamiliar task. It finds a candidate safety flag, identifies a missing meaning, asks a precise question and keeps unsupported decisions explicit. Verify its selection and treatment ordering against an independent private reference.
 
-In a separate exercise, record a human clarification for the interim source. Require a new context to distinguish a reported claim from a verified declaration. Preserve the independent global role, check that the sibling source still lacks the interim code and repeat after a withdrawal. No operation may expose matches, observed levels or the existence of private review material.
+In a separate exercise, record a human clarification for the interim source. Require a new context to distinguish a reported claim from a verified declaration. Preserve the independent global role, check that the sibling source still lacks the interim code and repeat after a withdrawal. Neither of these exercises grants access to observed information. Keep matches, observed levels and private review activity hidden.
 
 The [Phase 1 exercise](phase-1-checks.md#blind-programming-assessment) used prepared responses. The [current pilot](../design/DS-00009-single-agent-pilot.md) uses a restricted live interface. Qualify the revised interface on its own installed build.
 
@@ -63,11 +66,22 @@ A declared code supports interpreting a literal. The agent still needs evidence 
 3. **Extract [clinical rules](../features/F-00020/F-00020-knowledge-packages.md).** Inventory hard-coded recognition in [organization rules](../../src/gateway/managed/organization.rs), [role and companion inference](../../src/gateway/managed/facts.rs), [private profiling](../../src/gateway/managed/profile.rs) and [source profiles](../../src/gateway/source.rs). Preserve mandatory protections when extracting conventions. Test zero selected packages, immutable pins, nested includes, explicit overrides, cycles, conflicting domains and independent upgrades. A standard profile cannot enable row delivery.
 4. **Implement [knowledge operations](../features/F-00021/F-00021-knowledge-updates.md).** Give the CLI and JSON one validation and authorization path. Test reasons, scope, actor attribution, verified evidence, stale bases, retries, interruption, evidence-only updates, supersession, rollback and withdrawal. Check history, diffs, audit decisions and permitted reuse across two sources. Compare the entire caller-visible result on paired inputs.
 5. **Preserve query behavior across cuts.** Retain the [semantic view](../features/F-00016/F-00016-study-semantics.md), equality filters, projections, validation and reference refinement. Test changed labels, renamed flags, a changed directory behind a path, unchanged headers with new records and stale clinical evidence. Recover only through a verified revision under current policy.
-6. **Teach and evaluate.** Update the [tutorial](../features/F-00012/F-00012-study-tutorial.md), packaged skill and adapter when the syntax exists. Rehearse each installed workflow on synthetic inputs before the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Keep participant sessions separate from scripted checks and private scoring.
+6. **Test an observed query separately.** Start with the proposed whole-cut laboratory parameter example below. Review the disclosure rule and how it handles previous releases before enabling any new route. Require one authorization and audit path for CLI and JSON.
+7. **Teach and evaluate.** Update the [tutorial](../features/F-00012/F-00012-study-tutorial.md), packaged skill and adapter when the syntax exists. Rehearse each installed workflow on synthetic inputs before the [independent assessment](../features/F-00017/F-00017-programming-evaluation.md). Keep participant sessions separate from scripted checks and private scoring.
+
+## Proposed observed query
+
+Ask which approved `ADLB.PARAMCD` codes occur in a synthetic delivery. Compare a declaration-only agent with an agent authorized to receive the observed set. Give both the same task and specification. Score whether each draft includes the required laboratory sections and respects the shell. Keep these sessions separate from the six-session pilot.
+
+| Test case | Expected behavior |
+| --- | --- |
+| Different subjects or frequencies, same approved set | All authorized answers remain equivalent. |
+| A permitted code appears, and the new disclosure is independently authorized for this audience and history | Only the observed answer can change. The declared list, suggestions and terminology checks stay the same. |
+| The grant is absent or revoked, the scope is narrowed by a filter, or a previous release makes the comparison unsafe | Withhold the observation. Ensure the refusal itself cannot identify what occurred. |
 
 ## Proposed disclosure test cases
 
-These examples describe review questions. They grant nothing by themselves. Vary only protected observations between paired inputs and compare caller-visible behavior for the same requests.
+The following examples assume no observed-information grant. Vary only protected observations between paired inputs and compare caller-visible behavior for the same requests.
 
 | Fields | Useful evidence when explicitly approved | Keep private |
 | --- | --- | --- |
@@ -103,6 +117,7 @@ For example, a safety table may require all eligible ADSL subjects in the denomi
 - [ ] One binary works with no clinical packages and with two independently pinned versions. Conflicts and withdrawal fail safely.
 - [ ] A reasoned human update survives a fresh session. Its evidence and audit link can be verified privately. Its permissions cannot spread to another source.
 - [ ] One fresh agent reproduces the documented workflow with the exact installed skill and no routine hand edits. Record any assistance and authorized exceptions.
+- [ ] Verify a useful authorized observed result, default withholding, combined disclosure across cuts, revocation and absence of patient-level information.
 - [ ] Phase 1 regressions and paired disclosure checks pass. Inspect every enabled model input, including tool results, errors, memory and visual channels. Report timing and polling behavior separately. Any confirmed patient-level disclosure or unresolved difference blocks qualification.
 - [ ] Report correct completions, unsupported assertions, justified deferrals, missing evidence and human interventions separately. A trusted evaluator checks program output. Do not combine utility and privacy in a single score.
 - [ ] Document platform and [shell isolation](../features/F-00005/F-00005-shell-isolation.md) evidence separately. A restricted tool test alone cannot qualify a shell deployment. Record rollback results and the limits of each claim.

@@ -1,24 +1,25 @@
 # Rowdalf for clinical programming
 
-**Product definition · 30 December 2026**
+**Product definition · 31 December 2026**
 
-Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clinical knowledge needed to use them. A programmer gives one AI agent a task and the locations of the relevant datasets. The agent can investigate their structure, validate selections, ask for a missing definition and preserve an authorized clarification for a later session.
+Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clinical knowledge needed to use them. A core capability is answering questions about what occurs in a study cut when policy authorizes the specific non-patient-level information. A programmer gives one AI agent a task and the locations of the relevant datasets. The agent can investigate their structure, validate selections, ask for a missing definition and preserve an authorized clarification for a later session.
 
 | Capability | Question the agent can ask |
 | --- | --- |
 | Governed data queries | Can I use these fields in a filter and projection? |
+| [Policy-controlled observations](features/F-00023/F-00023-observed-disclosure.md) | Which laboratory parameter codes occur in this delivery, within the scope I may see? |
 | Clinical knowledge | What does this code mean here, who established it and what remains uncertain? |
 | Governance | Which evidence may I use and disclose for this source under the current policy? |
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-**Implementation status.** [Phase 1](plans/phase-1-checks.md) tested workspace queries and validation. The [Phase 2 development build](legacy/organization.md) also supports managed setup and semantic lookup. The [path and knowledge walkthrough](data-sources.md) describes the next design. Automatic source registration, reusable packages and persistent agent updates are planned. [Independent qualification](plans/phase-2-checks.md) remains open.
+**Implementation status.** [Phase 1](plans/phase-1-checks.md) tested workspace queries and validation. The [Phase 2 development build](legacy/organization.md) also supports managed setup and semantic lookup. The [path and knowledge walkthrough](data-sources.md) describes the next design. Policy-controlled disclosure of observed sets, automatic source registration, reusable packages and persistent agent updates are planned. [Independent qualification](plans/phase-2-checks.md) remains open.
 
 ## Product commitments
 
 1. **Keep the scope on datasets.** Explain structure, exact representations, roles, declared relationships and available evidence. The approved study documents and study team remain authoritative for clinical decisions. A study can be useful before its documentation is complete.
 2. **Automate the routine work.** Register an eligible directory automatically on first use and recheck authority on every request. A trusted policy owner resolves exceptional access decisions.
-3. **Keep observations private.** Profile locally with deterministic code. A proposed classification never grants access. Changing only patient observations must not change the authorized meaning, ordering or availability of a declaration.
+3. **Disclose observed information under explicit policy.** Keep records and profiles private. An agent can request an authorized fact about the current cut. Without a separate grant, withhold it. A classification or clinical definition cannot grant access. Changing only patient observations must not change the authorized meaning, ordering or availability of a declaration.
 4. **Make uncertainty useful.** Distinguish a physical fact, a suggested interpretation and a confirmed declaration. If a rule is unresolved, identify the missing evidence and continue work that does not depend on it.
 5. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
 
@@ -37,7 +38,7 @@ Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clini
 | Assignment | What the agent needs | What stays in trusted execution |
 | --- | --- | --- |
 | Build ADSL and ADAE from SDTM | Source fields, intended target structure, subject keys, date handling and approved derivation references. A target can be specified before its file exists. | Source records, derived records, exceptions, QC discrepancies and subject-specific diagnostics |
-| Produce tables, listings, figures or a `teal` app | Approved analysis and display requirements, field roles, declared categories, ordering and links | Actual counts, populated listings, individual points, reactive state, observed filter choices, exports and screenshots |
+| Produce tables, listings, figures or a `teal` app | Approved analysis and display requirements, field roles, declared categories, ordering and links | Actual counts, populated listings, individual points, reactive state, unreleased filter choices, exports and screenshots |
 
 ## What automatic setup means
 
@@ -84,13 +85,14 @@ A **value domain** describes permitted representations, meanings, display labels
 | --- | --- |
 | What does a standard allow? | Applicable rules in a maintained package. Examples in a template supply no study codes. |
 | What has this study specified? | The approved specification can declare three severity levels and their order even before any events occur. |
-| What occurs in this cut? | Only trusted processing can inspect observations. Even a list without counts could disclose an event. |
+| What occurs in this cut? | Rowdalf inspects the data locally. Only an explicitly authorized result that reveals no patient-level information can reach the agent. Even a list without counts could disclose an event. |
 
-The reporting instructions determine whether empty categories must appear. Choose among three paths.
+The reporting instructions determine whether empty categories must appear. Choose the evidence the task requires.
 
 | Path | Example | Agent behavior |
 | --- | --- | --- |
 | Approved declaration | The study design explicitly releases the exact control string and treatment order. | Use those strings verbatim and cite the applicable revision. Never imply that any subject received a treatment. |
+| Authorized observation (planned) | An approved query returns the laboratory parameter codes present in the current cut within a specified list. | Use them to select report sections when the shell permits it. Cite the cut and scope. Never infer that an omitted code is invalid. |
 | Resolve during execution | Visit order comes from an approved `AVISIT` to `AVISITN` mapping, or the shell ranks preferred terms by incidence within each class. | Write the ordering algorithm. Let trusted code resolve values and check consistency. Keep realized levels, ranks and counts private. |
 | Request clarification | There is no approved control mapping or the specification conflicts with the shell. | Leave the parameter open and ask which reference applies. Never infer the control from frequency or position. |
 
@@ -101,7 +103,7 @@ When only `MILD` occurs, a fixed table may still require rows for `MODERATE` and
 | Owner | Responsibility |
 | --- | --- |
 | Agent | Choose permitted sources, query and update clinical knowledge through the API, cite evidence, ask focused questions and draft downstream code. |
-| Rowdalf | Register directories, read clinical files, resolve definitions, enforce policy and audit decisions. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
+| Rowdalf | Register directories, read clinical files, resolve definitions, release authorized observations, enforce policy and audit decisions. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
 | Study team and policy owner | Establish the permitted scope, resolve clinical ambiguity and authorize exceptional disclosures. Agent requests cannot grant new authority. |
 | Deployment owner and future access and execution gateway | Restrict direct access to files, credentials, processes and real execution output. Govern access to approved documents and runtime feedback. The separate gateway is outside this repository. |
 | Downstream programs | Derive populations, join datasets, perform statistics and produce deliverables in the trusted environment. A Rowdalf handle grants no direct access to patient rows. |
