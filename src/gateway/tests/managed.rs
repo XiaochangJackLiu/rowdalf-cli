@@ -573,9 +573,11 @@ fn v1_subject_compute_is_reference_only_even_after_refinement() {
             1
         );
     };
-    set_root_version(99);
-    s.call(child.clone(), 3);
-    s.call(grandchild.clone(), 3);
+    for foreign in [4, 99] {
+        set_root_version(foreign);
+        s.call(child.clone(), 3);
+        s.call(grandchild.clone(), 3);
+    }
     set_root_version(1);
     reference(grandchild);
     s.policy(3, GRANTS);

@@ -479,3 +479,58 @@ fn adverse_event_controls_cannot_become_an_ordinary_grant() {
         assert_eq!(parse(&changed), Err(Failure::Denied));
     }
 }
+
+#[test]
+fn inherited_subject_predicates_never_survive_a_v2_refinement() {
+    let (member, _) = source(fixture("adlb.json"), Format::DatasetJson, "ADLB");
+    let policy = load(definition()).unwrap();
+    let a = assurance();
+    let grant = access();
+    let mut req = Request::decode(
+        &serde_json::to_vec(&json!({"version":2,"command":{
+            "op":"query","sql":"SELECT DISTINCT PARAMCD FROM RESULT_REF","result_ref":"child"
+        }}))
+        .unwrap(),
+    )
+    .unwrap();
+    let before = SCANS.get();
+    let parent = policy::Lineage {
+        source: "ADLB".into(),
+        floor: Level::Minimal,
+        keys: ["root", "child"]
+            .map(|k| crate::gateway::hash(k.as_bytes()))
+            .into(),
+        steps: vec![
+            parse("SELECT PARAMCD FROM ADLB WHERE USUBJID='outside'")
+                .unwrap()
+                .step,
+            sql::parse("SELECT PARAMCD FROM RESULT_REF").unwrap().1,
+        ],
+    };
+    for op in [Op::Query, Op::Validate] {
+        for output in [Output::Reference, Output::Values] {
+            req.op = op;
+            req.output = output;
+            let mut proof = receipt::Receipt::default();
+            let result = policy.prepare(
+                Context {
+                    source: &member,
+                    access: &grant,
+                    assurance: &a,
+                    request: &req,
+                    parent: Some(&parent),
+                    started: Instant::now(),
+                },
+                &mut proof,
+            );
+            assert_eq!(result.err(), Some(Failure::Prohibited));
+            assert!(
+                proof.record()["catalog"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!("Q04"))
+            );
+        }
+    }
+    assert_eq!(before, SCANS.get());
+}
