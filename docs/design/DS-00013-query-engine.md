@@ -31,6 +31,18 @@ approval: null
 
 Reject all operations outside the supported set. A saved query or a predefined scenario is optional. The caller does not need to know every possible answer before querying.
 
+## How Rowdalf runs a query
+
+**Today.** Rowdalf implements the clinical query logic in Rust. The [request model](../../src/gateway/data.rs) represents one equality and a projection. The [planner](../../src/gateway/query.rs) checks the source, permissions, prior filters and types. [Format readers](../../src/gateway/source/rows.rs) decode the data and apply that selection. SQLite stores [gateway state](../../src/gateway/store.rs), including the registry. It does not execute clinical queries.
+
+**Recommendation for review.** Let the agent write a restricted SQL `SELECT`. Keep the version 1 CLI and JSON interface working. JSON can carry a SQL string and return structured results. The operations in the typed plan determine expressiveness. Changing the syntax alone cannot add grouping or even a second predicate.
+
+1. Parse a single statement with an existing Rust parser such as [sqlparser](https://docs.rs/sqlparser/latest/sqlparser/). Translate only explicitly supported syntax into the same typed plan as structured requests. Reject any unhandled clause, expression or additional statement. Resolve only bound datasets and authorized handles. Parsing establishes syntax alone.
+2. Apply Rowdalf's checks to the entire plan, including inherited filters. Keep delivery mode separate. Equivalent SQL and structured requests must have the same field dependencies, authorization, outputs and audit treatment. Never pass agent SQL directly to a database.
+3. For the first milestone, reuse the existing readers and bounded Rust execution for selection, distinct tuples and sorting. If grouping or joins enter scope, compare this path against a mature engine such as [Apache DataFusion](https://datafusion.apache.org/) using its Rust API over approved Arrow batches. Construct operations from the checked plan. Compare type fidelity, missing values, memory, temporary files, latency and binary size before adopting a backend.
+
+No parser or new execution engine has been selected. The public syntax and the execution backend can change independently.
+
 ## Current contract
 
 The [version 1 request model](../../src/gateway/data.rs) accepts exactly one of `dataset` and `result_ref`. The [short CLI syntax](../../src/gateway/readable.rs) takes a named dataset and a JSON scalar. For a configured synthetic workspace, these requests are equivalent.
@@ -110,6 +122,81 @@ In this synthetic example, ALT occurs repeatedly at weeks 10 and 2. Only AST occ
 
 The two fields stay paired. Independent lists of labels and numbers would lose that relationship. The result describes this delivery and filter. It cannot establish the planned visit schedule, clinical eligibility or the presence of a nonmissing laboratory result.
 
+### Clinical programming examples
+
+These are questions a programmer might ask while writing a derivation or a report. The studies, values and flags below are illustrative. Confirm the actual fields and meanings for each study. Each example assumes a single study and a bound delivery. The SQL shows the requested computation. Returning even a single observed category requires a separate disclosure decision.
+
+#### SDTM LB to ADaM ADLB. Can I use one unit for creatinine?
+
+Before drafting the parameter mapping, inspect the **standardized** units used for serum creatinine. The synthetic study uses `CREAT` for creatinine.
+
+```sql
+SELECT DISTINCT LBTESTCD, LBSTRESU
+FROM LB
+WHERE LBSPEC = 'SERUM' AND LBTESTCD = 'CREAT'
+ORDER BY LBTESTCD, LBSTRESU
+```
+
+If the answer contains both `mg/dL` and `umol/L`, flag the mismatch before assigning one analysis unit. Check the approved conversion and parameter rules. Do not infer a conversion from the frequency of a unit or request individual results. This check does not establish that every creatinine record has a numeric result.
+
+#### ADSL. Which treatment columns should a safety table display?
+
+Suppose the analysis instructions specify actual treatment in period 1 and the safety population. Inspect the observed labels alongside their numeric keys for a table built with rtables or tern.
+
+```sql
+SELECT DISTINCT TRT01A, TRT01AN
+FROM ADSL
+WHERE SAFFL = 'Y'
+ORDER BY TRT01AN, TRT01A
+```
+
+If `Placebo` maps to 1 and `Drug 10 mg` to 2, the programmer can check the shell against that order. A label with two keys needs reconciliation. A planned arm with no qualifying subjects can be absent here. Use the shell to decide whether to retain its column. This query supplies neither the denominator nor the definition of safety.
+
+#### ADAE. Which severity categories occur among serious treatment-emergent events?
+
+The study defines `TRTEMFL` and `AESER` as separate flags. A programmer wants to check the severity rows of a serious TEAE table. Seriousness and severity answer different questions.
+
+```sql
+SELECT DISTINCT AESEV
+FROM ADAE
+WHERE TRTEMFL = 'Y' AND AESER = 'Y'
+ORDER BY AESEV
+```
+
+An authorized answer containing only `MILD` means that only this severity was observed under the filters in this cut. Keep the specified `MODERATE` and `SEVERE` rows if required. Use the clinical order from the table instructions. Alphabetical order is unsuitable. This query cannot establish that the events occurred in the safety population.
+
+#### Later candidate. How many events versus participants had a serious TEAE by arm?
+
+Suppose ADAE carries the study's safety flag and actual treatment, each record represents one event, and the trusted environment has verified complete subject keys. The following is a candidate for a future aggregate test. The first milestone must reject it.
+
+```sql
+SELECT TRTA, COUNT(*), COUNT(DISTINCT USUBJID)
+FROM ADAE
+WHERE SAFFL = 'Y' AND TRTEMFL = 'Y' AND AESER = 'Y'
+GROUP BY TRTA
+ORDER BY TRTA
+```
+
+Two qualifying events for one participant contribute two events and one affected participant in that arm. A participant with no events contributes to neither count. A group with no qualifying events is absent. For percentages, obtain the denominator independently from the approved population in ADSL. A downstream program must reconcile treatment assignment, zero rows and denominators. Subject keys must stay inside trusted computation. Neither aggregate is automatically safe to disclose.
+
+### Request size for an agent
+
+The same visit question could use a SQL string in the request. This is an alternative spelling for review.
+
+```json
+{"version":2,"command":{"op":"query","sql":"SELECT DISTINCT AVISIT, AVISITN FROM ADLB WHERE PARAMCD = 'ALT' ORDER BY AVISITN, AVISIT","output":"values"}}
+```
+
+| Question | Structured JSON | SQL in JSON | SQL text alone |
+| --- | ---: | ---: | ---: |
+| ADAE reference from the version 1 example | 40 | 33 | 19 |
+| ADLB visit pairs for ALT | 62 | 48 | 30 |
+| ADAE severity for serious treatment-emergent events | 62 | 46 | 28 |
+
+Measured in tokens with `tiktoken 0.12.0` and `o200k_base`. Both full requests use minified JSON with the same version, operation and output setting. Replace the dataset, projection, predicates, distinct and ordering fields with one `sql` field. Use single spaces between SQL words and after commas. For the first row use `SELECT AEDECOD, AESEV FROM ADAE WHERE TRTEMFL = 'Y'`. The SQL variant is hypothetical even for that row.
+
+Compare the first two columns for equivalent requests. Bare SQL omits the envelope and delivery choice. These counts exclude tool definitions, prompts, shell wrappers, responses and retries. Other tokenizers can differ. In the agent assessment, measure total tokens and successful completion per task, including repairs after a rejected query.
+
 ### Request rules
 
 | Input | Proposed behavior |
@@ -160,6 +247,7 @@ Keep the [existing error categories](../../src/gateway/mod.rs). Malformed or uns
 | Test | Expected behavior |
 | --- | --- |
 | Replay the version 1 example through both interfaces | Equivalent plans and authorization. Fresh opaque handles need not match byte for byte. |
+| Express the same approved question using two supported interfaces | Require the same plan and decision. Reject unsupported syntax before a reader runs. |
 | Run the first laboratory query without a filter or terminology package | Discover actual permitted pairs, including a previously unknown eligible code. |
 | Reverse record order and change duplicate frequencies | The same authorized distinct tuples appear in the same order. |
 | Filter on a field omitted from the projection | Apply it before projection and retain it as a dependency for later checks. |
