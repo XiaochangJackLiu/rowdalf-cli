@@ -128,38 +128,85 @@ def expected_summaries():
     return json.loads(raw, object_pairs_hook=strict)
 
 
-def check_step(name, summary, records, channel, proof, ticket, trace):
+def exact(left, right):
+    assert json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
+
+
+@cache
+def held_candidates():
+    # The independent public key gives exact release bytes. For two declines,
+    # take the answer from the matched positive control only after proving
+    # the only difference is the final reviewer's decision.
+    book = event_cases()["cases"]
+    raw = subprocess.check_output([sys.executable, "-IB", ROOT / "tests/query_oracle/adae.py", "expected"])
+    expected = json.loads(raw, object_pairs_hook=strict)
+    assert expected.keys() == book.keys()
+    candidates = {}
+    for name, steps in expected.items():
+        if not any(step["action"] == "hold_delivery" for step in steps):
+            continue
+        other = {"terms.decline": "terms.five", "arm.decline_delivery": "arm.five"}.get(name, name)
+        if other != name:
+            assert steps[-1]["action"] == "review_declined"
+            exact(steps[:-1], expected[other][:-1])
+            positive = book[other]
+            exact(positive["reviews"][-1], dict(stage="deliver", approve=True))
+            decline = [*positive["reviews"][:-1], dict(stage="deliver", approve=False)]
+            exact(book[name], dict(positive, reviews=decline))
+        granted = expected[other][-1]
+        assert granted["action"] == "release" and steps[-2]["action"] == "hold_delivery"
+        assert granted["grade"] == steps[-2]["grade"]
+        candidates[name] = dict(wire=granted["wire"], level=GRADES[granted["grade"]], recipe=None, review=True)
+    return candidates
+
+
+def check_step(name, summary, records, response, study, proof, ticket):
     # Compare the complete-scan evidence independently of the final action.
     # Identically wrong replies from two interfaces must still fail.
-    def exact(left, right):
-        assert json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
-
+    status, wire = response
     decision = json.loads(proof["payload"], object_pairs_hook=strict) if proof else None
     continuing = decision is not None and decision["approve"]
     stage = decision["stage"] if continuing else None
     if "Denial" in records[0]:
-        assert not continuing
-        denial = records[0]["Denial"]
-        exact(denial["approval"], decision)
-        exact(denial["ticket"], ticket)
-        receipt = denial["receipt"]
+        assert not continuing and len(records) == 1 and set(records[0]) == {"Denial"}
+        end = records[0]["Denial"]
+        assert set(end) == {"approval", "ticket", "trusted_binding", "receipt", "response_digest", "status", "reason"}
+        exact(end["approval"], decision)
+        exact(end["ticket"], ticket)
+        assert type(end["trusted_binding"]) is bool
     else:
+        assert len(records) in (2, 3) and set(records[0]) == {"Reserve"} and set(records[1]) == {"Finish"}
         start, end = records[0]["Reserve"], records[1]["Finish"]
+        assert set(start) == {"ticket", "continuation", "evidence", "spent", "delivery_request"}
+        assert set(end) == {"spent", "status", "outcome", "receipt", "response_digest"}
         exact(start["ticket"], ticket)
         exact(start["continuation"], stage)
         exact(start["spent"], decision if stage == "compute" else None)
         exact(start["delivery_request"], decision if stage == "deliver" else None)
         exact(end["spent"], decision if stage == "deliver" else None)
-        receipt = end["receipt"]
+        outcome = end["outcome"]
+        hold = outcome == "HoldCompute" or "HoldDelivery" in outcome
+        exact(records[2:], ["Connected"] if hold else [])
+        if "HoldDelivery" in outcome:
+            exact(outcome, dict(HoldDelivery=held_candidates()[name]))
+        elif "Delivered" in outcome:
+            exact(outcome, dict(Delivered=held_candidates()[name]))
+            assert stage == "deliver" and wire == held_candidates()[name]["wire"].encode()
+        elif outcome != "HoldCompute":
+            assert set(outcome) == {"Refused"} and set(outcome["Refused"]) == {"reason"}
+    exact(end["status"], status)
+    assert end["response_digest"] == sha(wire)
+    receipt = end["receipt"]
     complete = summary is not None
     reconsider = stage == "deliver"
     assert not (complete and reconsider)
     assert receipt["complete"] is complete
     exact(receipt["summary"], summary)
     # A delivery continuation requests a new finding with no new scan.
-    exact(channel, [summary] if complete or reconsider else [])
-    assert trace.count("assess") == int(complete or reconsider)
-    assert trace.count("reconsider") == int(reconsider)
+    exact(study.summaries, [summary] if complete or reconsider else [])
+    assert study.trace.count("assess") == int(complete or reconsider)
+    assert study.trace.count("reconsider") == int(reconsider)
+    exact(study.reconsidered, [sha(held_candidates()[name]["wire"].encode())] if reconsider else [])
     expected = dict(CLEAN, exposure=name == "history.attribution") if complete or reconsider else None
     exact(receipt["finding"], expected)
 
@@ -188,7 +235,7 @@ def run_case(work, suffix, book, name, interface):
             start = a.head["revision"]
             response = a.worker(data, ticket, review=proof)
             records = a.records()[start:]
-            check_step(name, summary, records, a.summaries, proof, ticket, a.trace)
+            check_step(name, summary, records, response, a, proof, ticket)
             outputs.append(report(records, response))
             evidence.append((a.trace, a.summaries,
                              records[0].get("Reserve", {}).get("evidence")))
@@ -202,6 +249,7 @@ def run_case(work, suffix, book, name, interface):
 def compare(work, suffix, workers):
     book = event_cases()
     assert expected_summaries().keys() == book["cases"].keys()
+    assert len(held_candidates()) == 11
     oracle = ROOT / "tests/query_oracle/adae.py"
     previous = None
     for interface in ("sql", "pipeline"):

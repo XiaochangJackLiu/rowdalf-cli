@@ -9,6 +9,57 @@ from driver import CLEAN
 
 
 class Assessment(unittest.TestCase):
+    def test_held_candidate_and_release_continuity(self):
+        book = events.event_cases()
+        for fault in ("wire", "review", "level", "recipe", "extra", "result", "finish", "reservation",
+                      "status", "digest", "approved", "reconsider", "delivered", "declined"):
+            name = "terms.five" if fault in ("approved", "reconsider", "delivered") else "terms.decline"
+            with self.subTest(fault=fault), events.study(WORK, "json", book, book["cases"][name]) as a:
+                records = a.records
+                planted = []
+
+                def altered():
+                    rows = records()
+                    if planted:
+                        return rows
+                    if rows[-1] == "Connected":
+                        if fault in ("reconsider", "delivered", "declined"):
+                            return rows
+                        finish = rows[-2]["Finish"]
+                        result = finish["outcome"]
+                        candidate = result["HoldDelivery"]
+                        if fault in ("approved", "wire"):
+                            candidate["wire"] = candidate["wire"].replace("HEADACHE", "RASH")
+                        elif fault in ("review", "level", "recipe"):
+                            candidate[fault] = dict(review=False, level="High", recipe={})[fault]
+                        elif fault == "extra":
+                            candidate["unapproved"] = True
+                        elif fault == "result":
+                            result["other"] = {}
+                        elif fault == "finish":
+                            finish["other"] = True
+                        elif fault == "reservation":
+                            rows[-3]["Reserve"]["other"] = True
+                        elif fault == "status":
+                            finish["status"] = 0
+                        else:
+                            finish["response_digest"] = "f"*64
+                    elif fault == "reconsider":
+                        a.reconsidered = ["0"*64]
+                    elif fault == "delivered":
+                        rows[-1]["Finish"]["outcome"]["Delivered"]["review"] = False
+                    elif fault == "declined":
+                        rows[-1]["Denial"]["response_digest"] = "c"*64
+                    else:
+                        return rows
+                    planted.append(fault)
+                    return rows
+
+                with patch("events.study", return_value=a), patch.object(a, "records", altered):
+                    with self.assertRaises(AssertionError):
+                        events.run_case(WORK, "json", book, name, "sql")
+                self.assertEqual(planted, [fault])
+
     def test_same_wrong_evidence_is_rejected_before_interface_comparison(self):
         book = events.event_cases()
         faults = ("absent_summary", "wrong_support", "extra_field", "numeric_boolean",

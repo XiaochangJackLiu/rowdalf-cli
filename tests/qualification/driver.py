@@ -244,6 +244,7 @@ class Audience:
                     raise Blocked("payload differs from persisted request")
             self.trace = []
             self.summaries = []
+            self.reconsidered = []
             self.injected_stop = None
             if operation is None:
                 operation = ("enroll" if data is None else
@@ -372,6 +373,8 @@ class Audience:
                             assert command["recipient"] == ticket["recipient"]
                             assert command["until"] == ticket["until"]
                             phase = command.get("phase", action)
+                            if phase == "reconsider":
+                                self.reconsidered.append(command["wire"])
                             if phase == "commit":
                                 frozen = command["wire"]
                             if phase in ("handoff", "confirm_hold"):

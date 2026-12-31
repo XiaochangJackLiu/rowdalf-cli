@@ -23,6 +23,8 @@ The initial request waits for compute approval. The approved computation scans o
 
 Compare scan start against the separate `scan` flag in `adae.py expected`. A non-null entry requires a completed candidate. Compare the recorded summary and the independently observed assessment input separately to that same entry. Require exact field sets and JSON types. In Python, equality alone equates false with 0 and true with 1. Test a coincident corruption of both claims, a missing summary on a hold and a repeated summary on delivery. Keep the other oracle's grade, action, authorization spend, status and exact wire checks. Verify computation and delivery spends separately. No step here can spend both.
 
+The [installed comparison](../qualification/events.py) checks the held terms and review state against the independent answer key for all eleven delivery holds. For the two declined deliveries it first verifies identical fixtures, policy contexts, requests and earlier decisions against the matching approved controls. Only the final reviewer decision can differ. The digest for reconsideration and any approved delivery must match that same candidate. Holds and declines retain the uniform denied response.
+
 ## Clinical conventions
 
 - Apply TRTEMFL = 'Y', then TRT01A = 'A' only for the subgroup question. Group by the complete projected AEDECOD term and count each distinct verified subject once within that term. Five is the synthetic minimum. In `arm.pooled` six qualify, but filtering that same fixture in `arm.four` leaves four. Repeated events do not repair a deficit. A failing term precludes releasing even the passing terms.
