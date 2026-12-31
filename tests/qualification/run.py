@@ -15,6 +15,7 @@ def run(*args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hosted-preview", type=Path, help="Also check the freshly packaged disposable CI installation.")
     parser.add_argument("--json-only", action="store_true",
                         help="Generate variants only as Dataset-JSON. Still test checked-in native files.")
     args = parser.parse_args()
@@ -27,6 +28,8 @@ if __name__ == "__main__":
         run("tests/query_oracle/check_adae.py")
         run("tests/query_oracle/check_reference.py")
         run("tests/qualification/install.py", work, "--release", *options)
+        if args.hosted_preview:
+            run("tests/qualification/legacy.py", work, args.hosted_preview.resolve())
         run("tests/qualification/controls.py", work, "-v")
         run("tests/qualification/continuity.py", work, "-v")
         run("tests/qualification/check_paired.py", work, "-v")

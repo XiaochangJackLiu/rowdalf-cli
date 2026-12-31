@@ -70,8 +70,10 @@ jobs:
       - name: Check the shell installer against the published release
         run: sh .github/scripts/test-install.sh
       - name: Exercise the isolated query controller on public synthetic controls
+        env:
+          BUILD_HOST: ${{ runner.environment }}
         run: |
           if [[ "$RUNNER_OS" == "macOS" ]]; then
             export OPENSSL="$(brew --prefix openssl@3)/bin/openssl"
           fi
-          python -B tests/qualification/run.py --json-only
+          python -B tests/qualification/run.py --json-only --hosted-preview "$RUNNER_TEMP/rehearsal"
