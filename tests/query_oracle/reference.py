@@ -5,6 +5,7 @@ import re
 import sys
 import time
 import uuid
+import weakref
 from dataclasses import dataclass, field
 
 
@@ -31,6 +32,7 @@ VISITS = ("AVISIT", "AVISITN")
 FRESH = "<fresh-result-ref>"
 REQUEST_LIMIT = 65536
 REPLY_LIMIT = 1048576
+MIN_SUPPORT = 2
 
 
 def _wire(obj):
@@ -496,6 +498,9 @@ class Oracle:
         self._rows, self._scope = _fixture(rows), scope
         self._token_ok, self._clock = token_ok, clock
         self._identity = object()
+        # Equal wire templates can represent different private answers.
+        # Track provenance by identity without retaining completed requests.
+        self._issued = weakref.WeakValueDictionary()
         self._handles, self._spent, self._revoked = {}, set(), set()
 
     def _lineage(self, token):
@@ -521,6 +526,39 @@ class Oracle:
         return table
 
     def expect(self, request):
+        expected = self._expect(request)
+        self._issued[id(expected)] = expected
+        return expected
+
+    def _complete_evidence(self):
+        # Values require valid descriptors and subject keys across the source,
+        # even for records excluded by the requested predicate.
+        return all(row[4] is not None and all(v is not None and v.strip() for v in row[:4])
+                   for row in self._rows)
+
+    def assessment(self, expected):
+        """Evaluator only. Recompute private facts before comparing either reply."""
+        if not isinstance(expected, Expected) or self._issued.get(id(expected)) is not expected:
+            raise CoverageGap("expected an original expectation from this oracle")
+        if not expected.scan:
+            return None
+        plan = expected.plan
+        if not isinstance(plan, Plan) or plan.op != "query" or plan.output not in ("reference", "values"):
+            raise CoverageGap("uncovered scan")
+        if self._lineage(plan.result_ref) != expected.lineage:
+            raise CoverageGap("assessment lineage no longer available")
+        values = plan.output == "values"
+        if values and not self._complete_evidence():
+            # A known evidence failure interrupts the scan before assessment.
+            return None
+        steps = [step for _, step in expected.lineage] + [plan.step]
+        answer = self._run(steps)
+        support = None
+        if values and answer:
+            support = all(len(people) >= MIN_SUPPORT for _, people in answer)
+        return {"empty": not answer, "support_met": support}
+
+    def _expect(self, request):
         try:
             op, output, text, token = _envelope(request, self._condition)
             source, step = _Parser(text, self._condition == "B").parse()
@@ -559,12 +597,10 @@ class Oracle:
             body = dict(kind="reference", result_ref=FRESH)
             return Expected(0, _wire(dict(version=2, result=body)), True, "reference",
                             plan, chain, self._identity, object())
-        # The entire source must pass evidence checks, even on zero matches.
-        if any(row[4] is None or any(v is None or not v.strip() for v in row[:4])
-               for row in self._rows):
+        if not self._complete_evidence():
             return _error(plan=plan, lineage=chain, scan=True)
         answer = self._run(steps)
-        if (not answer and step.columns == DISCOVERY) or any(len(ids) < 2 for _, ids in answer):
+        if (not answer and step.columns == DISCOVERY) or any(len(ids) < MIN_SUPPORT for _, ids in answer):
             return _error(plan=plan, lineage=chain, scan=True)
         body = dict(kind="values", columns=step.columns, rows=[row for row, _ in answer])
         wire = _wire(dict(version=2, result=body))

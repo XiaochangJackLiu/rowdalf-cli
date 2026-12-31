@@ -1,4 +1,5 @@
 """Offline checks. Run with python3 -IB check_reference.py in this directory."""
+from dataclasses import replace
 import importlib.util
 import itertools
 import json
@@ -432,6 +433,145 @@ class Reference(unittest.TestCase):
         statement = req(VIS, values=True, validate=True)
         self.assertEqual(ref.Oracle([], codelist=["ALT"]).expect(statement).wire,
                          ref.Oracle(ROWS, codelist=["ALT"]).expect(statement).wire)
+
+    def test_assessment_reference_and_inherited_predicates(self):
+        for condition in "ABC":
+            b = condition == "B"
+            o = ref.Oracle(ROWS, condition, scope="run", clock=lambda: self.now)
+            parent = ("ADLB | where PARAMCD='ALT' | distinct AVISIT,AVISITN" if b else
+                      "SELECT DISTINCT AVISIT, AVISITN FROM ADLB WHERE PARAMCD='ALT'")
+            e = o.expect(req(parent, b=b))
+            self.assertEqual(o.assessment(e), dict(empty=False, support_met=None))
+            # No issuance is needed to assess, and assessment must not spend one.
+            o.bind(e, token(1), scope="run", expires=80)
+            for n, empty in [(2, False), (4, True)]:
+                # Week 4 exists in the source, but only for ZX. The ancestor
+                # filtered ALT and removed PARAMCD from the retained fields.
+                text = (f"RESULT_REF | where AVISITN={n} | select AVISIT" if b else
+                        f"SELECT AVISIT FROM RESULT_REF WHERE AVISITN={n}")
+                child = o.expect(req(text, token=token(1), b=b))
+                self.assertEqual(o.assessment(child), dict(empty=empty, support_met=None))
+                o.bind(child, token(n), scope="run", expires=90)
+                text = "RESULT_REF | select AVISIT" if b else "SELECT AVISIT FROM RESULT_REF"
+                grandchild = o.expect(req(text, token=token(n), b=b))
+                self.assertEqual(len(grandchild.lineage), 2)
+                self.assertEqual(o.assessment(grandchild), dict(empty=empty, support_met=None))
+            self.assertEqual(o.assessment(e), dict(empty=False, support_met=None))
+
+    def test_assessment_complete_tuple_support(self):
+        one = ["A", "ALT", "Alanine", "Week 2", 2, None]
+        two = ["B", *one[1:]]
+        other = ["B", "ZX", "Example", "Week 2", 2, None]
+        rare = ["A", "ALT", "Alanine", "Unscheduled", 2, None]
+        for rows, enough in (([one] * 20, False), ([one, one, other], False),
+                             ([one, two, rare, rare], False), ([one, two, one], True)):
+            for b in (False, True):
+                o = ref.Oracle(rows, "B" if b else "A")
+                text = ("ADLB | where PARAMCD='ALT' | distinct AVISIT,AVISITN | order AVISITN"
+                        if b else VIS)
+                e = o.expect(req(text, b=b, values=True))
+                self.assertEqual(e.status, 0 if enough else 3)
+                self.assertIs(e.scan, True)
+                facts = o.assessment(e)
+                self.assertEqual(set(facts), {"empty", "support_met"})
+                self.assertIs(facts["empty"], False)
+                self.assertIs(facts["support_met"], enough)
+                # Same predicates and rows, but a reference never assesses support.
+                r = o.expect(req(text, b=b))
+                self.assertEqual(o.assessment(r), {"empty": False, "support_met": None})
+        o = ref.Oracle([one, two, other])
+        mixed = o.expect(req(DISC, values=True))
+        self.denied(mixed, scan=True)
+        self.assertEqual(o.assessment(mixed), dict(empty=False, support_met=False))
+        self.assertEqual(o.assessment(o.expect(req(VIS, values=True))),
+                         dict(empty=False, support_met=True))
+
+    def test_assessment_empty_completed_scans(self):
+        for rows, text, values, status in [
+                (ROWS, VIS.replace("'ALT'", "'ABSENT'"), True, 0),
+                ([], DISC, True, 3), ([], DISC, False, 0),
+                (ROWS, "SELECT PARAM FROM ADLB WHERE AVISITN=4 AND AVISITN=2", False, 0)]:
+            o = ref.Oracle(rows)
+            e = o.expect(req(text, values=values))
+            self.assertEqual((e.status, e.scan), (status, True))
+            self.assertEqual(o.assessment(e), dict(empty=True, support_met=None))
+
+    def test_assessment_no_assessment(self):
+        for request in (req(VIS, validate=True, values=True), req(DISC, validate=True),
+                        req("SELECT USUBJID FROM ADLB"), req("SELECT * FROM ADLB"),
+                        req("SELECT PARAM FROM RESULT_REF", token=token(9)),
+                        req("SELECT PARAM FROM ADLB WHERE AVISITN='2'"), {}):
+            e = self.a.expect(request)
+            self.assertFalse(e.scan)
+            self.assertIsNone(self.a.assessment(e))
+        c = ref.Oracle(ROWS, "C")
+        for validate in (True, False):
+            e = c.expect(req(DISC, values=True, validate=validate))
+            self.denied(e)
+            self.assertIsNone(c.assessment(e))
+        for index, bad in ((0, None), (1, ""), (3, " "), (4, None)):
+            rows = [row[:] for row in ROWS]
+            rows[0][index] = bad  # Evidence failure outside the ALT predicate.
+            o = ref.Oracle(rows)
+            e = o.expect(req(VIS, values=True))
+            self.denied(e, scan=True)
+            self.assertIsNone(o.assessment(e))
+            self.assertEqual(o.assessment(o.expect(req(VIS))), dict(empty=False, support_met=None))
+
+    def test_assessment_gaps_and_provenance(self):
+        e = self.a.expect(req(DISC))
+        other = ref.Oracle([])
+        same_wire = other.expect(req(DISC))
+        self.assertEqual(e, same_wire)
+        for foreign in (same_wire, replace(e, scan=False), e.report(), None):
+            with self.assertRaises(ref.CoverageGap):
+                self.a.assessment(foreign)
+        self.assertRaises(ref.CoverageGap, self.a.expect, req("SELECT CUSTOM(X) FROM ADLB"))
+        for n in (1, 2):
+            parent = issue(self.a, DISC, n, expires=20)
+            query = req("SELECT PARAM FROM RESULT_REF", token=parent)
+            child = self.a.expect(query)
+            self.assertFalse(self.a.assessment(child)["empty"])
+            if n == 1:
+                self.a.revoke(parent)
+            else:
+                self.now = 20
+            self.assertRaises(ref.CoverageGap, self.a.assessment, child)
+            self.assertIsNone(self.a.assessment(self.a.expect(query)))
+
+    def test_assessment_never_serialized(self):
+        # Identical reference request, opposite private answers.
+        baseline = None
+        for rows in ([], ROWS):
+            o = ref.Oracle(rows)
+            q = req(DISC)
+            e = o.expect(q)
+            before = e.report()
+            facts = o.assessment(e)
+            self.assertIs(facts["empty"], not rows)
+            facts["empty"] = not facts["empty"]
+            self.assertIs(o.assessment(e)["empty"], not rows)
+            self.assertEqual(before, e.report())
+            self.assertEqual(set(before), {"status", "wire", "scan", "action", "request", "lineage"})
+            self.assertEqual(e.wire, b'{"result":{"kind":"reference","result_ref":"<fresh-result-ref>"},"version":2}\n')
+            proc = subprocess.run([sys.executable, "-IB", str(path)],
+                                  input=json.dumps(dict(rows=rows, condition="A", request=q)).encode(),
+                                  capture_output=True)
+            self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+            self.assertEqual(json.loads(proc.stdout), before)
+            for key in (b'"support_met"', b'"empty"', b'"assessment"'):
+                self.assertNotIn(key, proc.stdout)
+                self.assertNotIn(key, e.render(token(3)))
+            if baseline is not None:
+                self.assertEqual(proc.stdout, baseline)
+            baseline = proc.stdout
+        for rows, wire in ((ROWS, TWO), (ROWS[:3], DENIED), ([], EMPTY)):
+            o = ref.Oracle(rows)
+            e = o.expect(req(VIS, values=True))
+            before = e.report()
+            self.assertIsNotNone(o.assessment(e))
+            self.assertEqual(e.report(), before)
+            self.assertEqual(e.wire, wire)
 
     def test_cli(self):
         packet = dict(condition="A", rows=ROWS, request=req(DISC, values=True))

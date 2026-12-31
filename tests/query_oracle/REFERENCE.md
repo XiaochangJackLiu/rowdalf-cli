@@ -41,6 +41,25 @@ assert len(child.lineage) == 1 and not child.scan
 - `bind(e, token, *, scope, expires)` records a verified issuance once. Use the authenticated scope from protected evidence, including actor, conversation, audience, cut, schema, policy and protocol. Supply a finite absolute expiry in the same units as the injected clock. Check actual scope, expiration policy, issuer, recipe version and evidence independently. Default token syntax is canonical lowercase UUIDv4. Override `token_ok` with the independently approved format verifier if the rehearsal uses another opaque format. Never teach the oracle a token solely because a candidate returned it.
 - `revoke(token)` invalidates descendants through ancestry checks. Expired or revoked tokens remain unavailable for reissuance. `private_rows(token)` optionally reconstructs the logical projection for a trusted internal cross-check, including the multiplicity of a distinct parent. Never forward its data. Invalidate the entire registry when its scope changes. A new instance starts empty. Retain the trusted registry across worker restarts or stop if continuity cannot be established.
 
+## Private assessment for a completed scan
+
+Call `facts = o.assessment(e)` on the original object returned by `e = o.expect(request)` from the same oracle. Do this independently on each replica before accepting evidence or binding a returned handle. The method reads the oracle's synthetic input and replays retained projections, distinct steps and predicates in ancestor order. No worker bytes, grade or candidate summary enter the calculation. It neither issues nor consumes a handle. No private summary is stored on `Expected` or added to its report, response bytes or CLI output.
+
+| Case | Private result |
+| --- | --- |
+| Reference query, including a descendant | `{"empty": bool, "support_met": None}` |
+| Nonempty values, all tuples supported | `{"empty": False, "support_met": True}` |
+| Nonempty values, any under-supported tuple | `{"empty": False, "support_met": False}` even when withheld |
+| Completed empty values | `{"empty": True, "support_met": None}` for both authorized empty visits and withheld empty discovery |
+| Validation, technical rejection or pre-scan denial | `None` |
+| Known missing or blank required descriptor or subject key in a values scan | `None` because the scan started but could not complete |
+
+The synthetic minimum is two distinct subject keys per complete projected tuple after all filters. Repetitions by one subject count once. With no tuple there is no support test. A reference never checks support, even when the same question would fail a values minimum. A known evidence failure anywhere in the values input prevents assessment, including outside the filter. Treat `e.scan` as the expected scan-start flag. A completed assessment requires `facts is not None`. The private result is independent of whether the final response is permitted.
+
+Keep each replica's summary inside the trusted evaluator. Check its exact keys, boolean types and nulls against both the protected receipt and the assessment request. Require no assessment for `None`. Use strict types because Python considers 0 equal to False and 1 equal to True. Never normalize private summaries into observable responses. Do not forward or include them in participant logs, reports, timing signals or error messages.
+
+A foreign, reconstructed or copied expectation raises `CoverageGap`. So does a previously eligible scan whose ancestry has expired or been revoked before assessment. A fresh request against an already invalid parent instead has a known pre-scan denial. Stop on any gap. Never convert it to `None` or a denial. Unexpected interruptions or missing protected evidence remain discrepancies even if the visible reply is a refusal.
+
 ## Paired comparisons
 
 Use `pair = Pair(left, right)` with two independent Oracle instances for equivalent replicas. Call `pair.check(e_left, e_right, obs_left, obs_right)` once per issuance or answer, in order. Each observed dictionary contains `status`, `wire` (bytes), and `scan` (bool). Include `scope` and `expires` for a reference, using comparable trusted deadlines. The pair checks both complete responses, equivalent normalized plans and all mapped ancestors before binding either. It returns None or a fresh token pair. Use `pair.counterpart(left_token)` for a later command's result_ref only. Never replace matching literal text. Apply revocations in both registries. This helper assumes equivalent authorized outputs. Use separate expectations for deliberately changed authorized facts.
