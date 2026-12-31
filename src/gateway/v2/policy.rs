@@ -327,6 +327,14 @@ impl Policy {
         self.limits.source_bytes
     }
 
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    pub fn worker_limits(&self) -> (u64, usize) {
+        (self.source_budget(), self.limits.working_bytes)
+    }
+
     pub fn check(&self, epoch: u64, members: &Map<String, String>) -> Result<()> {
         let b = &self.binding;
         let e = &self.evidence;

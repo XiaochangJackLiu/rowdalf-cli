@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import resource
 import signal
 import subprocess
 import sys
@@ -85,12 +86,67 @@ class InstalledLimits(unittest.TestCase):
                 return proof(key, line, fields)
 
             with patch("driver.proof", delay):
-                self.assertRaises(Blocked, a.ask, VISITS)
+                self.assertRaises(TimeoutError, a.ask, VISITS)
             self.assertEqual(delayed, [True])
             self.assertIn("Reserve", a.records()[-1])
             self.assertNotIn("handoff", a.trace)
             self.assertNotIn("assess", a.trace)
             self.assertRaises(Blocked, a.ask, VISITS)
+
+    def test_narrow_watchdog_stops_a_stalled_scan_before_assessment(self):
+        with Audience(WORK, policy=limits(seconds=1)) as a:
+            a.enroll()
+            start = subprocess.Popen
+            workers = []
+
+            def capture(argv, **kwargs):
+                proc = start(argv, **kwargs)
+                if argv[0] == a.binary:
+                    workers.append(proc)
+                return proc
+
+            def stall(phase):
+                if phase == "compute":
+                    # The reservation is committed. Simulate a decoder which
+                    # cannot execute a row callback or check its own deadline.
+                    workers[0].send_signal(signal.SIGSTOP)
+
+            before = time.monotonic()
+            with patch("driver.subprocess.Popen", capture):
+                self.assertRaises(TimeoutError, a.ask, VISITS, fault=stall)
+            elapsed = time.monotonic() - before
+            self.assertLess(elapsed, 3)
+            self.assertGreaterEqual(elapsed, 0.9)
+            self.assertEqual(len(workers), 1)
+            self.assertEqual(workers[0].poll(), -signal.SIGKILL)
+            self.assertIn("Reserve", a.records()[-1])
+            self.assertNotIn("assess", a.trace)
+            self.assertNotIn("handoff", a.trace)
+            self.assertRaises(Blocked, a.ask, VISITS)
+
+    @unittest.skipUnless(sys.platform == "linux", "Linux hard address-space control")
+    def test_linux_process_ceiling_before_decode(self):
+        ceiling = 64 << 20
+        with Audience(WORK, policy=limits(working_bytes=ceiling)) as a:
+            a.enroll()
+            start = subprocess.Popen
+            workers, checked = [], []
+
+            def capture(argv, **kwargs):
+                proc = start(argv, **kwargs)
+                if argv[0] == a.binary:
+                    workers.append(proc)
+                return proc
+
+            def verify(phase):
+                if phase == "compute":
+                    soft, hard = resource.prlimit(workers[0].pid, resource.RLIMIT_AS)
+                    self.assertTrue(0 < soft <= hard <= ceiling)
+                    checked.append(phase)
+
+            with patch("driver.subprocess.Popen", capture):
+                self.assertEqual(a.ask(VISITS, fault=verify), SUCCESS)
+            self.assertEqual(checked, ["compute"])
 
     def test_supervisor_stops_an_unresponsive_worker(self):
         with Audience(WORK) as a:

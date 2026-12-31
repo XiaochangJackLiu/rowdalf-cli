@@ -2,6 +2,7 @@
 //! Every command requires an authenticated supervisor. The private build
 //! has no fallback to the ordinary workspace, worker or admin interfaces.
 mod channel;
+mod process;
 
 use super::{
     Failure, Result,
@@ -366,6 +367,7 @@ pub(in crate::gateway) fn worker(args: &[OsString]) -> u8 {
 
 fn run(args: &[OsString]) -> Result<()> {
     let started = Instant::now();
+    process::start()?;
     let [flag, workspace] = args else {
         return Err(Failure::Denied);
     };
@@ -458,7 +460,8 @@ fn bound(
         .map_err(Failure::from)
         .and_then(|v| v.ok_or(Failure::Denied));
     let mut guard = fence(channel, current)?;
-    let bound = guard.source_budget()?;
+    let (bound, working_bytes) = guard.worker_limits()?;
+    process::restrict(working_bytes)?;
     fence(channel, d.check(uid, bound))?;
     if matches!(call.operation, Operation::Enroll) {
         if log.head().revision != 0

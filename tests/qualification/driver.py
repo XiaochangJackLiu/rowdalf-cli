@@ -19,6 +19,7 @@ import uuid
 
 from fixtures import ROOT
 from install import digest, sha, sign
+from watchdog import watchdog
 
 if not __debug__:
     raise RuntimeError("Private qualification requires Python assertions")
@@ -101,6 +102,8 @@ class Audience:
         lab = self.workspace / "collections/labs"
         lab.mkdir(parents=True)
         query = tomllib.loads(policy)["query"]
+        self.worker_seconds = min(10, query["limits"]["seconds"])
+        assert type(self.worker_seconds) is int and self.worker_seconds > 0
         self.binding = query["binding"]
         self.dataset = self.binding["dataset"].lower()
         assert self.dataset in ("adlb", "adae")
@@ -267,7 +270,7 @@ class Audience:
         call = json.loads(frozen_call)
         if sha(frozen_call) != json.loads(self.interlock.read_bytes())["call"]:
             raise Blocked("dispatch no longer matches outstanding operation")
-        deadline = started + 10
+        deadline = started + self.worker_seconds
         result = None
         frozen = None
         session = ""
@@ -275,7 +278,7 @@ class Audience:
         workspace = call["deployment"]["binding"]["workspace"]
         with subprocess.Popen([self.binary, "--workspace", workspace], stdin=child,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                              cwd=self.work / "installed", env={"LANG": "C"}) as proc:
+                              cwd=self.work / "installed", env={"LANG": "C"}) as proc, watchdog(proc, deadline):
             child.close()
             try:
                 with parent.makefile("rb") as reader:
@@ -393,6 +396,8 @@ class Audience:
                         wire = encode(signed).encode() + b"\n"
                         if action == "open":
                             session = sha(line + wire)
+                        if time.monotonic() >= deadline:
+                            raise TimeoutError("private worker exceeded its deadline")
                         parent.sendall(wire)
                 stdout, stderr = proc.communicate(timeout=max(0.01, deadline - time.monotonic()))
                 assert not stdout and not stderr, "unexpected secondary channel"

@@ -11,9 +11,9 @@ pub(in crate::gateway) struct Snapshot {
 }
 
 impl Guard {
-    pub(in crate::gateway) fn source_budget(&self) -> Result<u64> {
+    pub(in crate::gateway) fn worker_limits(&self) -> Result<(u64, usize)> {
         let authority = self.assignment.organization.as_ref().ok_or(Error::Denied)?;
-        Ok(authority.query()?.source_budget())
+        Ok(authority.query()?.worker_limits())
     }
     pub(in crate::gateway) fn protected(
         &mut self,
