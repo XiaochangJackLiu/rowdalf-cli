@@ -179,17 +179,21 @@ impl<'a> Plan<'a> {
         }
         let bytes = source.input_bytes().map_err(|_| Failure::SourceChanged)?;
         if bytes > bounds.source_bytes {
-            return Err(Failure::Limit);
+            // The managed snapshot already proved this member fit the same
+            // bound. Do not read an oversized replacement just to hash it.
+            return Err(Failure::SourceChanged);
         }
         let reserved = usize::try_from(bytes)
             .ok()
             .and_then(|n| n.checked_mul(16))
             .and_then(|n| n.checked_add(bounds.response_bytes * 2 + bounds.request_bytes * 4))
             .ok_or(Failure::Limit)?;
-        let remaining = bounds
-            .working_bytes
-            .checked_sub(reserved)
-            .ok_or(Failure::Limit)?;
+        let Some(remaining) = bounds.working_bytes.checked_sub(reserved) else {
+            // A changed input could also exhaust the allocation estimate
+            // before current_schema gets a chance to verify its fingerprint.
+            source.verify().map_err(|_| Failure::SourceChanged)?;
+            return Err(Failure::Limit);
+        };
         let schema = source
             .current_schema()
             .map_err(|_| Failure::SourceChanged)?;

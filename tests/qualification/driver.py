@@ -48,12 +48,20 @@ def proof(key, prefix, data):
     return dict(payload=payload, signature=sign(key, prefix + payload.encode()))
 
 
-def write_secure(path, data):
+def write_secure(path, data, *, exclusive=False):
     with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as fp:
         fp.write(data)
         fp.flush()
         os.fsync(fp.fileno())
-    os.replace(fp.name, path)
+    if exclusive:
+        # Link a complete, synced file into the namespace exactly once.
+        # A racing writer cannot replace an already persisted ticket.
+        try:
+            os.link(fp.name, path)
+        finally:
+            os.unlink(fp.name)
+    else:
+        os.replace(fp.name, path)
     fd = os.open(path.parent, os.O_RDONLY)
     try:
         os.fsync(fd)
@@ -80,11 +88,14 @@ class Audience:
         self.external = self.base / "supervisor"
         self.external.mkdir()
         self.checkpoint = self.external / "head.json"
+        self.interlock = self.external / "dispatch.json"
+        self.injected_stop = None
         self.suspended = self.external / "suspended"
         self.fence = self.external / "writer.lock"
         self.enrollment = str(uuid.uuid4())
         initial = dict(revision=0, chain=sha(("rowdalf-ledger-v1/" + self.enrollment).encode()))
         self.commit_head(initial)
+        write_secure(self.interlock, encode(dict(ready=initial)).encode(), exclusive=True)
         self.supervisor = work / "private/supervisor.pem"
         self.reviewer = work / "private/reviewer.pem"
         self.workspace = self.root / "workspaces" / WORKSPACE
@@ -161,23 +172,29 @@ class Audience:
         assert msg["head"] == self.head
         self.authority, self.snapshot = msg["authority"], msg["snapshot"]
 
-    def ticket(self, data, submission=None, *, conversation="test-session"):
-        if submission is not None:
-            saved = self.external / str(uuid.UUID(submission))
-            if saved.exists():
-                ticket = json.loads(saved.read_bytes())
-                assert ticket["request"] == sha(data.encode()) and ticket["conversation"] == conversation
-                return ticket
-        ticket = dict(submission=submission or str(uuid.uuid4()), caller=self.binding["principal"],
+    def ticket(self, data, submission=None, *, conversation="test-session", test_claims=None):
+        key = str(uuid.UUID(submission)) if submission is not None else str(uuid.uuid4())
+        ticket = dict(submission=key, caller=self.binding["principal"],
                       recipient=self.recipient, until=int(time.time()) + 120,
                       conversation=conversation, audience=self.binding["audience"],
                       family=self.binding["family"], cut=self.binding["cut"],
                       authority=self.authority, snapshot=self.snapshot, request=sha(data.encode()))
         assert self.authority and self.snapshot
-        path = self.external / str(uuid.UUID(ticket["submission"]))
-        assert not path.exists()
-        self.deadlines[ticket["submission"]] = time.monotonic() + 120
-        write_secure(path, encode(ticket).encode())
+        # A separate simulated identity may attempt a request in negative
+        # controls. These claims never come from the agent envelope.
+        if test_claims:
+            assert test_claims.keys() <= {"caller", "authority", "snapshot", "cut", "family", "audience"}
+            ticket.update(test_claims)
+        path = self.external / key
+        try:
+            write_secure(path, encode(ticket).encode(), exclusive=True)
+        except FileExistsError:
+            saved = json.loads(path.read_bytes())
+            # Keep the original deadline and live recipient even after restart.
+            if saved != dict(ticket, until=saved["until"], recipient=saved["recipient"]):
+                raise Blocked("persisted ticket mismatch") from None
+            return saved
+        self.deadlines[key] = time.monotonic() + 120
         return ticket
 
     def approval(self, ticket, stage, **changes):
@@ -202,19 +219,33 @@ class Audience:
                operation=None):
         with self.fence.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            if self.suspended.exists():
-                raise Blocked("installation suspended")
+            if (self.suspended.exists() or not self.interlock.is_file()
+                    or json.loads(self.interlock.read_bytes()) != dict(ready=self.head)):
+                raise Blocked("installation suspended or dispatch unresolved")
+            if ticket is not None:
+                path = self.external / str(uuid.UUID(ticket["submission"]))
+                if (not path.is_file() or path.read_bytes() != encode(ticket).encode()
+                        or data is None or ticket["request"] != sha(data.encode())):
+                    raise Blocked("dispatch differs from persisted ticket")
             self.trace = []
             self.summaries = []
+            self.injected_stop = None
             if operation is None:
                 operation = ("enroll" if data is None else
                              "exercise_adverse_events" if self.dataset == "adae" else "submit")
             call = dict(operation=operation, deployment=self.deployment,
                         head=self.head, ticket=ticket, request=data, review=review,
                         interrupt=interrupt)
+            # Persist before starting the worker. An uncertain exit, including
+            # a lost suspension request, cannot be erased by a local restore.
+            pending = dict(previous=self.head, call=sha(encode(call).encode()))
+            write_secure(self.interlock, encode(pending).encode())
             parent, child = socket.socketpair()
             with parent, child:
-                return self._invoke(parent, child, call, fault, finding or CLEAN)
+                result = self._invoke(parent, child, call, fault, finding or CLEAN)
+            if not self.suspended.exists():
+                write_secure(self.interlock, encode(dict(ready=self.head)).encode())
+            return result
 
     def _invoke(self, parent, child, call, fault, finding):
         # The controller sees the complete worker stream. It refuses stray bytes
@@ -248,6 +279,7 @@ class Audience:
                                 assert event["status"] == 3
                             assert result is None and 0 < event["length"] <= 1 << 20
                             if fault == "during_write":
+                                self.injected_stop = fault
                                 proc.kill()
                                 break
                             buf = reader.read(event["length"])
@@ -278,6 +310,11 @@ class Audience:
                             assert not event["session"] and len(nonces) == 1
                             answer = call
                         elif action == "suspend":
+                            if fault == "lost_suspension_request":
+                                # Drop the request before processing it. The worker
+                                # has already synced its local suspension marker.
+                                proc.kill()
+                                break
                             write_secure(self.suspended, encode(self.head).encode())
                             if fault == "lost_suspension":
                                 proc.kill()
@@ -305,12 +342,15 @@ class Audience:
                             if phase == "confirm_hold":
                                 assert result == (3, DENIED)
                             if fault == phase:
+                                self.injected_stop = fault
                                 proc.kill()
                                 break
                             if callable(fault):
                                 fault(phase)
                             answer = (not self.suspended.exists() and self.live(ticket)
                                       and fault != "reject:" + phase)
+                            if fault == "reject:" + phase:
+                                self.injected_stop = fault
                             if action == "assess":
                                 self.summaries.append(command["summary"])
                                 answer = finding if answer else dict(CLEAN, verified=False)

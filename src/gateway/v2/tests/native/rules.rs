@@ -484,7 +484,7 @@ fn adverse_event_controls_cannot_become_an_ordinary_grant() {
 fn inherited_subject_predicates_never_survive_a_v2_refinement() {
     let (member, _) = source(fixture("adlb.json"), Format::DatasetJson, "ADLB");
     let policy = load(definition()).unwrap();
-    let a = assurance();
+    let mut a = assurance();
     let grant = access();
     let mut req = Request::decode(
         &serde_json::to_vec(&json!({"version":2,"command":{
@@ -507,29 +507,33 @@ fn inherited_subject_predicates_never_survive_a_v2_refinement() {
             sql::parse("SELECT PARAMCD FROM RESULT_REF").unwrap().1,
         ],
     };
-    for op in [Op::Query, Op::Validate] {
-        for output in [Output::Reference, Output::Values] {
-            req.op = op;
-            req.output = output;
-            let mut proof = receipt::Receipt::default();
-            let result = policy.prepare(
-                Context {
-                    source: &member,
-                    access: &grant,
-                    assurance: &a,
-                    request: &req,
-                    parent: Some(&parent),
-                    started: Instant::now(),
-                },
-                &mut proof,
-            );
-            assert_eq!(result.err(), Some(Failure::Prohibited));
-            assert!(
-                proof.record()["catalog"]
-                    .as_array()
-                    .unwrap()
-                    .contains(&json!("Q04"))
-            );
+    for (channels, history) in [(true, true), (true, false), (false, true)] {
+        a.channels_safe = channels;
+        a.prior_history = history;
+        for op in [Op::Query, Op::Validate] {
+            for output in [Output::Reference, Output::Values] {
+                req.op = op;
+                req.output = output;
+                let mut proof = receipt::Receipt::default();
+                let result = policy.prepare(
+                    Context {
+                        source: &member,
+                        access: &grant,
+                        assurance: &a,
+                        request: &req,
+                        parent: Some(&parent),
+                        started: Instant::now(),
+                    },
+                    &mut proof,
+                );
+                assert_eq!(result.err(), Some(Failure::Prohibited));
+                assert!(
+                    proof.record()["catalog"]
+                        .as_array()
+                        .unwrap()
+                        .contains(&json!("Q04"))
+                );
+            }
         }
     }
     assert_eq!(before, SCANS.get());

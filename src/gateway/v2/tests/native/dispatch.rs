@@ -8,7 +8,7 @@ use serde_json::Map;
 
 struct Private {
     head: Head,
-    replace_at: Option<(&'static str, PathBuf)>,
+    replace_at: Option<(&'static str, PathBuf, usize)>,
     now: u64,
     halt: Option<&'static str>,
     findings: Finding,
@@ -48,10 +48,10 @@ impl Session for Private {
         self.now
     }
     fn verify(&mut self, h: &Head, at: &str, _: Option<&[u8]>) -> Result<()> {
-        if let Some((phase, path)) = &self.replace_at
+        if let Some((phase, path, bytes)) = &self.replace_at
             && *phase == at
         {
-            std::fs::write(path, b"{}").unwrap();
+            std::fs::write(path, vec![b' '; *bytes]).unwrap();
         }
         if &self.head != h || self.halt == Some(at) {
             return Err(Failure::Stale);
@@ -426,12 +426,12 @@ fn diagnostic_is_masked_if_its_authority_changes_during_commit_or_handoff() {
 
 #[test]
 fn source_change_witnessed_by_the_engine_requires_suspension() {
-    for phase in ["bind", "compute"] {
+    for (phase, bytes) in [("bind", 2), ("compute", 2), ("bind", (1 << 20) + 1)] {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("adlb.json");
         std::fs::copy(fixture("adlb.json"), &path).unwrap();
         let mut study = Study::new(source(path.clone(), Format::DatasetJson, "ADLB").0);
-        study.transport.replace_at = Some((phase, path.clone()));
+        study.transport.replace_at = Some((phase, path.clone(), bytes));
         let raw = query(VISITS).to_string().into_bytes();
         let t = ticket(&raw, &study.member, "first");
         let result = study.submit(&raw, t, None);

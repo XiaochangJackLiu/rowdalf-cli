@@ -1,14 +1,20 @@
 """Failure injection against a private installed worker, using synthetic data only."""
 from concurrent.futures import ThreadPoolExecutor
+import contextlib
+import fcntl
 import json
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
+import threading
 import unittest
+import uuid
 
 from driver import Audience, Blocked, CLEAN, DEFINITION, DENIED, ORGANIZATION, WORKSPACE, encode, proof
-from install import digest
+from driver import write_secure
+from install import digest, sha
 from fixtures import FORMATS, oracle
 from compare import expected_bytes
 
@@ -24,6 +30,32 @@ DENIAL = (3, DENIED)
 def scans(study):
     return sum(r["Finish"]["receipt"]["scan_started"]
                for r in study.records() if "Finish" in r)
+
+
+def reconcile_injected_stop(study, fault):
+    """Test supervisor only. Unknown interruptions always require independent investigation."""
+    with study.fence.open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert fault in ("compute", "assess", "commit", "handoff", "during_write", "confirm_hold",
+                         "reject:handoff", "reject:confirm_hold")
+        assert study.injected_stop == fault
+        assert not study.suspended.exists() and not (study.root / "state/suspended").exists()
+        assert digest(study.file) == study.deployment["content"]
+        for name in ("config", "organization", "clinical"):
+            assert digest(study.root / (name + ".toml")) == study.deployment[name]
+        pending = json.loads(study.interlock.read_bytes())
+        assert set(pending) == {"previous", "call"}
+        ledger = study.root / "state/audience.sqlite3"
+        head = dict(revision=0, chain=sha(("rowdalf-ledger-v1/" + study.enrollment).encode()))
+        matched = False
+        with contextlib.closing(sqlite3.connect(ledger.as_uri() + "?mode=ro", uri=True)) as db:
+            for revision, raw in db.execute("SELECT revision, record FROM history ORDER BY revision"):
+                assert revision == head["revision"] + 1
+                head = dict(revision=revision, chain=sha(encode([head["chain"], revision, sha(raw)]).encode()))
+                matched |= head == pending["previous"]
+        assert matched and head == study.head
+        study.injected_stop = None
+        write_secure(study.interlock, encode(dict(ready=head)).encode())
 
 
 class Controls(unittest.TestCase):
@@ -95,8 +127,8 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
         a = self.study()
         for change in (dict(cut="future"), dict(authority="another"), dict(snapshot="other"),
                        dict(caller="different"), dict(audience="alien"), dict(family="other")):
-            t = a.ticket(VISITS)
-            self.assertEqual(a.worker(VISITS, dict(t, **change)), DENIAL)
+            t = a.ticket(VISITS, test_claims=change)
+            self.assertEqual(a.worker(VISITS, t), DENIAL)
             self.assertEqual(a.worker(VISITS, t), DENIAL)
         self.assertEqual(scans(a), 0)
         self.assertEqual(a.ask(VISITS), SUCCESS)
@@ -131,6 +163,7 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                         auth = a.approval(t, "compute")
                     self.assertRaises(Blocked, a.worker, VISITS, t, review=auth, fault=phase)
                     self.assertIn("Finish", a.records()[-1])
+                    reconcile_injected_stop(a, phase)
                     self.assertTrue(a.live(t))
                     self.assertEqual(a.worker(VISITS, t, review=a.approval(t, stage)), DENIAL)
                     self.assertEqual(scans(a), int(stage == "deliver"))
@@ -163,7 +196,7 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                         self.assertEqual(a.ask(BOOK["pilot.subject"]["request"]), DENIAL)
                     elif mode == "changed_request":
                         raw = VISITS.replace("ALT", "AST")
-                        actual = dict(t, request=a.ticket(raw)["request"])
+                        actual = a.ticket(raw)
                     self.assertEqual(a.worker(raw, actual, review=approval), DENIAL)
                     last = a.records()[-1]["Denial"]
                     if mode == "declined":
@@ -228,8 +261,39 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                 self.assertEqual(scans(a), 0)
                 self.assertTrue(a.suspended.exists())
 
+    def test_oversized_replacement_during_binding_suspends(self):
+        a = self.study()
+        original = a.file.read_bytes()
+
+        def grow(at):
+            if at == "bind":
+                a.file.write_bytes(original + b" " * (1 << 20))
+
+        self.assertEqual(a.ask(VISITS, fault=grow), DENIAL)
+        self.assertTrue(a.suspended.is_file())
+        self.assertTrue((a.root / "state/suspended").is_file())
+        a.file.write_bytes(original)
+        self.assertRaises(Blocked, a.ask, VISITS)
+        self.assertEqual(scans(a), 0)
+
+    def test_subject_prohibition_precedes_unknown_history_and_channel_denial(self):
+        for flag in ("channels_safe", "prior_history"):
+            with self.subTest(flag=flag), Audience(WORK) as a:
+                a.assurance[flag] = False
+                a.enroll()
+                for op in ("query", "validate"):
+                    req = BOOK["pilot.subject"]["request"]
+                    data = dict(req, command=dict(req["command"], op=op))
+                    self.assertEqual(a.ask(data), DENIAL)
+                    record = a.records()[-1]["Denial"]
+                    self.assertIn("Q04", record["receipt"]["catalog"])
+                    self.assertEqual(record["receipt"]["assessments"][-1]["grade"], "Prohibited")
+                    self.assertEqual(record["reason"], "prohibited")
+                self.assertEqual(scans(a), 0)
+
     def test_uncertain_suspension_survives_restoration(self):
         a = self.study()
+        before = a.interlock.read_bytes()
         old = a.file.read_bytes()
         a.file.write_bytes(old + b" ")
         self.assertRaises(Blocked, a.ask, VISITS, fault="lost_suspension")
@@ -239,14 +303,63 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
         self.assertRaises(Blocked, a.ask, VISITS)
         # Independently restoring just the supervisor cannot bypass the worker.
         a.suspended.rename(a.base / "suspended-backup")
+        write_secure(a.interlock, before)
         self.assertRaises(Blocked, a.ask, VISITS)
+        self.assertEqual(a.trace, ["open"])
         self.assertEqual(scans(a), 0)
+
+    def test_lost_suspension_request_then_local_restore(self):
+        a = self.study()
+        backup = a.base / "prior"
+        shutil.copytree(a.root, backup)
+        head = a.head
+        a.file.write_bytes(a.file.read_bytes() + b" ")
+        self.assertRaises(Blocked, a.ask, VISITS, fault="lost_suspension_request")
+        self.assertEqual(a.head, head)
+        self.assertTrue((a.root / "state/suspended").exists())
+        self.assertFalse(a.suspended.exists())
+        a.root.rename(a.base / "failed-account")
+        backup.rename(a.root)
+        a.connect()
+        a.deadlines.clear()
+        self.assertRaises(Blocked, a.ask, VISITS)
+        self.assertEqual(a.head, head)
+        self.assertEqual(scans(a), 0)
+
+    def test_ticket_cannot_be_rebound_before_dispatch(self):
+        a = self.study()
+        requests = [VISITS, VISITS.replace("ALT", "AST")]
+        collision = str(uuid.uuid4())
+        barrier = threading.Barrier(2)
+
+        def issue(data):
+            barrier.wait(timeout=5)
+            try:
+                return a.ticket(data, submission=collision)
+            except Blocked:
+                return None
+
+        with ThreadPoolExecutor(2) as pool:
+            tickets = list(pool.map(issue, requests))
+        self.assertEqual(tickets.count(None), 1)
+        loser = tickets.index(None)
+        ticket = tickets[1 - loser]
+        winner = requests[1 - loser]
+        self.assertEqual(a.ticket(winner, submission=collision), ticket)
+        self.assertRaises(Blocked, a.ticket, requests[loser], submission=collision)
+        self.assertRaises(Blocked, a.worker, requests[loser], ticket)
+        self.assertRaises(Blocked, a.worker, winner, dict(ticket, conversation="other"))
+        self.assertEqual(a.head["revision"], 1)
+        self.assertEqual(a.worker(winner, ticket)[0], 0)
+        self.assertEqual(a.worker(winner, ticket), DENIAL)
+        self.assertEqual(scans(a), 1)
 
     def test_uncertain_approval_survives_without_resend_or_reexecution(self):
         for stage in ("compute", "deliver"):
             a, t = self.hold(stage)
             decision = a.approval(t, stage)
             self.assertRaises(Blocked, a.worker, VISITS, t, review=decision, fault="compute")
+            reconcile_injected_stop(a, "compute")
             reservation = a.records()[-1]["Reserve"]
             self.assertEqual(reservation["spent" if stage == "compute" else "delivery_request"],
                              json.loads(decision["payload"]))
@@ -260,6 +373,7 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                 a = self.study()
                 t = a.ticket(VISITS)
                 self.assertRaises(Blocked, a.worker, VISITS, t, fault=phase)
+                reconcile_injected_stop(a, phase)
                 after = phase in ("handoff", "during_write")
                 self.assertIn("Finish" if after else "Reserve", a.records()[-1])
                 self.assertEqual(a.worker(VISITS, t), DENIAL)

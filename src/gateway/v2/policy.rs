@@ -730,8 +730,18 @@ impl Policy {
         expanded.push(step.clone());
         let steps = &expanded;
         receipt.check(&["Q09", "Q10"]);
-        let r = self.source.get(&a.profile).ok_or(Failure::Denied)?;
         let e = &self.evidence;
+        // A known prohibition takes precedence over a separate policy
+        // denial or missing evidence. Only the private receipt differs.
+        receipt.check(&["Q03", "Q04"]);
+        if steps
+            .iter()
+            .flat_map(Step::names)
+            .any(|n| n == e.private_distinct_key)
+        {
+            return Err(Failure::Prohibited);
+        }
+        let r = self.source.get(&a.profile).ok_or(Failure::Denied)?;
         if !a.channels_safe {
             receipt.restricted = Some("unsafe_transcript");
             return Err(Failure::Denied);
@@ -742,14 +752,6 @@ impl Policy {
         }
         if a.assertion != r.assurance {
             return Err(Failure::Evidence);
-        }
-        receipt.check(&["Q03", "Q04"]);
-        if steps
-            .iter()
-            .flat_map(Step::names)
-            .any(|n| n == e.private_distinct_key)
-        {
-            return Err(Failure::Prohibited);
         }
         receipt.check(&["Q08"]);
         let values = output == Output::Values;
