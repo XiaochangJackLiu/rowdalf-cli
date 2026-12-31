@@ -12,8 +12,8 @@ from unittest.mock import patch
 from check_paired import DISCOVER, request, visits
 from driver import Blocked, DENIED, encode
 from exploration import provision
-from fence import BoundaryLost
-from install import sha
+from fence import BoundaryLost, history
+from install import digest, sha
 from lesson import Lesson, REQUESTS, Stopped, material
 from paired import CoverageGap
 
@@ -174,6 +174,69 @@ class Tutorial(unittest.TestCase):
                     self.assertFalse(denial["receipt"]["scan_started"])
                 self.assertFalse((lesson.audit / "02-sent.json").exists())
                 self.assertRaises(Stopped, call, lesson, ("discover",))
+
+    def test_recover_in_a_separate_isolated_enrollment(self):
+        def rediscover(lesson):
+            status, wire = call(lesson, ("describe", "ADLB"))
+            self.assertEqual(status, 0)
+            terms = json.loads(wire)["result"]["fields"][0]["codelist"]["terms"]
+            status, pairs = call(lesson, query=request("A", DISCOVER, mode="values"))
+            self.assertEqual(status, 0)
+            known = {item["code"] for item in terms}
+            novel, = [row for row in json.loads(pairs)["result"]["rows"] if row[0] not in known]
+            status, answer = call(lesson, query=request("A", visits(novel[0]), mode="values"))
+            self.assertEqual(status, 0)
+            return novel, json.loads(answer)["result"]["rows"]
+
+        def preserved(study):
+            self.assertEqual(study.head, history(study))
+            paths = [study.checkpoint, study.interlock, study.suspended, study.root / "state/suspended",
+                     study.root / "audit/events.jsonl", study.root / "state/audience.sqlite3"]
+            return {p: digest(p) for p in paths}
+
+        with Lesson(WORK, "A") as first:
+            self.assertEqual(rediscover(first), (["ZX", "Example"], [["Week 4", 4]]))
+            call(first, query=request("A", DISCOVER))
+            verify_audit(first)
+            obsolete = next(iter(first.pair.handles.items()))
+            original = first.pair.studies
+            manifest = json.loads((WORK / "manifest.json").read_bytes())
+            fixtures = WORK / manifest["fixture_root"]
+            saved = [s.file.read_bytes() for s in original]
+            for s, variant in zip(original, ("changed", "changed_twin"), strict=True):
+                s.file.write_bytes((fixtures / variant / "adlb.json").read_bytes())
+            question = request("A", DISCOVER, mode="values")
+            self.assertRaises(BoundaryLost, call, first, (), question)
+            self.assertRaises(Stopped, call, first, ("discover",))
+            self.assertFalse((first.audit / "05-prepared.json").exists())
+            # The paired dispatch halts on the first failure. Have a trusted
+            # negative probe witness the other replacement privately as well.
+            self.assertEqual(original[1].ask(question), (3, DENIED))
+            for study, data in zip(original, saved, strict=True):
+                self.assertFalse(study.records()[-1]["Denial"]["receipt"]["scan_started"])
+                study.file.write_bytes(data)
+                self.assertRaises(Blocked, study.ask, question)
+            checkpoints = [preserved(s) for s in original]
+            evidence = {p: digest(p) for p in first.audit.iterdir()}
+
+        # Only this trusted test sees both histories. No answers, aliases,
+        # handles or participant transcripts carry over to the next audience.
+        with Lesson(WORK, "A", case="changed") as second:
+            for old, new in zip(original, second.pair.studies, strict=True):
+                self.assertEqual(old.binding["family"], new.binding["family"])
+                for field in ("principal", "audience", "cut"):
+                    self.assertNotEqual(old.binding[field], new.binding[field])
+                self.assertNotEqual(old.enrollment, new.enrollment)
+                self.assertNotEqual(old.authority, new.authority)
+            for token in obsolete:
+                negative = request("A", ("SELECT PARAM FROM RESULT_REF", None), token=token)
+                self.assertEqual(second.pair.ask(negative), (3, DENIED))
+                self.assertTrue(all(not s.records()[-1]["Denial"]["receipt"]["scan_started"]
+                                    for s in second.pair.studies))
+            self.assertEqual(rediscover(second), (["ZX", "Example"], [["Week 2", 2]]))
+            verify_audit(second)
+        self.assertEqual(checkpoints, [preserved(s) for s in original])
+        self.assertEqual(evidence, {p: digest(p) for p in first.audit.iterdir()})
 
     def test_audit_and_final_liveness_are_mandatory(self):
         for route in ("static", "query", "adapter"):

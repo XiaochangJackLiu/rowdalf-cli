@@ -35,7 +35,7 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
 """
 
 
-def profile(condition):
+def profile(condition, *, changed=False):
     if condition not in ("A", "B", "C"):
         raise ValueError("unrecognized exercise")
     rules = (DEFINITION.replace("adlb-synthetic-1", "adlb-exploration-1")
@@ -44,6 +44,12 @@ def profile(condition):
     assert rules.count("deliver = true") == 1
     if condition == "C":
         rules = rules.replace("deliver = true", "deliver = false")
+    if changed:
+        # A separately isolated training audience. No participant or history
+        # is migrated. Keep the family name so related cuts remain explicit.
+        rules = (rules.replace('cut = "locked-input-1"', 'cut = "locked-input-2"')
+                 .replace('audience = "isolated-lab"', 'audience = "changed-lab"')
+                 .replace('principal = "synthetic-agent"', 'principal = "second-agent"'))
     return rules + HANDLES
 
 
@@ -65,7 +71,8 @@ def catalog_digest(released):
 
 def provision(work, variant, condition, *, released=True, expires=None):
     central = ORGANIZATION + ('release=["ADLB.PARAMCD"]\n' if released else "")
-    study = Audience(work, variant, "json", profile(condition), central)
+    changed = variant in ("changed", "changed_twin")
+    study = Audience(work, variant, "json", profile(condition, changed=changed), central)
     study.deployment["catalog_digest"] = catalog_digest(released)
     if released:
         clinical = study.root / "clinical.toml"

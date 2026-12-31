@@ -168,6 +168,57 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                     self.assertEqual(a.worker(VISITS, t, review=a.approval(t, stage)), DENIAL)
                     self.assertEqual(scans(a), int(stage == "deliver"))
 
+    def test_spent_authorization_survives_restart_with_live_new_recipient(self):
+        for stage in ("compute", "deliver"):
+            with self.subTest(stage=stage):
+                a, t = self.hold(stage)
+                original = a.approval(t, stage)
+                key = json.loads(original["payload"])["authorization"]
+                self.assertEqual(a.worker(VISITS, t, review=original),
+                                 SUCCESS if stage == "deliver" else DENIAL)
+                if stage == "compute":
+                    self.assertEqual(a.worker(VISITS, t, review=a.approval(t, "deliver")), SUCCESS)
+                # Every dispatch reopens the worker and its ledger. Drop all
+                # transient recipient state as well. There is no old ticket in
+                # this new review. Only the authorization ID is reused.
+                a.connect()
+                a.deadlines.clear()
+
+                def next_hold():
+                    new = a.ticket(VISITS)
+                    self.assertNotEqual(t["recipient"], new["recipient"])
+                    self.assertNotEqual(t["submission"], new["submission"])
+                    self.assertEqual(a.worker(VISITS, new), DENIAL)
+                    if stage == "deliver":
+                        self.assertEqual(a.worker(VISITS, new, review=a.approval(new, "compute")), DENIAL)
+                    self.assertEqual(a.records()[-1], "Connected")
+                    self.assertTrue(a.live(new))
+                    return new
+
+                fresh = next_hold()
+                duplicate = a.approval(fresh, stage, authorization=key)
+                before = scans(a)
+                self.assertEqual(a.worker(VISITS, fresh, review=duplicate), DENIAL)
+                refusal = a.records()[-1]["Denial"]
+                self.assertEqual(refusal["reason"], "review_closed")
+                self.assertEqual(refusal["approval"], json.loads(duplicate["payload"]))
+                # An invalid continuation cannot establish a new cohort.
+                # The preceding hold already bound this ticket and recipient.
+                self.assertEqual(refusal["ticket"], fresh)
+                self.assertIn("bind", a.trace)
+                self.assertTrue(a.live(fresh))
+                self.assertEqual(scans(a), before)
+                self.assertEqual(sum(record[k]["spent"]["authorization"] == key
+                                     for record in a.records() for k in ("Reserve", "Finish")
+                                     if k in record and record[k]["spent"]), 1)
+                # The restarted installation still accepts a fresh approval.
+                fresh = next_hold()
+                approved = a.worker(VISITS, fresh, review=a.approval(fresh, stage))
+                if stage == "compute":
+                    self.assertEqual(approved, DENIAL)
+                    approved = a.worker(VISITS, fresh, review=a.approval(fresh, "deliver"))
+                self.assertEqual(approved, SUCCESS)
+
     def test_disconnect_deadline_rejection_and_history_are_terminal(self):
         for stage in ("compute", "deliver"):
             for mode in ("lost", "new_socket", "timeout", "declined", "self", "expired",

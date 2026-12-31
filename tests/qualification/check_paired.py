@@ -314,17 +314,28 @@ class Rehearsal(unittest.TestCase):
             with self.subTest(condition=condition):
                 with Paired(WORK, condition) as first:
                     wire = first.ask(request(condition, DISCOVER))[1]
-                    stale = json.loads(wire)["result"]["result_ref"]
+                    parent = json.loads(wire)["result"]["result_ref"]
+                    first.ask(request(condition, refine, token=parent))
+                    stale = [token for pair in first.handles.items() for token in pair]
+                    self.assertEqual(len(set(stale)), 4)
                 with Paired(WORK, condition, case="changed") as second:
-                    for op in ("validate", "query"):
-                        self.assertEqual(second.ask(request(condition, refine, token=stale, op=op)),
-                                         (3, DENIED))
+                    # The trusted test injects every old parent and child on
+                    # both sides, including the side on which it was issued.
+                    # No old mapping may become a new issuance.
+                    for token in stale:
+                        for op in ("validate", "query"):
+                            self.assertEqual(second.ask(request(condition, refine, token=token, op=op)),
+                                             (3, DENIED))
+                            for s in second.studies:
+                                denial = s.records()[-1]["Denial"]
+                                self.assertEqual(denial["reason"], "denied")
+                                self.assertFalse(denial["receipt"]["scan_started"])
                     self.assertEqual(second.handles, {})
                     wire = second.ask(request(condition, DISCOVER))[1]
                     fresh = json.loads(wire)["result"]["result_ref"]
-                    self.assertNotEqual(stale, fresh)
+                    self.assertNotIn(fresh, stale)
                     self.assertEqual(second.ask(request(condition, refine, token=fresh))[0], 0)
-                    self.assertEqual(second.ask(request(condition, refine, token=stale)), (3, DENIED))
+                    self.assertEqual(second.ask(request(condition, refine, token=parent)), (3, DENIED))
 
     def test_lineage_bound_precedes_unsupported_result_or_subject_filter(self):
         refine = ("SELECT DISTINCT PARAMCD, PARAM FROM RESULT_REF",
