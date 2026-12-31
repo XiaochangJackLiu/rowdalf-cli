@@ -23,6 +23,12 @@ Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a
 5. **Relate clinical datasets.** [Multi-dataset queries](design/DS-00013-query-engine.md#multi-dataset-queries) are required in the product. Keep linkage keys private and authorize the relationship and result together. The current CLI supports a single dataset per query.
 6. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
 
+## How to justify a built-in safeguard
+
+Every built-in safeguard needs a **specific patient-level disclosure scenario, a reproducible synthetic example and a deterministic way to verify protection**. Show what the agent knows, what it could learn, and which observable difference would fail the check. Include a permitted question the control must still answer. Study-specific restrictions such as blinding belong in organization policy.
+
+The [draft protection boundary](design/DS-00014-query-result-risks.md#proposed-protection-boundary) separates direct disclosure, indirect inference risks and limits on the product guarantee. The proposed baseline starts with the protocol, specifications and ordinary clinical knowledge. An agent also learns from the answers and refusals it receives. The baseline leaves the approved history and deployment safeguards in force.
+
 ## One agent from setup to programming
 
 > Configure a laboratory report with the appropriate visit choices for each test.

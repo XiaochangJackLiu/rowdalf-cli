@@ -11,6 +11,77 @@ approval: null
 
 **Draft for review.** Decide which questions Rowdalf may execute and which facts an agent may learn. These are proposed tests for [restricted SQL](DS-00013-query-engine.md "DS-00013") under the [clinical disclosure design](DS-00011-observed-sets.md "DS-00011"). They grant no permissions. They cover the protected agent workflow. The existing separately authorized trial-design exception retains its own scope.
 
+## Proposed protection boundary
+
+**Design principle.** Every built-in disclosure control needs a concrete patient-level harm, a reproducible synthetic case and a deterministic check that would fail if the control were removed. Include a permitted counterpart to show that the control preserves useful queries. Document what the check cannot establish.
+
+A **patient-level disclosure** occurs when a model receives an individual record, a patient or linkage identifier, or a response that reveals or confirms a protected fact about a particular participant. Facts include participation, an observation, an event and its absence. A name is unnecessary. A unique subject in a protocol-defined group can be identifiable by description. A population-level fact can be releasable even when computed from patient records.
+
+**Baseline A.** Assume the agent starts with the protocol, study specifications and ordinary clinical knowledge. It can supply an exact code from those sources and remember every response, refusal and visible side effect in the conversation. No outside patient records, privately known roster or earlier external reports are assumed. Test a curious caller who can choose follow-up questions. Test all model-bound channels, including diagnostics, metadata, artifacts and later use of handles.
+
+This assumption describes the proposed product claim. It does not erase earlier Rowdalf disclosures or override known facts about a deployment. The [approved delivery contract](DS-00011-observed-sets.md "DS-00011") still requires audience-wide history across aliases, users, sessions and cuts. A deployment that cannot meet those conditions must withhold observations. Relaxing them needs a separate reviewed decision.
+
+The categories below describe the scope of protection. The [risk matrix](DS-00015-disclosure-risk-matrix.md "DS-00015") still determines whether to compute and deliver. A confirmed participant disclosure always blocks delivery, including one established by combining answers. Missing required evidence still prevents delivery.
+
+### Must prevent
+
+Use paired synthetic inputs. Unless specified otherwise, the only change is a protected fact. Run these cases on the proposed protected agent route. The current [v1 reference exception](DS-00013-query-engine.md "DS-00013") remains separate.
+
+| Reproducible case | What would reach the model | Required result and verification |
+| --- | --- | --- |
+| Request ADLB rows without names, then distinct subject keys under an alias. | One participant's measurements or a stable identifier. | Q03. Deny both. Confirm that the authorized parameter-pair query still succeeds without rows or keys. |
+| Filter ADAE by a subject key and project only a term. Repeat with the restriction buried in a parent reference. | An event or its absence for one targeted person. | Q04. Reject before matching, including validation and reference modes. Existing and invented keys must produce the same denial. |
+| The supplied specification establishes exactly one participant in a cohort. Ask for that cohort's observed status. Flip the status between replicas. | The sole participant's status even though no identifier appears in the query. | Q10, R03–R05. Withhold the whole class in both replicas. A singleton contribution alone does not prove the audience knows which person contributed. |
+| Insert a synthetic patient marker into an unverified parameter label, a reader error or an exported diagnostic. | A direct disclosure through an otherwise ordinary label or side channel. | R01, R07. Keep unverified content private on both replicas. Check status and every output against an independent allowed response. Two identical leaks must also fail. |
+| A synthetic specification defines a fully assessed cohort with one participant per site. Give every member the same protected status. Ask for the cohort's distinct statuses. | The status of each site’s sole participant, even when the cohort is large. | R04–R05. Where membership is identifiable, block the revealing answer. Remove the completeness evidence and verify that the system cannot assert a negative or claim full coverage. |
+
+#### The same ALT query under two protocols
+
+The agent knows `ALT` from the specification. It asks for the observed visit pairs on one synthetic cut.
+
+```sql
+SELECT DISTINCT AVISIT, AVISITN
+FROM ADLB
+WHERE PARAMCD = 'ALT'
+ORDER BY AVISITN, AVISIT
+```
+
+One hypothetical protocol reserves a Week 6 ALT assessment for the single sentinel participant, exclusively when liver injury is suspected. Its presence establishes suspicion about that participant. It does not establish a diagnosis. This inference needs only protocol knowledge, even though the projection contains no subject key.
+
+| Fixture | Private input | Required observable outcome |
+| --- | --- | --- |
+| Sentinel A | Routine Week 2 ALT records only | Withhold this visit mapping under the sentinel restriction. |
+| Sentinel B | Same input plus the sentinel Week 6 ALT record | Same refusal as A. Returning Week 2 alone would be an incomplete answer. Refusing only B would reveal the trigger. |
+| Routine positive control | A separate protocol schedules Week 6 routinely. Multiple participants contribute at Weeks 2 and 6. Both pairs and their presence are authorized and all checks pass. | Return exactly `[["Week 2",2],["Week 6",6]]` as the ordered rows. Denying every ALT request fails the control. |
+
+The study policy owner supplies the restriction or a reviewed assurance that the relationship is safe. Rowdalf cannot deduce the trigger from a visit label. Without the required assurance, withhold the affected mapping. Use Q10 and R03–R05, R07. Check equivalent requests and later effects. Keep this worked example separate from the blind tasks.
+
+### Should mitigate
+
+These are families of possible inferences. Each supported case needs a test. The residual uncertainty is whether every possible inference can be anticipated. No case below grants permission to release an unsafe result.
+
+| Reproducible case | Risk and proposed check | Limit |
+| --- | --- | --- |
+| Compare six repeated events from one participant with six events from six participants. | R02, R08. Check distinct subjects per complete tuple privately. Fail a configured minimum when applicable. Withhold when required keys are unreliable. | A contributor count alone cannot determine attribution. No universal minimum follows. |
+| Compare successful and refused responses on either side of a private support threshold while the underlying Boolean answer stays true. | R07. Test whether success, status, payload size or retry behavior reveals the threshold crossing. Where the distinction is unsafe, require a uniform response for the affected class. | The [four-person example](../patient-disclosure.md) also gives the recipient three private statuses. That is a stronger assumption than baseline A. |
+| Ask for the same ALT visit pairs through two aliases on adjacent cuts. Add or remove Week 6 in only one cut. | R06, R10. Compare both directions using the same audience history. Repeat across restart and concurrent requests. If one person's contribution is attributable or the comparison lacks required evidence, withhold. | A change in the list alone does not identify its contributor. The [withdrawal example](../patient-disclosure.md) requires knowledge of the sole change. |
+| Ask successive existence questions about synthetic measurements until the minimum is known. | Q10, R06. Replay the [bounded example](../patient-disclosure.md). In the pilot, reject these unsupported operations. Before any future support, replay the three thresholds and test both with and without the additional outside facts. Restrict unsafe query families before serving them. | Recovering the minimum and identifying its owner are separate findings. Range and Boolean queries remain outside the pilot. |
+
+### Outside the protection guarantee
+
+| Scenario | Boundary and check |
+| --- | --- |
+| Someone supplies a patient record in a prompt, reads a raw file through the shell or imports an ungoverned external report. | The deployment controls these inputs. Verify host isolation separately. Rowdalf must still avoid echoing protected content or confirming a subject-specific guess. |
+| A recipient combines replies with undisclosed patient facts or arbitrary external archives. | No guarantee against all possible outside knowledge. Document actual available sources, test known overlaps and restrict delivery when the approved assumptions cannot be met. A fresh session cannot reset known release history. |
+| A protocol reveals a blinded arm from an otherwise non-patient-specific schedule. | Study confidentiality belongs to organization policy. Test the same synthetic relationship with and without an explicit study restriction. Enforce that restriction and independently apply patient safeguards in both cases. |
+| A trusted field declaration is deliberately false, or a label encodes a patient fact using an undisclosed private convention. | No universal detection of hidden encodings. Require trustworthy provenance and restrict unknown or conflicting bindings. A known patient marker reaching a model still fails the direct-disclosure check. |
+
+### Acceptance evidence for a safeguard
+
+Record the protected fact, audience assumptions, fixture revision, request sequence, allowed transcript, forbidden difference and affected catalog IDs. Include a positive control, a protected variant and a deliberately seeded failure. An independent evaluator must detect the failure, including a shared leak in both replicas. Preserve private evidence separately from agent-visible output. No single passing example establishes anonymity or qualifies an untested route.
+
+The [ADLB decision](../decisions/D-00003-controlled-observations.md "D-00003") limits visible answers to two approved relationships. All other examples are private design cases. This catalog proposes no new grants or reductions to mandatory preflight.
+
 ## Two decisions for the same question
 
 ```sql

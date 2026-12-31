@@ -4,6 +4,8 @@
 
 The [approved decision](decisions/D-00003-controlled-observations.md) covers only ADLB parameter pairs and ordered visit pairs for one parameter on the same approved cut. The examples below are synthetic thought experiments and exhaustive calculations on small domains. They provide no evidence of CLI enforcement. Boolean queries, numeric range filters and the wider composition policy remain design questions.
 
+Use the [draft protection boundary](design/DS-00014-query-result-risks.md#proposed-protection-boundary) to interpret these experiments. A recipient who knows three participants’ results or exactly whose records disappeared has additional knowledge beyond the proposed baseline. These examples test the limits of the safeguards. They do not establish that every agent can make those inferences.
+
 ## Start with the approved ADLB example
 
 An agent supplies `ALT` from a specification. The proposed query returns the complete set of observed visit pairs.

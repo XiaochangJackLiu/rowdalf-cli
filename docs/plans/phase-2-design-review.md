@@ -4,6 +4,20 @@
 
 The tables below record the questions raised in review and proposed answers for discussion. They do not change an approved document, authorize implementation or permit a participant to see observations. The [qualification record](phase-2-checks.md) tracks actual evidence.
 
+## Which protection claim are we testing?
+
+Review the [proposed protection boundary](../design/DS-00014-query-result-risks.md#proposed-protection-boundary) before choosing controls. Separate baseline cases from stress tests that grant the recipient outside participant information. For example, observing a visit disappear is possible under the baseline. Attributing it to a named participant based on a private withdrawal roster requires more knowledge.
+
+| Review category | What to demonstrate |
+| --- | --- |
+| [Must prevent](../design/DS-00014-query-result-risks.md#must-prevent) | Direct rows, identifiers, targeted answers and established attribution remain unavailable, including through diagnostics. |
+| [Should mitigate](../design/DS-00014-query-result-risks.md#should-mitigate) | Show the specific inferences the safeguards detect and where assessment becomes uncertain. Keep mandatory checks in force. |
+| [Outside the protection guarantee](../design/DS-00014-query-result-risks.md#outside-the-protection-guarantee) | Identify deployment responsibilities and external knowledge that the product cannot control. Enforce known restrictions. |
+
+The [sentinel ALT case](../design/DS-00014-query-result-risks.md#the-same-alt-query-under-two-protocols) tests the baseline on an approved question shape. The protocol alone can make a visit attributable. Specify how study policy communicates that restriction before authorizing the mapping.
+
+**Decision still open.** The owner favors baseline A for the product claim. The approved audience history, review and risk rules still apply. A proposal to narrow any of them must identify the affected scenarios, lost protection and replacement checks before owner review.
+
 ## Four decisions before integrating observed answers
 
 ### 1. Which questions qualify?
