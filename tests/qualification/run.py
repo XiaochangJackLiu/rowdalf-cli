@@ -30,6 +30,7 @@ if __name__ == "__main__":
         run("tests/qualification/controls.py", work, "-v")
         run("tests/qualification/continuity.py", work, "-v")
         run("tests/qualification/check_paired.py", work, "-v")
+        run("tests/qualification/ancestors.py", work)
         run("tests/qualification/compare.py", work, *formats)
         run("tests/qualification/sequences.py", work, *formats)
         run("tests/qualification/events.py", work, *formats)

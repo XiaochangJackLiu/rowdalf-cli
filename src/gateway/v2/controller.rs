@@ -13,6 +13,10 @@ use serde_json::{Value, json};
 use std::time::Instant;
 
 pub(super) trait Session: Anchor {
+    #[cfg(feature = "private-qualification")]
+    fn restricted_ancestor(&self) -> Option<u8> {
+        None
+    }
     fn suspend(&mut self) -> Result<()>;
     fn now(&self) -> u64;
     // Recheck the external binding and active workspace before computation,
@@ -279,6 +283,28 @@ impl Invocation<'_> {
             Ok(p) => p,
             Err(e) => return deny(log, s, t, e, true, review),
         };
+        // Negative qualification only. Resolve actual ownership, expiry and
+        // all ancestors first. Restrict a disposable copy, never a stored
+        // recipe. Even a broken policy cannot authorize this operation.
+        #[cfg(feature = "private-qualification")]
+        if let Some(depth) = s.restricted_ancestor() {
+            let mut restricted = parent.ok_or(Failure::Denied)?;
+            let ancestor = restricted
+                .steps
+                .iter_mut()
+                .rev()
+                .nth(usize::from(depth.checked_sub(1).ok_or(Failure::Denied)?))
+                .ok_or(Failure::Denied)?;
+            ancestor.predicates.push(crate::Equality {
+                column: "USUBJID".into(),
+                value: crate::Scalar::Text("synthetic-control".into()),
+            });
+            let reason = self
+                .prepare(&req, Some(&restricted), &mut log.receipt)
+                .err()
+                .unwrap_or(Failure::Evidence);
+            return deny(log, s, t, reason, true, review);
+        }
         let prepared = match self.prepare(&req, parent.as_ref(), &mut log.receipt) {
             Ok(p) => p,
             Err(e) => return deny(log, s, t, e, true, review),

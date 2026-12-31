@@ -291,7 +291,11 @@ class Audience:
                             continue
                         if event.get("action") in ("response", "evaluator_only"):
                             if event["action"] == "evaluator_only":
-                                assert call["operation"] == "exercise_adverse_events"
+                                if isinstance(call["operation"], dict):
+                                    assert set(call["operation"]) == {"exercise_ancestor"}
+                                    assert event["status"] == 3
+                                else:
+                                    assert call["operation"] == "exercise_adverse_events"
                             elif self.dataset == "adae":
                                 assert event["status"] == 3
                             assert result is None and 0 < event["length"] <= 1 << 20

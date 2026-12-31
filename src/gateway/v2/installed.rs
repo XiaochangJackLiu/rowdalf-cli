@@ -101,6 +101,7 @@ enum Operation {
     Enroll,
     Submit,
     ExerciseAdverseEvents,
+    ExerciseAncestor(u8),
 }
 
 #[derive(Deserialize)]
@@ -208,6 +209,7 @@ struct Live<'a> {
     tx: &'a Transaction<'a>,
     journal: Journal,
     interrupt: bool,
+    restricted_ancestor: Option<u8>,
     recipient: &'a str,
     until: u64,
     handed: bool,
@@ -255,6 +257,9 @@ fn fence<T>(channel: &mut Channel, result: Result<T>) -> Result<T> {
 }
 
 impl Session for Live<'_> {
+    fn restricted_ancestor(&self) -> Option<u8> {
+        self.restricted_ancestor
+    }
     fn suspend(&mut self) -> Result<()> {
         self.channel.suspend()
     }
@@ -307,11 +312,12 @@ impl Session for Live<'_> {
         if status != 3 {
             self.current()?;
         }
-        let action = if self.deployment.binding.dataset == "ADAE" {
-            "evaluator_only"
-        } else {
-            "response"
-        };
+        let action =
+            if self.deployment.binding.dataset == "ADAE" || self.restricted_ancestor.is_some() {
+                "evaluator_only"
+            } else {
+                "response"
+            };
         let header = json!({"action":action,"status":status,"length":bytes.len()});
         self.channel.send(format!("{header}\n").as_bytes())?;
         self.channel.send(bytes)
@@ -533,6 +539,11 @@ fn bound(
         tx: &tx,
         journal: Journal::open(&path)?,
         interrupt: call.interrupt,
+        restricted_ancestor: match call.operation {
+            Operation::ExerciseAncestor(d) if review.is_none() && (1..=31).contains(&d) => Some(d),
+            Operation::ExerciseAncestor(_) => return Err(Failure::Denied),
+            _ => None,
+        },
         recipient: &ticket.recipient,
         until: ticket.until,
         handed: false,
