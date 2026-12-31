@@ -9,6 +9,22 @@ python3.13 -B tests/qualification/run.py --json-only
 
 The short run tests all five checked-in ADLB representations and generates variants as CDISC Dataset-JSON 1.1. For the full run prepare the [native fixture writers](../fixtures/query/README.md), set `READSTAT_WRITER` and `NODE_PATH` for those writers and omit `--json-only`. The full run reproduces the variations as RDS, SAS7BDAT and XPT v5 and v8 too. The runner discards its temporary directory when it finishes. No tool needs a real study, a model, GitHub credentials or production keys.
 
+## Keep a private record
+
+For an assessment run add `--evidence` with a new filename inside an operator-owned directory outside the checkout. The directory must exclude group and other access. For example, after preparing the fixture writers, run
+
+```sh
+umask 077
+record_dir=$(mktemp -d "${TMPDIR:-/tmp}/rowdalf-record.XXXXXXXX")
+python3.13 -B tests/qualification/run.py --evidence "$record_dir/checks.jsonl"
+```
+
+Move the record to protected, durable custody before the temporary area expires. [The exporter](evidence.py) creates a mode 0600 file once, syncs each line and refuses replacement. The first line identifies the mode, revision, platform and reference digests. Each stage records its name, representation where applicable, outcome and duration. Installation records the verified executable, skill, syntax materials and manifest digests. The runner verifies them again at the end.
+
+The `compare` samples are SQL then pipeline milliseconds for each public case. The `sequences` samples cover the named questions only, excluding validation, restart, malformed input and the final control. Compare corresponding entries separately. Preserve the failed suite, format and exit status on a discrepancy. An interrupted file, a `stopped` event or a missing final `completed` means the run cannot pass. Investigate privately and retain the original before any fresh run. Never fill gaps from a retry.
+
+The [export checks](check_evidence.py) cover private permissions, interruption, failure, substitution and malformed timings. The report deliberately omits raw failures, command lines, paths, transcripts, authority keys, results and ledgers. It records engineering evidence only. It cannot replace independently preserved deployment, safety or participant records. Never attach private records to a public issue, PR or artifact.
+
 ## What runs
 
 1. [Installation](install.py) compiles a separate `rowdalf` worker with `private-qualification` in a temporary target directory. It pins two disposable **public** verification keys and the digests of newly generated public inputs. Its manifest records revision, checkout cleanliness, executable and skill digests. Keep the directory private. Never ship this worker, its configuration, test signing material or decision records.
