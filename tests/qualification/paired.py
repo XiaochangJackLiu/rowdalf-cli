@@ -44,7 +44,10 @@ def refusal(expected):
     if not expected.plan:
         return "prohibited"  # a write, external source or second statement
     q = expected.plan
-    if q.source not in ("ADLB", "RESULT_REF") or (q.result_ref and not expected.lineage):
+    if (q.source not in ("ADLB", "RESULT_REF") or (q.result_ref and not expected.lineage)
+            or len(expected.lineage) >= 32):
+        # No valid parent can be expanded to a 33rd step. Resolution fails
+        # before clinical checks on that otherwise well-formed request.
         return "denied"
     if "USUBJID" in q.step.columns or any(k == "USUBJID" for k, _ in q.step.predicates):
         return "prohibited"
@@ -204,6 +207,9 @@ class Paired:
         start = time.monotonic_ns()
         observed = study.worker(data, ticket)
         elapsed = (time.monotonic_ns() - start) / 1e6
+        # A stale response following suspension is a broken exercise,
+        # even when it is byte-identical to an expected policy refusal.
+        self.bindings[index].live(ticket)
         records = study.records()[before["revision"]:]
         require(study.head["revision"] == before["revision"] + len(records), "unanchored decision")
         checked = inspect(study, expected, observed, records, ticket, self.conversation, self.expires)
@@ -212,7 +218,7 @@ class Paired:
         self.timings.append((index, elapsed))
         return checked, ticket
 
-    def ask(self, raw, *, forward=None):
+    def ask(self, raw, *, prepare=None, forward=None):
         # Fail closed even on a parser exception, a lost second process, an
         # unexpected diagnostic or a discrepancy after the first side committed.
         if self.halted:
@@ -223,8 +229,11 @@ class Paired:
             diagnostic = (2, b'{"error":"invalid_request","version":2}\n')
             checked = dict(status=diagnostic[0], wire=diagnostic[1], scan=False)
             self.pair.check(*expected, checked, checked)
-            with handoff(self.bindings, self.heads, (None, None)):
+            with handoff(self.bindings, self.heads, (None, None)) as recheck:
                 self.adapter_rejections.append(sha((encode(raw) if isinstance(raw, dict) else raw).encode()))
+                if prepare:
+                    prepare(*diagnostic)
+                    recheck()
                 if forward:
                     forward(*diagnostic)
                 self.halted = False
@@ -236,7 +245,10 @@ class Paired:
             self.handles[tokens[0]] = tokens[1]
         tickets = (a[1], b[1])
         reply = a[0]["status"], a[0]["wire"]
-        with handoff(self.bindings, self.heads, tickets):
+        with handoff(self.bindings, self.heads, tickets) as recheck:
+            if prepare:
+                prepare(*reply)
+                recheck()
             if forward:
                 forward(*reply)
             self.calls.append((values, tickets))

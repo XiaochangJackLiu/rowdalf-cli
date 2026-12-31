@@ -122,6 +122,7 @@ class Rehearsal(unittest.TestCase):
         with Paired(WORK, "A") as p:
             for sql in ("SELEC A FROM T", "SELECT FROM ADLB", "SELECT PARAM FRM ADLB",
                         "SELECT PARAM ADLB", "SELECT * FROM 'file'",
+                        "SELECT * FROM file:///example.json",
                         "SELECT PARAM FORM ADLB", "SELECT PARAM", "SELECT PARAM FROM",
                         "SELECT PARAM FROM ADLB WHERE PARAM =", "SELECT PARAM FROM ADLB WHERE PARAM",
                         "SELECT PARAM FROM ADLB ORDER PARAM", "SELECT PARAM FROM ADLB WHERE PARAM = '",
@@ -210,6 +211,40 @@ class Rehearsal(unittest.TestCase):
                 for study in (first, second):
                     self.assertIn("Delivered", study.records()[-1]["Finish"]["outcome"])
 
+    def test_permissions_are_part_of_authority(self):
+        for path, mode in (("clinical.toml", 0o666), ("state", 0o755), ("audit", 0o755),
+                           ("audit/events.jsonl", 0o644), ("workspaces", 0o777)):
+            with self.subTest(path=path), Paired(WORK, "A") as p:
+                first, second = p.studies
+                original = second.worker
+                sent = []
+
+                def loss(*args, **kwargs):
+                    (first.root / path).chmod(mode)
+                    return original(*args, **kwargs)
+
+                with patch.object(second, "worker", loss):
+                    with self.assertRaises(BoundaryLost):
+                        p.ask(request("A", DISCOVER), forward=lambda *v: sent.append(v))
+                self.assertEqual(sent, [])
+                self.assertTrue(p.halted)
+
+    def test_final_liveness_follows_slow_checks(self):
+        with Paired(WORK, "A") as p:
+            first, last = p.bindings
+            original = last.check
+            sent = []
+
+            def disconnect(*args):
+                original(*args)
+                first.study.receiver.close()
+
+            with patch.object(last, "check", disconnect):
+                with self.assertRaises(BoundaryLost):
+                    p.ask(request("A", DISCOVER), forward=lambda *v: sent.append(v))
+            self.assertEqual(sent, [])
+            self.assertTrue(p.halted)
+
     def test_stale_denial_cannot_count_as_a_policy_refusal(self):
         with Paired(WORK, "C") as p:
             study = p.studies[1]
@@ -257,6 +292,32 @@ class Rehearsal(unittest.TestCase):
                     self.assertNotEqual(stale, fresh)
                     self.assertEqual(second.ask(request(condition, refine, token=fresh))[0], 0)
                     self.assertEqual(second.ask(request(condition, refine, token=stale)), (3, DENIED))
+
+    def test_lineage_bound_precedes_unsupported_result_or_subject_filter(self):
+        refine = ("SELECT DISTINCT PARAMCD, PARAM FROM RESULT_REF",
+                  "RESULT_REF | distinct PARAMCD, PARAM")
+        subject = ("SELECT PARAM FROM RESULT_REF WHERE USUBJID = 'forbidden'",
+                   "RESULT_REF | where USUBJID = 'forbidden' | select PARAM")
+
+        def exercise(condition):
+            with Paired(WORK, condition) as p:
+                wire = p.ask(request(condition, DISCOVER))[1]
+                for _ in range(31):
+                    token = json.loads(wire)["result"]["result_ref"]
+                    wire = p.ask(request(condition, refine, token=token))[1]
+                token = json.loads(wire)["result"]["result_ref"]
+                self.assertEqual(len(p.handles), 32)
+                for op in ("validate", "query"):
+                    for question, mode in ((refine, "values"), (subject, "reference")):
+                        test = request(condition, question, mode=mode, token=token, op=op)
+                        self.assertEqual(p.ask(test), (3, DENIED))
+                        for replica in p.studies:
+                            denial = replica.records()[-1]["Denial"]
+                            self.assertEqual(denial["reason"], "denied")
+                            self.assertFalse(denial["receipt"]["scan_started"])
+
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(exercise, "AB"))
 
     def test_final_write_failure_is_terminal_and_committed(self):
         with Paired(WORK, "A") as p:

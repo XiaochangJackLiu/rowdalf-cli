@@ -108,6 +108,8 @@ fn syntax_and_unsupported_and_prohibited_are_distinct() {
         "SELECT X FROM T; SELECT Y FROM T",
         "SELECT A FROM 'file'",
         "SELECT * FROM 'file'",
+        "SELECT * FROM file:///example.json",
+        "SELECT PARAMCD FROM https://example.invalid/data",
         "SELECT COUNT(*) FROM read_csv('file')",
         "SELECT * FROM T JOIN '/data'",
         "SELECT * FROM ./file",

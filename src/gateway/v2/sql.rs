@@ -124,6 +124,12 @@ fn outside_source(tokens: &[Token]) -> bool {
                 ] => true,
                 [Token::Word(name), ..] if name.value.contains(['/', '\\', '.']) => true,
                 [Token::Word(_), Token::Period | Token::Div, ..] => true,
+                [
+                    Token::Word(_),
+                    Token::Colon,
+                    Token::Div | Token::DuckIntDiv,
+                    ..,
+                ] => true,
                 [Token::Word(name), Token::LParen, ..] => {
                     name.value.to_ascii_uppercase().starts_with("READ_")
                 }
