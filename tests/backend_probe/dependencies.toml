@@ -1,0 +1,22 @@
+[features]
+fusion = ["dep:datafusion","dep:tokio"]
+lazy = ["dep:polars"]
+duck = ["dep:duckdb"]
+[dependencies.datafusion]
+version = "=52.3.0"
+default-features = false
+optional = true
+[dependencies.tokio]
+version = "1"
+features = ["rt"]
+optional = true
+[dependencies.polars]
+version = "=0.52.0"
+default-features = false
+features = ["lazy"]
+optional = true
+[dependencies.duckdb]
+version = "=1.4.4"
+default-features = false
+features = ["bundled"]
+optional = true

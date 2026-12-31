@@ -1,0 +1,59 @@
+name: Synthetic Rust backend comparison
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/backend_probe/**'
+      - '.github/workflows/backend-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # A PR path filter looks at the entire PR. Compile the optional engines only
+  # when this push actually changes the experiment, or on manual dispatch.
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.select.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        env:
+          PREVIOUS: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$PREVIOUS" ] && git diff --quiet "$PREVIOUS" "$HEAD_SHA" -- tests/backend_probe .github/workflows/backend-probe.yml; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  compare:
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [direct, fusion, lazy, duck]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Measure cold process, memory and bounded outcomes
+        env:
+          ENGINE: ${{ matrix.engine }}
+          CARGO_BUILD_JOBS: '2'
+        run: python tests/backend_probe/run.py --engine "$ENGINE"

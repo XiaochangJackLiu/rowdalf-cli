@@ -1,6 +1,6 @@
 # Phase 2 · Read-only clinical queries
 
-**Design review · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
+**Implementation in progress · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
 
 An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. Restricted SQL is the primary agent interface.
 
@@ -53,7 +53,7 @@ Retain the approved [inference](../design/DS-00005-semantic-inference.md) and [a
 
 ## Implementation order
 
-Track the [milestone](../milestones/M-00001-controlled-queries.md) in one draft PR. Each step needs evidence before its dependent step can pass. The sequence below describes future work. No implementation or qualification is authorized by this plan.
+Track the [milestone](../milestones/M-00001-controlled-queries.md) in one draft PR. The owner authorized implementation and independent review. Each step needs evidence before its dependent step can pass. Keep observations inside private synthetic verification until separate deployment authorization and installed preflight.
 
 1. **Fix the scope and expected answers.** Use the [synthetic ADLB policy and expected outcomes](../design/DS-00016-variable-classification.md#synthetic-adlb-policy-v1) to check the exact plans and continuity rules in the [design review](phase-2-design-review.md#four-decisions-before-integrating-observed-answers). Prepare matched synthetic ADLB and ADAE fixtures with an independent answer key, including a new code, missing values, repeated events, disallowed relationships, absence, changed cuts and revocation. Keep the key and protected variants outside every participant environment.
 2. **Freeze the query and controller contracts.** Resolve controller ownership, recovery and review continuation alongside SQL semantics. Both designs depend on independent reference cases. Test the [proposed SQL envelope and reference boundary](../design/DS-00013-query-engine.md#protocol-and-references), typed equality, ordering, limits and failure semantics against the fixtures. Compare candidate engines with native inputs, resource measurements and the future join cases. Record the parser, backend and bounds before integrating. Keep the pipeline comparator in the experiment.

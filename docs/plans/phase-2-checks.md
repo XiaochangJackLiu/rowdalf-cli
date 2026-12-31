@@ -4,6 +4,12 @@
 
 ## What the evidence covers
 
+### Synthetic query inputs
+
+At [e1afced](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/e1afcedf2fdf802a50e052ff1d337a2ea50f844270b8e545a78262bafa2765e1), `cargo test --locked --lib query_inputs` on Apple Silicon macOS checked all ten [synthetic ADLB and ADAE files](../../tests/fixtures/query/README.md). The readers agreed on the reference values and row order for RDS, SAS7BDAT, XPT v5 and v8, and CDISC Dataset-JSON 1.1. The independent [review vectors](../../tests/query_oracle/README.md) include 88 pilot decisions, 14 engine cases, eight join diagnostics and nine policy cases. The five checks in `python3 -B tests/query_oracle/check_oracle.py` verified the reference and caught all eight seeded discrepancies. These checks establish the worked examples only. Keep the unseen fixtures and reference separate.
+
+### Earlier workspace baseline
+
 The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the workspace walkthrough matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
 
 No result below qualifies the [proposed engine operations](../design/DS-00013-query-engine.md#acceptance-cases) or [new disclosure rules](../design/DS-00011-observed-sets.md). Record the candidate, policy, skill, platform and fixture versions for each new check.
