@@ -59,6 +59,22 @@ def reconcile_injected_stop(study, fault):
 
 
 class Controls(unittest.TestCase):
+    def test_enrollment_failure_is_diagnostic_only_and_terminal(self):
+        with Audience(WORK) as study:
+            competing = study.file.with_name("AdLb.XpT")
+            competing.touch()
+            self.assertRaises(Blocked, study.enroll)
+            self.assertEqual(study.trace, ["open", "resolve"])
+            self.assertEqual(study.head["revision"], 0)
+            self.assertIsNone(study.authority)
+            self.assertFalse(study.summaries)
+            audit = (study.root / "audit/events.jsonl").read_bytes().splitlines()
+            self.assertEqual([json.loads(line)["response_category"] for line in audit], ["denied"] * 2)
+            self.assertFalse(any(b"resolve" in line for line in audit))
+            competing.unlink()
+            self.assertRaises(Blocked, study.enroll)
+            self.assertEqual(study.head["revision"], 0)
+
     def study(self, *, review=False, policy=None):
         a = self.enterContext(Audience(WORK, policy=policy or (REVIEW if review else DEFINITION)))
         a.assurance["review_available"] = review

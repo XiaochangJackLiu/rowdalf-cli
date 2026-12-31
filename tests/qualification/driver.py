@@ -9,7 +9,6 @@ import json
 import os
 from pathlib import Path
 import select
-import shutil
 import socket
 import sqlite3
 import subprocess
@@ -108,7 +107,8 @@ class Audience:
         input_name = f"{variant}/{self.dataset}.{suffix}"
         fixture = work / manifest["fixture_root"] / input_name
         self.file = lab / (self.dataset + "." + suffix.split(".")[-1])
-        shutil.copyfile(fixture, self.file)
+        # Publish and sync the entire synthetic file before binding identity.
+        write_secure(self.file, fixture.read_bytes(), exclusive=True)
         assert digest(self.file) == manifest["inputs"][input_name]
         uid = os.geteuid()
         (self.root / "config.toml").write_text(
@@ -285,8 +285,17 @@ class Audience:
                         if not line:
                             break
                         event = json.loads(line)
+                        if event.get("action") == "initialization_failed":
+                            assert (call["operation"] == "enroll" and result is None
+                                    and set(event) == {"action", "stage"} and self.trace == ["open"])
+                            assert event["stage"] in {"initialize", "resolve", "fields", "identity",
+                                                      "input", "schema", "descriptor", "sas_metadata",
+                                                      "registration"}
+                            self.trace.append(event["stage"])
+                            continue
                         if event.get("action") == "enrolled":
-                            assert call["operation"] == "enroll" and result is None
+                            assert (call["operation"] == "enroll" and result is None
+                                    and self.trace == ["open", "advance"])
                             result = event
                             continue
                         if event.get("action") in ("response", "evaluator_only"):

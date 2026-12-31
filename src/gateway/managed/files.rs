@@ -128,15 +128,18 @@ pub(super) fn inspect(
     id: &str,
     g: &Grant,
 ) -> Result<(super::super::source::Source, Registration)> {
+    enrollment_stage!("resolve");
     let located = resolve(ctx, id, g)?;
     if g.fields.is_empty() || g.fields.keys().any(|k| !component(k)) {
         return Err(Error::Denied);
     }
     let binding = Binding::managed(located.path, g.format, located.catalog, g.domains.clone());
     let (source, schema) = binding.inspect_member(id).map_err(|_| Error::Denied)?;
+    enrollment_stage!("identity");
     if resolve(ctx, id, g)?.identity != located.identity {
         return Err(Error::Denied);
     }
+    enrollment_stage!("registration");
     for (name, kind) in &g.fields {
         if !schema
             .fields
@@ -163,6 +166,7 @@ pub(super) fn schema(
     let located = resolve(ctx, id, g)?;
     let binding = Binding::managed(located.path, g.format, None, Map::new());
     let (_, schema) = binding.inspect_member(id).map_err(|_| Error::Denied)?;
+    enrollment_stage!("identity");
     if resolve(ctx, id, g)?.identity != located.identity {
         return Err(Error::Denied);
     }

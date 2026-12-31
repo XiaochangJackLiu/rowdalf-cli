@@ -306,8 +306,10 @@ impl Binding {
     }
 
     fn checked_schema(self, member: Option<&str>) -> Result<(Source, Schema)> {
+        enrollment_stage!("input");
         let (content, inspected) =
             self.with_inputs(None, |file, catalog| self.read_schema(file, catalog))?;
+        enrollment_stage!("schema");
         if let (Some(expected), Some(actual)) = (member, inspected.member.as_deref())
             && !expected.eq_ignore_ascii_case(actual.trim_end())
         {
@@ -359,11 +361,16 @@ impl Binding {
     }
 
     fn read_schema(&self, file: &mut File, catalog: Option<&File>) -> Result<Inspected> {
+        enrollment_stage!("schema");
         let mut r_object = None;
         let mut json_rows = None;
         let (schema, member) = match self.format {
             Format::Sas7bdat => {
-                let mut table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
+                enrollment_stage!("descriptor");
+                let path = descriptor(file)?;
+                enrollment_stage!("sas_metadata");
+                let mut table = Dataset::open(path).map_err(|_| Error::Denied)?;
+                enrollment_stage!("schema");
                 if let Some(c) = catalog {
                     table
                         .attach_catalog(descriptor(c)?)

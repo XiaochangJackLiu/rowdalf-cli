@@ -470,15 +470,21 @@ fn bound(
         }
         let request = json!({"version":1,"command":{"op":"initialize","base":0,"epoch":d.binding.epoch,"datasets":[d.binding.dataset]}});
         let mut private = Vec::new();
-        if gateway::process(
+        enrollment_stage!("initialize");
+        let initialized = gateway::process(
             root,
             uid,
             Some(workspace),
             Interface::Data,
             request.to_string().as_bytes(),
             &mut private,
-        )? != 0
-        {
+        );
+        if !matches!(initialized, Ok(0)) {
+            // Only the authenticated supervisor sees this finite diagnostic.
+            // It never contains source names, reader errors or a response.
+            let event =
+                json!({"action":"initialization_failed","stage":gateway::ENROLLMENT_STAGE.get()});
+            channel.send(format!("{event}\n").as_bytes())?;
             return Err(Failure::Denied);
         }
         guard = Guard::enter(&ctx, &mut db)?.ok_or(Failure::Denied)?;

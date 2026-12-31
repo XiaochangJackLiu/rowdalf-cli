@@ -1,3 +1,22 @@
+// One authenticated enrollment per private process. Record only a fixed
+// checkpoint name. Ordinary builds have no observer or diagnostic output.
+#[cfg(all(
+    feature = "private-qualification",
+    any(target_os = "linux", target_os = "macos")
+))]
+thread_local! {
+    static ENROLLMENT_STAGE: std::cell::Cell<&'static str> = const { std::cell::Cell::new("initialize") };
+}
+macro_rules! enrollment_stage {
+    ($stage:literal) => {
+        #[cfg(all(
+            feature = "private-qualification",
+            any(target_os = "linux", target_os = "macos")
+        ))]
+        crate::gateway::ENROLLMENT_STAGE.set($stage);
+    };
+}
+
 mod audit;
 mod config;
 mod data;

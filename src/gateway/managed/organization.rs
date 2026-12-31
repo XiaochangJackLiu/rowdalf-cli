@@ -281,6 +281,7 @@ impl Organization {
     }
 
     pub fn compile(&self, ctx: &Context<'_>, id: &str) -> Result<Grant> {
+        enrollment_stage!("resolve");
         let collection = self.members.get(id).ok_or(Error::Denied)?;
         let format = self.format(ctx, id, collection)?;
         let p = &self.policy;
@@ -297,6 +298,7 @@ impl Organization {
             conventions: Map::new(),
         };
         let schema = files::schema(ctx, id, &g)?;
+        enrollment_stage!("fields");
         for f in schema.fields {
             let name = f.name;
             let key = format!("{id}.{name}");
