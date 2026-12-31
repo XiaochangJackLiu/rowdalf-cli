@@ -29,6 +29,20 @@ def generate(out, native=True):
     base = json.loads((FIXTURES / "query/adlb.json").read_bytes())
     assert [c["name"] for c in base["columns"]] == cases["ADLB_columns"]
     paths = []
+    # Two public versions of a worked example, each with a protected twin.
+    # Both versions have the same *individual* parameter and visit lists.
+    # Only the associations differ. Neither is a held-out assignment.
+    for case in ("lesson", "changed"):
+        rows = base["rows"]
+        if case == "changed":
+            positions = {2: ("Week 4", 4), 4: ("Week 2", 2), 10: ("Week 10", 10)}
+            rows = [row[:3] + list(positions[row[4]]) + row[5:] for row in rows]
+        twin = [["copy-" + row[0], *row[1:5], None] for row in reversed(rows)]
+        twin.extend([twin[0], twin[1]])
+        for variant, cells in ((case, rows), (case + "_twin", twin)):
+            folder = out / variant
+            folder.mkdir()
+            (folder / "adlb.json").write_text(json.dumps(dict(base, rows=cells, records=len(cells))))
     for variant, rows in cases["ADLB"].items():
         folder = out / variant
         folder.mkdir()
