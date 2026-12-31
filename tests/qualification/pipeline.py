@@ -3,7 +3,7 @@ import json
 import re
 
 NAME = r'(?:[A-Za-z_][A-Za-z_0-9]*|"[A-Za-z_][A-Za-z_0-9]*")'
-SCALAR = r"(?:'(?:[^']|'')*'|true|false|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)"
+SCALAR = r"(?:'(?:[^']|'')*'|true|false|-?[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)"
 EQUALITY = rf"{NAME}\s*=\s*{SCALAR}"
 FILTER = rf"{EQUALITY}(?:\s+and\s+{EQUALITY})*"
 NAMES = rf"{NAME}(?:\s*,\s*{NAME})*"

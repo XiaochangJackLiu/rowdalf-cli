@@ -68,15 +68,38 @@ fn keep_exact_names_literals_repeated_filters_and_resolved_order() {
 }
 
 #[test]
-fn syntax_and_unsupported_and_prohibited_are_distinct() {
-    for q in [
-        "SELEC DISTINCT X FROM T",
-        "SELECT FROM D",
-        "SELECT X FROM",
-        "SELECT X FROM T WHERE X =",
-        "SELECT X FROM T WHERE X='oops",
+fn sql_integers_preserve_decimal_value_and_literal_class() {
+    for (token, exact) in [
+        ("-0", json!(0)),
+        ("02", json!(2)),
+        ("-002", json!(-2)),
+        ("'02'", json!("02")),
+        ("-9223372036854775808", json!(i64::MIN)),
+        ("18446744073709551615", json!(u64::MAX)),
+        ("02.0", json!(2.0)),
+        ("02e0", json!(2.0)),
     ] {
-        assert_eq!(parse(q).err(), Some(Failure::Syntax), "{q}");
+        let plan = parse(&format!("SELECT A FROM D WHERE A={token}")).unwrap();
+        let actual = serde_json::to_value(&plan.step.predicates[0].value).unwrap();
+        assert_eq!(actual, exact, "{token}");
+    }
+}
+
+#[test]
+fn syntax_and_unsupported_and_prohibited_are_distinct() {
+    for (q, hint) in [
+        ("SELEC DISTINCT X FROM T", Hint::Select),
+        ("SELECT FROM D", Hint::Identifier),
+        ("SELECT X FROM", Hint::Identifier),
+        ("SELECT X", Hint::From),
+        ("SELECT X FRM T", Hint::From),
+        ("SELECT X FORM T", Hint::From),
+        ("SELECT X FROM T WHERE X", Hint::Equality),
+        ("SELECT X FROM T WHERE X =", Hint::Literal),
+        ("SELECT X FROM T ORDER X", Hint::By),
+        ("SELECT X FROM T WHERE X='oops", Hint::Malformed),
+    ] {
+        assert_eq!(parse(q).err(), Some(Failure::Syntax(hint)), "{q}");
     }
     for q in [
         "DELETE FROM T",
@@ -102,6 +125,9 @@ fn syntax_and_unsupported_and_prohibited_are_distinct() {
         "SELECT A FROM T WHERE A=1 OR A=2",
         "SELECT X FROM T ORDER BY X,X",
         "SELECT A FROM T WHERE X=18446744073709551616",
+        "SELECT A FROM T WHERE X=-9223372036854775809",
+        "SELECT A FROM T WHERE X=3e-999",
+        "SELECT A FROM T WHERE X=1e999",
     ] {
         assert_eq!(parse(q).err(), Some(Failure::Unsupported), "{q}");
     }

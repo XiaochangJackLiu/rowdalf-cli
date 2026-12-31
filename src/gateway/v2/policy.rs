@@ -755,6 +755,9 @@ impl Policy {
         }
         receipt.check(&["Q08"]);
         let values = output == Output::Values;
+        if values && !step.distinct {
+            return Err(Failure::Denied);
+        }
         let minimum = e
             .minimum_per_returned_tuple
             .max(r.minimum_per_returned_tuple.unwrap_or(0))

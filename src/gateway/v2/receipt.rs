@@ -70,7 +70,7 @@ impl Receipt {
         self.failure = Some(failure.private());
         if matches!(
             failure,
-            Failure::Type(_) | Failure::Unsupported | Failure::Syntax | Failure::InvalidRequest
+            Failure::Type(_) | Failure::Unsupported | Failure::Syntax(_) | Failure::InvalidRequest
         ) {
             // Feasibility filters technical hints. An ill-typed plan has no
             // executable risk decision, even when the visibility checks pass.

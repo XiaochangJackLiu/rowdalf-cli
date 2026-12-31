@@ -43,7 +43,7 @@ impl Failure {
     pub fn private(self) -> &'static str {
         match self {
             Self::InvalidRequest => "invalid_envelope",
-            Self::Syntax => "syntax",
+            Self::Syntax(_) => "syntax",
             Self::Unsupported => "unsupported",
             Self::Prohibited => "prohibited",
             Self::Type(_) => "type",

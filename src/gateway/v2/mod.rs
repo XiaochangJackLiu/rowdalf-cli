@@ -21,7 +21,7 @@ use serde::{Deserialize, Deserializer, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Failure {
     InvalidRequest,
-    Syntax,
+    Syntax(Hint),
     Unsupported,
     Prohibited,
     Type(&'static str),
@@ -36,6 +36,17 @@ pub(super) enum Failure {
     Unavailable,
     Duplicate,
     ReviewClosed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Hint {
+    Select,
+    Identifier,
+    From,
+    By,
+    Equality,
+    Literal,
+    Malformed,
 }
 
 type Result<T> = std::result::Result<T, Failure>;
@@ -116,9 +127,6 @@ impl Request {
                 .is_some_and(|r| r.is_empty() || r.len() > 256)
         {
             return Err(Failure::InvalidRequest);
-        }
-        if command.output == Output::Values && !step.distinct {
-            return Err(Failure::Denied);
         }
         Ok(Self {
             op: command.op,

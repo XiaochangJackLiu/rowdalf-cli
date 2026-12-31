@@ -1,6 +1,6 @@
 //! Consume only the nonrecursive subset of sqlparser that we support.
 //! Never walk arbitrary expressions or send any SQL to a database.
-use super::{Failure::*, Result, Step};
+use super::{Failure::*, Hint, Result, Step};
 use crate::{Equality, Scalar};
 use sqlparser::{
     dialect::AnsiDialect,
@@ -30,12 +30,16 @@ fn identifier(p: &mut Parser<'_>) -> Result<String> {
                         | Keyword::FALSE
                 ) =>
         {
-            return Err(Syntax);
+            return Err(Syntax(Hint::Identifier));
         }
-        Token::Word(_) => p.parse_identifier().map_err(|_| Syntax)?.value,
+        Token::Word(_) => {
+            p.parse_identifier()
+                .map_err(|_| Syntax(Hint::Identifier))?
+                .value
+        }
         Token::SingleQuotedString(_) => return Err(Prohibited),
         Token::Mul | Token::LParen => return Err(Unsupported),
-        _ => return Err(Syntax),
+        _ => return Err(Syntax(Hint::Identifier)),
     };
     if name.is_empty()
         || name.len() > 100
@@ -74,15 +78,22 @@ fn scalar(p: &mut Parser<'_>) -> Result<Scalar> {
             if negative {
                 digits.insert(0, '-');
             }
-            // Preserve integers exactly. serde_json otherwise falls back to
-            // f64 for overflowing integer literals.
-            if !digits.contains(['.', 'E', 'e'])
-                && digits.parse::<i64>().is_err()
-                && digits.parse::<u64>().is_err()
-            {
-                return Err(Unsupported);
-            }
-            let n = digits.parse().map_err(|_| Syntax)?;
+            // Numeric SQL tokens use decimal notation. JSON would reject
+            // 02 and silently turn -0 or an overflowing integer into a real.
+            let n = if digits.contains(['.', 'E', 'e']) {
+                let v = digits.parse::<f64>().map_err(|_| Syntax(Hint::Literal))?;
+                let mantissa = digits.split(['E', 'e']).next().unwrap_or_default();
+                if v == 0. && mantissa.bytes().any(|b| matches!(b, b'1'..=b'9')) {
+                    return Err(Unsupported);
+                }
+                serde_json::Number::from_f64(v).ok_or(Unsupported)?
+            } else {
+                digits
+                    .parse::<i64>()
+                    .map(serde_json::Number::from)
+                    .or_else(|_| digits.parse::<u64>().map(serde_json::Number::from))
+                    .map_err(|_| Unsupported)?
+            };
             Ok(Scalar::Number(n))
         }
         Token::Word(w) if !negative && w.quote_style.is_none() => match w.keyword {
@@ -90,18 +101,18 @@ fn scalar(p: &mut Parser<'_>) -> Result<Scalar> {
             Keyword::FALSE => Ok(Scalar::Boolean(false)),
             _ => Err(Unsupported),
         },
-        _ => Err(Syntax),
+        _ => Err(Syntax(Hint::Literal)),
     }
 }
 
 pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
     if sql.contains('\0') {
-        return Err(Syntax);
+        return Err(Syntax(Hint::Malformed));
     }
     let dialect = AnsiDialect {};
     let mut tokens = Tokenizer::new(&dialect, sql)
         .tokenize()
-        .map_err(|_| Syntax)?;
+        .map_err(|_| Syntax(Hint::Malformed))?;
     tokens.retain(|t| {
         !matches!(
             t,
@@ -121,14 +132,20 @@ pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
     if !p.parse_keyword(Keyword::SELECT) {
         return Err(match p.peek_token().token {
             Token::Word(w) if w.keyword != Keyword::NoKeyword => Prohibited,
-            _ => Syntax,
+            _ => Syntax(Hint::Select),
         });
     }
     let distinct = p.parse_keyword(Keyword::DISTINCT);
     let columns = fields(&mut p, false)?;
     if !p.parse_keyword(Keyword::FROM) {
         return Err(match p.peek_token().token {
-            Token::EOF => Syntax,
+            Token::EOF => Syntax(Hint::From),
+            Token::Word(w)
+                if w.quote_style.is_none()
+                    && matches!(w.value.to_ascii_uppercase().as_str(), "FRM" | "FORM") =>
+            {
+                Syntax(Hint::From)
+            }
             Token::Word(w) if w.keyword == Keyword::INTO => Prohibited,
             _ => Unsupported,
         });
@@ -146,7 +163,7 @@ pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
             let column = identifier(&mut p)?;
             if !p.consume_token(&Token::Eq) {
                 return Err(if p.peek_token().token == Token::EOF {
-                    Syntax
+                    Syntax(Hint::Equality)
                 } else {
                     Unsupported
                 });
@@ -161,7 +178,8 @@ pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
         }
     }
     let mut order = if p.parse_keyword(Keyword::ORDER) {
-        p.expect_keyword(Keyword::BY).map_err(|_| Syntax)?;
+        p.expect_keyword(Keyword::BY)
+            .map_err(|_| Syntax(Hint::By))?;
         fields(&mut p, true)?
     } else {
         Vec::new()
