@@ -8,7 +8,7 @@ An agent should be able to ask a new question about SDTM or ADaM, inspect a perm
 
 **First milestone.** Use a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
-## What is already built?
+## Version 1 baseline
 
 | Existing implementation | Reuse and gap |
 | --- | --- |
@@ -41,7 +41,7 @@ The approved exception sets the maximum visible scope. The table below records t
 - Clinical adjudication, automatic reconstruction of a missing SAP, complex statistics, dataset derivations and production of tables, listings, figures or apps. The agent may draft downstream code. A trusted environment runs it.
 - Disclosure of patient-level facts by any route, including a unique combination, an identifying subset, free text or the difference between two answers.
 
-Support for [multi-dataset queries](../design/DS-00013-query-engine.md#multi-dataset-queries) is required. Compare [DataFusion, Polars and DuckDB](../design/DS-00013-query-engine.md#execution-engine-comparison) in Phase 2. Test a one-to-many ADSL to ADAE join, missing keys, duplicate subjects, invalidated inputs and disclosure of relationships. Keep joins disabled in the first single-dataset milestone. The proposed SQL envelope and limits still need freezing. Additional predicates and basic aggregates remain open. Native builds, archive promotion and publication remain in their existing release process.
+Support for [multi-dataset queries](../design/DS-00013-query-engine.md#multi-dataset-queries) is required. Compare [DataFusion, Polars and DuckDB](../design/DS-00013-query-engine.md#execution-engine-comparison) in Phase 2. Test a one-to-many ADSL to ADAE join, missing keys, duplicate subjects, invalidated inputs and disclosure of relationships. Keep joins disabled in the first single-dataset milestone. The [backend comparison](phase-2-backend.md) records the single-member executor choice. The SQL envelope and limits are fixed for private verification. Additional predicates and basic aggregates remain open. Native builds, archive promotion and publication remain in their existing release process.
 
 ## Approved designs
 

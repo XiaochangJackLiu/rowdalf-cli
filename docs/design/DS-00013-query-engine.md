@@ -13,7 +13,7 @@ approval: null
 
 ## Query capabilities
 
-**Current** means the version 1 development CLI. **First milestone** is the proposed Phase 2 extension. **Later** covers the required join capability and candidates for separate decisions. Restricted SQL is the selected agent interface for Phase 2. The current CLI does not parse SQL.
+**Current** means the version 1 development CLI. **First milestone** covers the Phase 2 implementation in private synthetic verification. **Later** covers the required join capability and candidates for separate decisions. Restricted SQL is the selected agent interface for Phase 2. The published preview remains on version 1.
 
 | Operation | Current | First milestone | Later candidates |
 | --- | --- | --- | --- |
@@ -33,17 +33,17 @@ Reject all operations outside the supported set. A saved query or a predefined s
 
 ## How Rowdalf runs a query
 
-**Today.** Rowdalf implements the clinical query logic in Rust. The [request model](../../src/gateway/data.rs) represents one equality and a projection. The [planner](../../src/gateway/query.rs) checks the source, permissions, prior filters and types. [Format readers](../../src/gateway/source/rows.rs) decode the data and apply that selection. SQLite stores [gateway state](../../src/gateway/store.rs), including the registry. It does not execute clinical queries.
+**Version 1.** Rowdalf implements the clinical query logic in Rust. The [request model](../../src/gateway/data.rs) represents one equality and a projection. The [planner](../../src/gateway/query.rs) checks the source, permissions, prior filters and types. [Format readers](../../src/gateway/source/rows.rs) decode the data and apply that selection. SQLite stores [gateway state](../../src/gateway/store.rs), including the registry. It does not execute clinical queries.
 
 **Interface decision.** Agents write one restricted SQL `SELECT`. Preserve version 1 CLI and JSON compatibility. JSON can carry the SQL string, delivery choice and structured response. The operations in the typed plan determine expressiveness. Changing the syntax alone cannot add grouping or even a second predicate.
 
-1. Parse a single statement with an existing Rust parser such as [sqlparser](https://docs.rs/sqlparser/latest/sqlparser/). Translate only explicitly supported syntax into the same typed plan as structured requests. Reject any unhandled clause, expression or additional statement. Resolve only bound datasets and authorized handles. Parsing establishes syntax alone.
+1. Use the tokenizer and nonrecursive parser primitives of [sqlparser 0.61.0](https://docs.rs/sqlparser/0.61.0/sqlparser/) to parse one statement. The [restricted grammar](../../src/gateway/v2/sql.rs) accepts exact ASCII names up to 100 bytes, case-insensitive keywords, typed literals, optional double quotes for names and one optional final semicolon. Reject comments. Translate only supported syntax into the typed plan. Reject any unhandled clause, expression or additional statement. Resolve only bound datasets and authorized handles. Parsing establishes syntax alone.
 2. Apply Rowdalf's checks to the entire plan, including inherited filters. Keep delivery mode separate. Equivalent SQL and structured requests must have the same field dependencies, authorization, outputs and audit treatment. Never pass agent SQL directly to a database.
-3. Keep the existing clinical readers. Compare the three execution engines below using the same authorized fields and checked plan. Keep disclosure, audit and source verification in Rowdalf.
+3. Use the [bounded Rust executor](../../src/gateway/v2/engine.rs) over existing clinical readers. Bind the schema, input revision, budget and start time to the plan. Keep support keys private. Retain the last distinct tuple as the multiplicity key when a child drops a column without requesting another distinct operation.
 
 **First milestone.** Accept named columns from one bound source with optional `DISTINCT`, typed equality filters combined with `AND` and ascending `ORDER BY` on selected fields. Resolve names against the authorized schema. Reject implicit casts, wildcards, functions, subqueries, joins and additional statements. A text code such as `'01'` requires a text literal. Neither SQL syntax nor `DISTINCT` authorizes disclosure.
 
-Freeze the proposed transport and limits below with the parser and backend comparison before implementation. The [blind interface evaluation](DS-00012-observed-evaluation.md "DS-00012") is required before qualification. Its pipeline comparator is confined to the experiment.
+Use the transport and ceilings below for synthetic verification. Any change requires repeating the affected equivalence and safety checks. The [blind interface evaluation](DS-00012-observed-evaluation.md "DS-00012") is required before qualification. Its pipeline comparator is confined to the experiment.
 
 ## Current contract
 
@@ -228,7 +228,7 @@ The following fields describe the checked plan and delivery options after parsin
 
 ### Validation and refinement
 
-**Draft contract for review.** Apply the same typed plan to both interfaces. The [design review](../plans/phase-2-design-review.md) proposes narrower pilot delivery than the grammar allows.
+**Internal verification contract.** Apply the same typed plan to both interfaces. The [design review](../plans/phase-2-design-review.md) proposes narrower pilot delivery than the grammar allows.
 
 | Operation and output | Named dataset | Current v2 reference |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ No implicit date parsing, locale conversion, case folding, string-to-number conv
 
 ### Failure and resource limits
 
-Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. For the synthetic pilot propose hard maxima of 64 KiB input, 32 total nodes, 32 equalities across the expanded plan, 16 projected fields, 16 order keys, 10,000 distinct tuples, 128 MiB working memory, 10 seconds and 1 MiB serialized output. Apply the stricter of these and all workspace limits, including row and source byte budgets. Include private support sets and sort buffers. Test each boundary and one beyond on candidate backends before freezing these choices. Keep optional profiling budgets separate. Omission of a profiling budget neither grants computation nor removes query limits. An explicit computation denial always wins. Missing mandatory query budgets prevent execution. Prohibit uncontrolled spill. Treat a data-dependent limit failure as a possible disclosure.
+Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. For the synthetic pilot set hard maxima of 64 KiB input, 32 total nodes, 32 equalities across the expanded plan, 16 projected fields, 16 order keys, 10,000 distinct tuples, 128 MiB working memory, 10 seconds and 1 MiB serialized output. Apply the stricter of these and all workspace limits, including row and source byte budgets. Include private support sets and sort buffers. Test each boundary and one beyond on candidate backends before freezing these choices. Keep optional profiling budgets separate. Omission of a profiling budget neither grants computation nor removes query limits. An explicit computation denial always wins. Missing mandatory query budgets prevent execution. Prohibit uncontrolled spill. Treat a data-dependent limit failure as a possible disclosure.
 
 ## Multi-dataset queries
 
@@ -317,7 +317,7 @@ The [optional comparison](../../tests/engine_comparison.py) uses fixed synthetic
 | Missing keys on both sides or an unmatched event | Inner joins silently omitted these records. Polars uniqueness validation alone also allowed them. | Check completeness and referential integrity separately. |
 | Compare text codes `01` and `1` with numeric literal `1` | DuckDB SQL matched both. DataFusion SQL and Polars SQL matched only `1`. Polars LazyFrame rejected the comparison. Quoting the text literal matched only `1` in all three SQL paths. | Reject mismatched literal types in Rowdalf before execution, regardless of backend. |
 
-**Selection remains open.** Compare DataFusion and Polars first in Rust, with DuckDB as a reference. Exercise identical synthetic RDS, SAS7BDAT, XPT and Dataset-JSON inputs through Rowdalf's readers. Measure end-to-end cold CLI latency, peak memory, temporary files and stripped binary size on Ubuntu and Apple Silicon. Include source verification, reader conversion, high-cardinality input, cancellation and bounded failure. Require identical authorized answers and safe failure behavior before considering speed. These Python checks provide no native performance, disclosure or packaging qualification.
+**First executor selected.** The [native comparison and its limitations](../plans/phase-2-backend.md) cover all four adapters on Apple Silicon and Ubuntu. Use the direct executor for single-member queries. Revisit the mature engines before any relational extension. The independent join cases show why a clean distinct result cannot establish valid cardinality or complete keys.
 
 ## Later decisions
 

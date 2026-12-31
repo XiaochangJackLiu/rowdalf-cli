@@ -1,12 +1,20 @@
 # Phase 2 qualification record
 
-**Workspace baseline tested. Flexible query results and independent assessment pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
+**Private engine and policy checks in progress. Installed qualification and independent assessment pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
 
 ## What the evidence covers
 
 ### Synthetic query inputs
 
 At [e1afced](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/e1afcedf2fdf802a50e052ff1d337a2ea50f844270b8e545a78262bafa2765e1), `cargo test --locked --lib query_inputs` on Apple Silicon macOS checked all ten [synthetic ADLB and ADAE files](../../tests/fixtures/query/README.md). The readers agreed on the reference values and row order for RDS, SAS7BDAT, XPT v5 and v8, and CDISC Dataset-JSON 1.1. The independent [review vectors](../../tests/query_oracle/README.md) include 88 pilot decisions, 14 engine cases, eight join diagnostics and nine policy cases. The five checks in `python3 -B tests/query_oracle/check_oracle.py` verified the reference and caught all eight seeded discrepancies. These checks establish the worked examples only. Keep the unseen fixtures and reference separate.
+
+### Query and policy checks
+
+The [native comparison](phase-2-backend.md) measured four Rust adapters across five representations on Ubuntu and Apple Silicon. It records the selected execution path, limitations and independent Python join checks. Joins remain disabled.
+
+At [4a14875](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/4a1487524eff70eb2bd54348ff9dc2bcc90d4fbc9cb2107f3fee2033be352919), `cargo test --offline --locked --workspace` passed 75 tests locally on Apple Silicon with three optional suites ignored. The [engine controls](../../src/gateway/v2/tests/native.rs) check 14 independent examples and all eight join refusals, including error class and scan counts. The [policy probes](../../src/gateway/v2/tests/native/rules.rs) parse the design TOML, exercise source restrictions and check nine independent dimension and routing examples. The [matrix examples](../../tests/disclosure_matrix.rs) use the [same decision code](../../src/gateway/v2/risk.rs). These arithmetic tests alone cannot establish end-to-end authority or delivery.
+
+PR Review identified three ways a correct-looking answer could be unsafe. The typed plan now retains its original member and limits. The resolver binds the complete request, including validation and reference identity. A values route cannot use the reference-only decision. Tests also check whole-answer withholding for a single unsupported term, higher findings after a scan and a protected relationship known before execution.
 
 ### Earlier workspace baseline
 
