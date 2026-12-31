@@ -20,6 +20,8 @@ The pipe is a format self-check. To assess an installation, pipe its independent
 - `compare` takes that same map format on stdin. Exit 0 means an exact match, 1 means discrepancies, 2 means invalid input. Outer object order and serialization whitespace are immaterial. Each `wire` string must preserve every received UTF-8 byte including the final LF. Decode the bytes as UTF-8 once without parsing and reserializing the inner JSON. Missing cases, extra fields, duplicate JSON members and changed types fail. Comparison diagnostics omit payloads.
 - `check_adae.py` checks the hand-derived outcomes against generated fixtures using Python's in-memory SQLite, verifies review sequencing, protected pairs and the attribution witness, and exercises the CLI with 15 seeded discrepancies and five malformed reports. It never evaluates submitted SQL or reads a product database.
 
+The [private assessment key](ADAE_ASSESSMENTS.md) separately checks completion, support and absence at each step.
+
 ## Running one case
 
 Give each case an isolated synthetic history except for the explicitly supplied prior disclosure. Treat the two sides of each pair as independent replicas with the same trusted policy. Keep the binding, audience, ticket and original recipient stable through a case. For each step record exactly these six fields from the observed response and protected evidence.
