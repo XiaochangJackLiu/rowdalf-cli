@@ -58,7 +58,7 @@ def generate(lib, source, fmt):
             check("writer_set_table_name", [string], source.stem.upper().encode())
             columns = {}
             for name in table[0]:
-                width = 8 if name in numeric else max(len((row[name] or '').encode()) for row in table)
+                width = 8 if name in numeric else max(1, max(len((row[name] or '').encode()) for row in table))
                 var = bind(lib, "add_variable", ptr, ptr, string, c.c_int, c.c_size_t)(
                     writer, name.encode(), 5 if name in numeric else 0, width)
                 if not var:

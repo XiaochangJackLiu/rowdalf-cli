@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 use std::time::Instant;
 
 pub(super) trait Session: Anchor {
+    fn suspend(&mut self) -> Result<()>;
     fn now(&self) -> u64;
     // Recheck the external binding and active workspace before computation,
     // before the final decision, and through handoff of these exact bytes.
@@ -48,6 +49,7 @@ impl Failure {
             Self::Type(_) => "type",
             Self::Denied => "denied",
             Self::Stale => "stale",
+            Self::SourceChanged => "source_changed",
             Self::Evidence => "evidence",
             Self::MissingKey => "unverified_key",
             Self::Limit => "limit",
@@ -69,6 +71,9 @@ fn deny(
     approval: Option<&Approval>,
 ) -> Result<()> {
     log.receipt.fail(err);
+    if err == Failure::SourceChanged {
+        s.suspend()?;
+    }
     let (status, bytes) = err.reply();
     if status == 2 && s.verify(log.head(), "commit", Some(bytes)).is_err() {
         return deny(log, s, t, Failure::Stale, false, approval);
@@ -288,12 +293,12 @@ impl Invocation<'_> {
             .inspect_err(|e| log.receipt.fail(*e))
         {
             Ok(o) => o,
+            Err(e @ (Failure::SourceChanged | Failure::Scan)) => {
+                s.suspend()?;
+                return Err(e);
+            }
             Err(
-                e @ (Failure::Scan
-                | Failure::Interrupted
-                | Failure::Limit
-                | Failure::Unavailable
-                | Failure::Stale),
+                e @ (Failure::Interrupted | Failure::Limit | Failure::Unavailable | Failure::Stale),
             ) => Outcome::Failed {
                 reason: e.private().into(),
             },

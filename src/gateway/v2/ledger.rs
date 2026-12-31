@@ -160,6 +160,7 @@ enum Record {
     Enroll {
         cohort: String,
         deployment: String,
+        activation: Value,
     },
     Reserve(Reservation),
     Finish {
@@ -231,9 +232,9 @@ impl History {
         }
         self.held = None;
         match event {
-            Record::Enroll { cohort, deployment }
-                if self.cohort.is_none() && self.seen.is_empty() && self.pending.is_none() =>
-            {
+            Record::Enroll {
+                cohort, deployment, ..
+            } if self.cohort.is_none() && self.seen.is_empty() && self.pending.is_none() => {
                 self.cohort = Some(cohort);
                 self.deployment = Some(deployment);
             }
@@ -379,11 +380,19 @@ impl Ledger {
         anchor: &mut impl Anchor,
         cohort: String,
         deployment: String,
+        activation: Value,
     ) -> Result<()> {
         if self.head.revision != 0 || cohort.is_empty() || deployment.is_empty() {
             return Err(Failure::Denied);
         }
-        self.append(anchor, Record::Enroll { cohort, deployment })
+        self.append(
+            anchor,
+            Record::Enroll {
+                cohort,
+                deployment,
+                activation,
+            },
+        )
     }
 
     #[cfg(any(feature = "private-qualification", test))]

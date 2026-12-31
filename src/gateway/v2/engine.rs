@@ -177,7 +177,7 @@ impl<'a> Plan<'a> {
         {
             return Err(Failure::Denied);
         }
-        let bytes = source.input_bytes().map_err(|_| Failure::Stale)?;
+        let bytes = source.input_bytes().map_err(|_| Failure::SourceChanged)?;
         if bytes > bounds.source_bytes {
             return Err(Failure::Limit);
         }
@@ -190,7 +190,9 @@ impl<'a> Plan<'a> {
             .working_bytes
             .checked_sub(reserved)
             .ok_or(Failure::Limit)?;
-        let schema = source.current_schema().map_err(|_| Failure::Stale)?;
+        let schema = source
+            .current_schema()
+            .map_err(|_| Failure::SourceChanged)?;
         bounds.deadline(start)?;
         let find = |name: &str| {
             schema
@@ -297,7 +299,7 @@ impl<'a> Plan<'a> {
         mut check: impl FnMut() -> Result<()>,
     ) -> Result<Answer> {
         self.bounds.deadline(self.start)?;
-        self.source.verify().map_err(|_| Failure::Stale)?;
+        self.source.verify().map_err(|_| Failure::SourceChanged)?;
         let mut acc = Accumulator::new(self);
         let mut cause = None;
         *scan_started = true;

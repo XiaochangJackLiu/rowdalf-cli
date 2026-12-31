@@ -35,6 +35,23 @@ def generate(out, native=True):
         target = folder / "adlb.json"
         target.write_text(json.dumps(dict(base, rows=rows, records=len(rows))))
         paths.append(target)
+    # A new, schema-bound analysis flag. The private-domain pair differs
+    # only in the final cell. Reading just a prefix would accept both.
+    for variant, kind, flags in (
+        ("eligible", "string", ["Y", "N", "Y", "Y", "N", "Y", "Y"]),
+        ("nonconforming", "string", ["Y", "N", "Y", "Y", "N", "Y", "Z"]),
+        ("wrong_type", "integer", [1, 0, 1, 1, 0, 1, 1]),
+        ("missing", "string", ["Y", "N", "Y", "Y", "N", "Y", None]),
+        ("all_missing", "string", [None] * 7),
+    ):
+        folder = out / ("flag_" + variant)
+        folder.mkdir()
+        columns = base["columns"] + [dict(itemOID="IT.ADLB.ANL03FL", name="ANL03FL",
+                                           label="Analysis Flag 03", dataType=kind)]
+        rows = [row + [flag] for row, flag in zip(base["rows"], flags, strict=True)]
+        target = folder / "adlb.json"
+        target.write_text(json.dumps(dict(base, rows=rows, columns=columns)))
+        paths.append(target)
     events = event_cases()
     base = json.loads((FIXTURES / "query/adae.json").read_bytes())
     assert [c["name"] for c in base["columns"]] == events["ADAE_columns"]

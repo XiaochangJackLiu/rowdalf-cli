@@ -7,8 +7,10 @@ use ring::signature::{ED25519, UnparsedPublicKey};
 use serde::{Deserialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{
+    fs::File,
     io::{BufRead, BufReader, Read, Write},
     os::{fd::AsFd, unix::net::UnixStream},
+    path::{Path, PathBuf},
     time::Duration,
 };
 
@@ -54,6 +56,7 @@ pub(super) struct Channel {
     issuer: [u8; 32],
     reviewer: [u8; 32],
     session: String,
+    state: Option<PathBuf>,
 }
 
 impl Channel {
@@ -73,7 +76,30 @@ impl Channel {
             issuer,
             reviewer,
             session: String::new(),
+            state: None,
         })
+    }
+
+    pub fn watch(&mut self, state: &Path) -> Result<()> {
+        if state.join("suspended").try_exists()? {
+            return Err(Failure::Unavailable);
+        }
+        self.state = Some(state.to_owned());
+        Ok(())
+    }
+
+    // Record a witnessed authority change before asking the independent
+    // supervisor to acknowledge it. A lost acknowledgement permits no local
+    // restart. There is deliberately no automatic way to clear either fence.
+    pub fn suspend(&mut self) -> Result<()> {
+        let state = self.state.as_ref().ok_or(Failure::Unavailable)?;
+        let local = (|| -> std::io::Result<()> {
+            File::create_new(state.join("suspended"))?.sync_all()?;
+            File::open(state)?.sync_all()
+        })();
+        self.confirm(json!({"action":"suspend"}))?;
+        local?;
+        Ok(())
     }
 
     pub fn send(&mut self, bytes: &[u8]) -> Result<()> {

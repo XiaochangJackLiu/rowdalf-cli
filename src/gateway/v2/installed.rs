@@ -128,12 +128,11 @@ impl Deployment {
             || !component(&self.binding.dataset)
             || !component(&self.binding.collection)
             || self.enrollment.is_empty()
-            || self.inventory.len() != 64
-            || self
-                .assurance
-                .prior_terms
-                .as_ref()
-                .is_some_and(|prior| ledger::digest(&json!(prior)).as_ref() != Ok(&self.inventory))
+            || self.inventory
+                != match &self.assurance.prior_terms {
+                    Some(prior) => ledger::digest(&json!(prior))?,
+                    None => hash(b"rowdalf-v2/empty-synthetic-inventory"),
+                }
             || !channel::admitted(&self.content)
         {
             return Err(Failure::Denied);
@@ -250,12 +249,15 @@ impl Live<'_> {
 // return. This fence is under the same independent supervisor as the head.
 fn fence<T>(channel: &mut Channel, result: Result<T>) -> Result<T> {
     if result.is_err() {
-        channel.confirm(json!({"action":"suspend"}))?;
+        channel.suspend()?;
     }
     result
 }
 
 impl Session for Live<'_> {
+    fn suspend(&mut self) -> Result<()> {
+        self.channel.suspend()
+    }
     fn now(&self) -> u64 {
         now()
     }
@@ -373,6 +375,7 @@ fn run(args: &[OsString]) -> Result<()> {
     let root = &d.root;
     let state = root.join("state");
     private_dir(&state, uid)?;
+    channel.watch(&state)?;
     private_dir(&root.join("audit"), uid)?;
     let mut log = Ledger::open(&state, &d.enrollment, &call.head)?;
     let revision = log.head().revision;
@@ -485,7 +488,21 @@ fn bound(
         d.check(uid, bound)?;
         let b = &d.binding;
         let cohort = ledger::digest(&(&b.audience, &b.family, &b.cut, &cut))?;
-        log.enroll(channel, cohort, ledger::digest(&(d, &snapshot.authority))?)?;
+        let activation = snapshot.policy.activation(
+            &snapshot.record.source,
+            &snapshot.record.policy,
+            &d.assurance,
+            started,
+            memory,
+        )?;
+        guard.finish(&ctx, &tx)?;
+        d.check(uid, bound)?;
+        log.enroll(
+            channel,
+            cohort,
+            ledger::digest(&(d, &snapshot.authority))?,
+            activation,
+        )?;
         return channel.send(
             format!(
                 "{}\n",

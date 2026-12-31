@@ -56,6 +56,43 @@ pub(super) struct Assignment {
     #[serde(rename = "type")]
     kind: Family,
     pub role: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    domain: Option<Domain>,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Domain {
+    pub allowed: Vec<String>,
+    pub allow_missing: bool,
+}
+
+impl Assignment {
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    pub fn check_domain(&self, dataset: &str, field: &str, kind: Family) -> Option<&Domain> {
+        self.domain
+            .as_ref()
+            .filter(|_| self.eligible(dataset, field, kind))
+    }
+    fn eligible(&self, dataset: &str, field: &str, kind: Family) -> bool {
+        self.kind == kind && applies(&self.datasets, dataset) && applies(&self.variables, field)
+    }
+    fn valid(&self) -> bool {
+        valid(&self.datasets)
+            && valid(&self.variables)
+            && name(&self.role)
+            && self.domain.as_ref().is_none_or(|d| {
+                self.kind == Family::String
+                    && (1..=64).contains(&d.allowed.len())
+                    && unique(&d.allowed)
+                    && d.allowed
+                        .iter()
+                        .all(|v| !v.trim().is_empty() && v.len() <= 256)
+            })
+    }
 }
 
 pub(super) use crate::gateway::config::component as name;
@@ -128,9 +165,7 @@ pub(super) fn validate(
         || !rules
             .iter()
             .all(|r| valid(&r.datasets) && valid(&r.variables) && profiles.contains_key(&r.profile))
-        || !auto
-            .iter()
-            .all(|r| valid(&r.datasets) && valid(&r.variables) && name(&r.role))
+        || !auto.iter().all(Assignment::valid)
     {
         return Err(Failure::Denied);
     }
@@ -202,18 +237,17 @@ impl Rules<'_> {
             let mut candidates = self
                 .auto
                 .iter()
-                .filter(|a| {
-                    a.kind == kind && applies(&a.datasets, dataset) && applies(&a.variables, n)
-                })
-                .map(|a| &a.role)
-                .chain(self.roles.get(n));
-            if let Some(role) = candidates.next() {
-                if candidates.next().is_some() {
-                    return Err(Failure::Evidence);
-                }
-                if declarations.get(n) == Some(role) && !matches.is_empty() {
-                    result.roles.insert(n.to_owned(), role.clone());
-                }
+                .filter(|a| a.eligible(dataset, n, kind))
+                .map(|a| (&a.role, a.domain.is_some()))
+                .chain(self.roles.get(n).map(|role| (role, false)));
+            // Never authorize based on a private conformance bit. Ambiguous
+            // roles restrict their own uses and do not revoke unrelated grants.
+            if let Some((role, false)) = candidates.next()
+                && candidates.next().is_none()
+                && declarations.get(n) == Some(role)
+                && !matches.is_empty()
+            {
+                result.roles.insert(n.to_owned(), role.clone());
             }
         }
         if restrictions

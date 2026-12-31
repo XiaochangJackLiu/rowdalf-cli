@@ -8,6 +8,7 @@ use serde_json::Map;
 
 struct Private {
     head: Head,
+    replace_at: Option<(&'static str, PathBuf)>,
     now: u64,
     halt: Option<&'static str>,
     findings: Finding,
@@ -19,6 +20,7 @@ impl Default for Private {
     fn default() -> Self {
         Self {
             head: Head::genesis("one"),
+            replace_at: None,
             now: 5,
             halt: None,
             findings: clean(),
@@ -38,10 +40,19 @@ impl Anchor for Private {
     }
 }
 impl Session for Private {
+    fn suspend(&mut self) -> Result<()> {
+        self.halt = Some("suspended");
+        Ok(())
+    }
     fn now(&self) -> u64 {
         self.now
     }
     fn verify(&mut self, h: &Head, at: &str, _: Option<&[u8]>) -> Result<()> {
+        if let Some((phase, path)) = &self.replace_at
+            && *phase == at
+        {
+            std::fs::write(path, b"{}").unwrap();
+        }
         if &self.head != h || self.halt == Some(at) {
             return Err(Failure::Stale);
         }
@@ -410,5 +421,22 @@ fn diagnostic_is_masked_if_its_authority_changes_during_commit_or_handoff() {
             assert_eq!(reply["error"], "denied");
         }
         assert_eq!(before, SCANS.get());
+    }
+}
+
+#[test]
+fn source_change_witnessed_by_the_engine_requires_suspension() {
+    for phase in ["bind", "compute"] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("adlb.json");
+        std::fs::copy(fixture("adlb.json"), &path).unwrap();
+        let mut study = Study::new(source(path.clone(), Format::DatasetJson, "ADLB").0);
+        study.transport.replace_at = Some((phase, path.clone()));
+        let raw = query(VISITS).to_string().into_bytes();
+        let t = ticket(&raw, &study.member, "first");
+        let result = study.submit(&raw, t, None);
+        assert!(result.is_err() || result.unwrap().0 == 3);
+        std::fs::copy(fixture("adlb.json"), &path).unwrap();
+        assert_eq!(study.transport.halt, Some("suspended"));
     }
 }

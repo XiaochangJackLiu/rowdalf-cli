@@ -27,6 +27,7 @@ pub(super) enum Failure {
     Type(&'static str),
     Denied,
     Stale,
+    SourceChanged,
     Evidence,
     MissingKey,
     Limit,

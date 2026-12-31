@@ -303,7 +303,7 @@ fn changed_member_and_incomplete_results_keep_private_failure_causes() {
         row.as_array_mut().unwrap().swap(1, 2);
     }
     std::fs::write(&path, v.to_string()).unwrap();
-    assert_eq!(plan.execute().err(), Some(Failure::Stale));
+    assert_eq!(plan.execute().err(), Some(Failure::SourceChanged));
     let mut v: Value = serde_json::from_slice(&input).unwrap();
     let i = member.columns.iter().position(|n| n == "USUBJID").unwrap();
     v["rows"][0][i] = Value::Null;

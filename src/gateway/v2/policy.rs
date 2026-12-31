@@ -1,5 +1,10 @@
 //! Intersect a managed organization's query section with a protected,
 //! independently bound source and the full ancestry of a typed request.
+#[cfg(all(
+    feature = "private-qualification",
+    any(target_os = "linux", target_os = "macos")
+))]
+mod activation;
 mod events;
 use super::{
     Failure, Op, Output, Request, Result, Step,
@@ -881,19 +886,23 @@ impl Policy {
             step.predicates
                 .iter()
                 .map(|p| {
-                    let list = source
-                        .binding
-                        .codelist(&p.column)
-                        .filter(|list| access.releases(&p.column, list));
-                    match (list, &p.value) {
-                        (Some(list), crate::Scalar::Text(text)) if list.contains(text) => {
-                            "declared"
-                        }
-                        (Some(_), crate::Scalar::Text(_)) => "absent_from_version",
-                        _ => "unverified",
+                    let (Some(list), crate::Scalar::Text(text)) =
+                        (source.binding.codelist(&p.column), &p.value)
+                    else {
+                        return Ok("unverified");
+                    };
+                    let released = access.releases(&p.column, list);
+                    if !released {
+                        return Ok("unverified");
                     }
+                    receipt.definition(&p.column, list.version(), released)?;
+                    Ok(if list.contains(text) {
+                        "declared"
+                    } else {
+                        "absent_from_version"
+                    })
                 })
-                .collect()
+                .collect::<Result<Vec<_>>>()?
         } else {
             Vec::new()
         };

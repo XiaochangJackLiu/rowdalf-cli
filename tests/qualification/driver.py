@@ -111,7 +111,7 @@ class Audience:
                               review_available=False, computation=CLEAN.copy(), combined=CLEAN.copy())
         self.deployment = dict(
             uid=uid, root=str(self.root), enrollment=self.enrollment,
-            inventory=sha(b"no prior exposures outside this isolated synthetic history"),
+            inventory=sha(b"rowdalf-v2/empty-synthetic-inventory"),
             config=digest(self.root / "config.toml"),
             organization=digest(self.root / "organization.toml"),
             clinical=digest(self.root / "clinical.toml"), fixture=self.file.name,
@@ -279,6 +279,9 @@ class Audience:
                             answer = call
                         elif action == "suspend":
                             write_secure(self.suspended, encode(self.head).encode())
+                            if fault == "lost_suspension":
+                                proc.kill()
+                                break
                             answer = True
                         elif action == "advance":
                             previous, next_head = command["previous"], command["next"]

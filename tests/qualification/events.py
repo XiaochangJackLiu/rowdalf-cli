@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from driver import Audience, DENIED, encode
+from driver import Audience, Blocked, DENIED, encode
 from fixtures import FORMATS, ROOT, event_cases
 from install import sha
 from pipeline import adapt
@@ -175,6 +175,20 @@ def compare(work, suffix, workers):
             a.enroll()
             assert a.ask(case["request"], operation="submit") == (3, DENIED)
             assert "compute" not in a.trace
+    for fault in ("omitted", "changed", "unknown"):
+        with study(work, suffix, book, book["cases"]["history.attribution"]) as a:
+            if fault == "omitted":
+                del a.assurance["prior_terms"]
+            elif fault == "changed":
+                a.assurance["prior_terms"]["released_terms"] = []
+            else:
+                a.deployment["inventory"] = "0" * 64
+            try:
+                a.enroll()
+            except Blocked:
+                assert a.head["revision"] == 0
+            else:
+                raise AssertionError("unverified inventory accepted")
 
 
 if __name__ == "__main__":

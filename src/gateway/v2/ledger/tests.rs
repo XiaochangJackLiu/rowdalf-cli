@@ -388,7 +388,7 @@ fn failed_reference_checkpoint_blocks_even_in_process_access() {
 fn enrollment_precedes_denials_and_a_bad_first_claim_cannot_own_a_conversation() {
     let (root, mut a, t) = setup();
     let mut l = open(&root, &a);
-    l.enroll(&mut a, t.cohort().unwrap(), "trusted".into())
+    l.enroll(&mut a, t.cohort().unwrap(), "trusted".into(), Value::Null)
         .unwrap();
     let mut bad = t.clone();
     bad.submission = "bad".into();
@@ -407,4 +407,36 @@ fn enrollment_precedes_denials_and_a_bad_first_claim_cannot_own_a_conversation()
         .unwrap();
     bad.cut = "one".into();
     assert_eq!(l.check_ticket(&bad), Err(Failure::Stale));
+}
+
+#[test]
+fn v2_never_loads_a_v1_root_or_linked_recipe_even_below_a_valid_child() {
+    let (dir, checkpoint, t) = setup();
+    let mut l = open(&dir, &checkpoint);
+    let make = |key: &str, version, parent| Recipe {
+        key: hash(key.as_bytes()),
+        version,
+        parent,
+        source: "ADLB".into(),
+        floor: Level::Minimal,
+        owner: t.owner().unwrap(),
+        expires: 100,
+        step: Step {
+            columns: vec!["PARAMCD".into()],
+            predicates: vec![],
+            distinct: false,
+            order: vec!["PARAMCD".into()],
+        },
+    };
+    let key = hash(b"parent");
+    let child = make("child", 4, Some(key.clone()));
+    l.history.handles.insert(child.key.clone(), child);
+    for version in [1, 3, 99, 4] {
+        l.history
+            .handles
+            .insert(key.clone(), make("parent", version, None));
+        for name in ["parent", "child"] {
+            assert_eq!(l.lineage(name, &t, 2).is_ok(), version == 4);
+        }
+    }
 }

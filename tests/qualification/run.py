@@ -30,3 +30,4 @@ if __name__ == "__main__":
         run("tests/qualification/compare.py", work, *formats)
         run("tests/qualification/sequences.py", work, *formats)
         run("tests/qualification/events.py", work, *formats)
+        run("tests/qualification/roles.py", work, *formats)

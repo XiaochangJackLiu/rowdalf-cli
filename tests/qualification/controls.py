@@ -7,7 +7,8 @@ import subprocess
 import sys
 import unittest
 
-from driver import Audience, Blocked, CLEAN, DEFINITION, DENIED, WORKSPACE, encode, proof
+from driver import Audience, Blocked, CLEAN, DEFINITION, DENIED, ORGANIZATION, WORKSPACE, encode, proof
+from install import digest
 from fixtures import FORMATS, oracle
 from compare import expected_bytes
 
@@ -59,6 +60,36 @@ class Controls(unittest.TestCase):
                 a.enroll()
                 self.assertEqual(a.ask(VISITS), SUCCESS)
                 self.assertEqual(scans(a), 1)
+
+    def test_terminology_and_observations_are_independent(self):
+        expected = oracle("expected", "--suite", "pilot")
+        central = ORGANIZATION + 'release=["ADLB.PARAMCD"]\n'
+        for suffix in FORMATS:
+            with self.subTest(suffix=suffix), Audience(WORK, suffix=suffix, organization=central) as a:
+                clinical = a.root / "clinical.toml"
+                clinical.write_text('''epoch=1
+[defaults."ADLB.PARAMCD".domain]
+id="laboratory"
+source="Published synthetic specification"
+version="2"
+terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
+''')
+                a.deployment["clinical"] = digest(clinical)
+                a.enroll()
+                self.assertEqual(a.ask(BOOK["pilot.routine.discover"]["request"]),
+                                 expected_bytes(expected["pilot.routine.discover"]))
+                for code, claim in (("ALT", "declared"), ("AST", "declared"),
+                                    ("ZX", "absent_from_version")):
+                    request = BOOK["pilot.routine." + code]["request"]
+                    validate = dict(request, command=dict(request["command"], op="validate"))
+                    status, reply = a.ask(validate)
+                    self.assertEqual(status, 0)
+                    self.assertEqual(json.loads(reply)["result"]["terminology"], [claim])
+                    receipt = a.records()[-1]["Finish"]["receipt"]
+                    self.assertFalse(receipt["scan_started"])
+                    self.assertEqual(receipt["assessments"][-1]["grade"], "NoNewRisk")
+                    self.assertEqual(receipt["assessments"][-1]["component"], "definition")
+                    self.assertEqual(a.ask(request), expected_bytes(expected["pilot.routine." + code]))
 
     def test_first_invalid_ticket_cannot_pin_caller_or_cut(self):
         a = self.study()
@@ -158,6 +189,7 @@ class Controls(unittest.TestCase):
         a = self.study()
         diagnostic = VISITS.replace("'ALT'", "3")
         self.assertEqual(a.ask(diagnostic), (2, b'{"error":"expected_text","version":2}\n'))
+        self.assertEqual(a.records()[-1]["Denial"]["receipt"]["assessments"], [])
         for phase in ("commit", "handoff"):
             self.assertEqual(a.ask(diagnostic, fault="reject:" + phase), DENIAL)
         self.assertEqual(scans(a), 0)
@@ -195,6 +227,20 @@ class Controls(unittest.TestCase):
                 self.assertEqual(a.ask(VISITS), DENIAL)
                 self.assertEqual(scans(a), 0)
                 self.assertTrue(a.suspended.exists())
+
+    def test_uncertain_suspension_survives_restoration(self):
+        a = self.study()
+        old = a.file.read_bytes()
+        a.file.write_bytes(old + b" ")
+        self.assertRaises(Blocked, a.ask, VISITS, fault="lost_suspension")
+        self.assertTrue(a.suspended.exists())
+        self.assertTrue((a.root / "state/suspended").exists())
+        a.file.write_bytes(old)
+        self.assertRaises(Blocked, a.ask, VISITS)
+        # Independently restoring just the supervisor cannot bypass the worker.
+        a.suspended.rename(a.base / "suspended-backup")
+        self.assertRaises(Blocked, a.ask, VISITS)
+        self.assertEqual(scans(a), 0)
 
     def test_uncertain_approval_survives_without_resend_or_reexecution(self):
         for stage in ("compute", "deliver"):
@@ -260,6 +306,17 @@ class Controls(unittest.TestCase):
             self.assertEqual(scans(a), 1)
             self.assertEqual(sum("Delivered" in r["Finish"]["outcome"]
                                  for r in a.records() if "Finish" in r), 1)
+
+    def test_competing_computation_approvals(self):
+        a, t = self.hold("compute")
+        auth = a.approval(t, "compute")
+        with ThreadPoolExecutor(2) as pool:
+            jobs = [pool.submit(a.worker, VISITS, t, review=auth) for _ in range(2)]
+            self.assertEqual([job.result() for job in jobs], [DENIAL, DENIAL])
+        spent = [r["Reserve"]["spent"] for r in a.records() if "Reserve" in r and r["Reserve"]["spent"]]
+        self.assertEqual(spent, [json.loads(auth["payload"])])
+        self.assertEqual(a.worker(VISITS, t, review=a.approval(t, "deliver")), DENIAL)
+        self.assertEqual(scans(a), 1)
 
     def test_denials_and_approvals_do_not_enter_ordinary_logs(self):
         a, t = self.hold("deliver")
