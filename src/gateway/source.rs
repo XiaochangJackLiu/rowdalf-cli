@@ -651,6 +651,51 @@ mod descriptor_tests {
     }
 
     #[test]
+    fn attaching_a_catalog_does_not_change_raw_rows() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let catalog = fixtures.join("sas/missing_formats.sas7bcat");
+        for name in ["synthetic-sas/ta.sas7bdat", "query/adlb.sas7bdat"] {
+            let read = |labels| {
+                let binding = Binding::managed(
+                    fixtures.join(name),
+                    Format::Sas7bdat,
+                    labels,
+                    BTreeMap::new(),
+                );
+                let source = binding.inspect().ok().unwrap();
+                // The metadata view can gain label sets. The raw projection must not.
+                let (_, raw) = source
+                    .binding
+                    .with_inputs(Some(&source.content), |file, catalog, hash| {
+                        let table = source
+                            .binding
+                            .read_schema(file, catalog, hash)?
+                            .sas
+                            .ok_or(Error::Denied)?;
+                        Ok(table.metadata().label_sets.len())
+                    })
+                    .ok()
+                    .unwrap();
+                assert_eq!(raw, 0);
+                let mut rows = Vec::new();
+                source
+                    .scan(None, (0..source.columns.len()).collect(), |cells| {
+                        rows.push(cells);
+                        Ok(())
+                    })
+                    .ok()
+                    .unwrap();
+                assert!(!rows.is_empty());
+                (source.content, rows)
+            };
+            let (plain, expected) = read(None);
+            let (labelled, actual) = read(Some(catalog.clone()));
+            assert_ne!(plain, labelled);
+            assert!(expected == actual);
+        }
+    }
+
+    #[test]
     fn sas_reader_uses_distinct_open_data_and_catalog() {
         let mut catalog = anonymous_fixture("sas/missing_formats.sas7bcat");
         for (name, expected) in [("ta", "TA"), ("dm", "DM")] {
