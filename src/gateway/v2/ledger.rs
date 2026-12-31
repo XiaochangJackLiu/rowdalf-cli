@@ -4,6 +4,7 @@
 use super::{
     Failure, Result, Step,
     policy::Lineage,
+    receipt::Receipt,
     risk::{Level, Stage},
 };
 use crate::gateway::hash;
@@ -62,6 +63,10 @@ pub(super) struct Ticket {
     pub submission: String,
     pub caller: String,
     pub conversation: String,
+    // Ephemeral recipient connection, distinct from the conversation.
+    // A reconnect can submit new questions but cannot continue a hold.
+    pub recipient: String,
+    pub until: u64,
     pub audience: String,
     pub family: String,
     pub cut: String,
@@ -144,35 +149,49 @@ struct Reservation {
     // Private, normalized plan including exact predicates and ancestry.
     evidence: Value,
     continuation: Option<Stage>,
+    // Record an authenticated delivery decision even when release is
+    // interrupted. Only Finish can consume it.
+    delivery_request: Option<Approval>,
     spent: Option<Approval>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
 enum Record {
+    Enroll {
+        cohort: String,
+        deployment: String,
+    },
     Reserve(Reservation),
     Finish {
         outcome: Outcome,
+        receipt: Value,
         status: u8,
         response_digest: String,
         spent: Option<Approval>,
     },
     Denial {
         ticket: Ticket,
+        receipt: Value,
+        trusted_binding: bool,
+        approval: Option<Approval>,
         reason: String,
         status: u8,
         response_digest: String,
     },
     Interrupted,
+    Connected,
 }
 
 struct Hold {
     reservation: Reservation,
     outcome: Outcome,
+    connected: bool,
 }
 
 #[derive(Default)]
 struct History {
     cohort: Option<String>,
+    deployment: Option<String>,
     seen: Set<String>,
     conversations: Map<String, String>,
     spent: Set<String>,
@@ -201,8 +220,23 @@ impl History {
     }
 
     fn apply(&mut self, event: Record) -> Result<()> {
+        if matches!(event, Record::Connected) {
+            let hold = self
+                .held
+                .as_mut()
+                .filter(|h| !h.connected)
+                .ok_or(Failure::Unavailable)?;
+            hold.connected = true;
+            return Ok(());
+        }
         self.held = None;
         match event {
+            Record::Enroll { cohort, deployment }
+                if self.cohort.is_none() && self.seen.is_empty() && self.pending.is_none() =>
+            {
+                self.cohort = Some(cohort);
+                self.deployment = Some(deployment);
+            }
             Record::Reserve(r) if self.pending.is_none() => {
                 self.retain(&r.ticket)?;
                 self.spend(r.spent.clone())?;
@@ -216,6 +250,7 @@ impl History {
                         self.held = Some(Hold {
                             reservation: r,
                             outcome,
+                            connected: false,
                         })
                     }
                     Outcome::Delivered(Release {
@@ -228,7 +263,16 @@ impl History {
                     _ => {}
                 }
             }
-            Record::Denial { ticket, .. } if self.pending.is_none() => self.retain(&ticket)?,
+            Record::Denial {
+                ticket,
+                trusted_binding,
+                ..
+            } if self.pending.is_none() => {
+                self.seen.insert(ticket.submission.clone());
+                if trusted_binding {
+                    self.retain(&ticket)?;
+                }
+            }
             Record::Interrupted if self.pending.take().is_some() => {}
             _ => return Err(Failure::Unavailable),
         }
@@ -237,6 +281,7 @@ impl History {
 }
 
 pub(super) struct Ledger {
+    pub receipt: Receipt,
     // Keep this lock alive after commit, checkpoint acknowledgement and
     // through the last byte of the protected handoff.
     _fence: File,
@@ -255,15 +300,16 @@ pub(super) const DENIED: &[u8] = b"{\"error\":\"denied\",\"version\":2}\n";
 // Borrowing the writer prevents another decision until the scan finishes.
 pub(super) struct Execution<'a> {
     evidence: &'a Value,
+    receipt: &'a mut Receipt,
     reviewed: bool,
 }
 
-impl Execution<'_> {
-    pub fn authorize(self, expected: &Value, needs_review: bool) -> Result<()> {
+impl<'a> Execution<'a> {
+    pub fn authorize(self, expected: &Value, needs_review: bool) -> Result<&'a mut Receipt> {
         if self.evidence != expected || self.reviewed != needs_review {
             return Err(Failure::Denied);
         }
-        Ok(())
+        Ok(self.receipt)
     }
 }
 
@@ -310,6 +356,7 @@ impl Ledger {
         }
         Ok(Self {
             _fence,
+            receipt: Receipt::default(),
             db,
             head,
             recovery_required: history.pending.is_some(),
@@ -322,6 +369,26 @@ impl Ledger {
 
     pub fn head(&self) -> &Head {
         &self.head
+    }
+
+    // Only signed deployment state may initialize the installed audience.
+    // Never derive its identity from an unverified first request.
+    #[cfg(any(feature = "private-qualification", test))]
+    pub fn enroll(
+        &mut self,
+        anchor: &mut impl Anchor,
+        cohort: String,
+        deployment: String,
+    ) -> Result<()> {
+        if self.head.revision != 0 || cohort.is_empty() || deployment.is_empty() {
+            return Err(Failure::Denied);
+        }
+        self.append(anchor, Record::Enroll { cohort, deployment })
+    }
+
+    #[cfg(any(feature = "private-qualification", test))]
+    pub fn enrolled(&self, deployment: &str) -> bool {
+        self.history.deployment.as_deref() == Some(deployment)
     }
 
     fn append(&mut self, anchor: &mut impl Anchor, record: Record) -> Result<()> {
@@ -354,6 +421,15 @@ impl Ledger {
             self.continuation = None;
         }
         Ok(())
+    }
+
+    // A committed hold is inert until the supervisor has authenticated
+    // receipt over the original connection. No recovery path sets this bit.
+    pub fn connected(&mut self, anchor: &mut impl Anchor) -> Result<()> {
+        if !self.history.held.as_ref().is_some_and(|h| !h.connected) {
+            return Err(Failure::Denied);
+        }
+        self.append(anchor, Record::Connected)
     }
 
     pub fn lineage(&self, token: &str, t: &Ticket, now: u64) -> Result<Lineage> {
@@ -400,6 +476,18 @@ impl Ledger {
         status: u8,
         bytes: &[u8],
     ) -> Result<()> {
+        self.deny_review(anchor, ticket, reason, (status, bytes), false, None)
+    }
+
+    pub fn deny_review(
+        &mut self,
+        anchor: &mut impl Anchor,
+        ticket: Ticket,
+        reason: &str,
+        (status, bytes): (u8, &[u8]),
+        trusted_binding: bool,
+        approval: Option<&Approval>,
+    ) -> Result<()> {
         if !super::wire::is_error(status, bytes) {
             return Err(Failure::Denied);
         }
@@ -407,6 +495,9 @@ impl Ledger {
             anchor,
             Record::Denial {
                 ticket,
+                receipt: self.receipt.record(),
+                trusted_binding,
+                approval: approval.cloned(),
                 reason: reason.into(),
                 status,
                 response_digest: hash(bytes),
@@ -449,7 +540,15 @@ impl Ledger {
             && !self.approval_matches(ticket, evidence, a, now)
         {
             // An authenticated negative, expired or invalid continuation is terminal.
-            self.deny(anchor, ticket.clone(), "review_closed", 3, DENIED)?;
+            self.receipt.fail(Failure::ReviewClosed);
+            self.deny_review(
+                anchor,
+                ticket.clone(),
+                "review_closed",
+                (3, DENIED),
+                false,
+                Some(a),
+            )?;
             return Err(Failure::ReviewClosed);
         }
         if approval.is_none() {
@@ -458,6 +557,7 @@ impl Ledger {
         let mut record = Reservation {
             ticket: ticket.clone(),
             evidence: evidence.clone(),
+            delivery_request: None,
             spent: None,
             continuation: None,
         };
@@ -470,6 +570,7 @@ impl Ledger {
                     Start::ResumeCompute
                 }
                 Outcome::HoldDelivery(release) => {
+                    record.delivery_request = Some(a.clone());
                     self.continuation = Some((self.head.clone(), a.clone(), release.clone()));
                     Start::ResumeDelivery(Box::new(release.clone()))
                 }
@@ -487,12 +588,15 @@ impl Ledger {
         let Some(h) = self.history.held.as_ref() else {
             return false;
         };
-        !(h.reservation.ticket != *ticket
+        !(!h.connected
+            || h.reservation.ticket != *ticket
             || h.reservation.evidence != *evidence
             || h.outcome.stage() != Some(a.stage)
             || a.head != self.head
             || a.submission != ticket.submission
             || a.expires <= now
+            || ticket.until <= now
+            || ticket.recipient.is_empty()
             || a.reviewer.is_empty()
             || a.reviewer == ticket.caller
             || a.reason.trim().is_empty()
@@ -514,6 +618,7 @@ impl Ledger {
         self.executed = true;
         Ok(Execution {
             evidence: &r.evidence,
+            receipt: &mut self.receipt,
             reviewed: r.spent.is_some(),
         })
     }
@@ -566,6 +671,7 @@ impl Ledger {
             anchor,
             Record::Finish {
                 outcome,
+                receipt: self.receipt.record(),
                 status,
                 response_digest: hash(bytes),
                 spent,

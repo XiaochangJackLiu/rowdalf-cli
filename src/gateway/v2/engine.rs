@@ -266,14 +266,19 @@ impl<'a> Plan<'a> {
 
     #[cfg(test)]
     pub fn execute(&self) -> Result<Answer> {
-        self.execute_checked(|| Ok(()))
+        self.execute_checked(&mut false, || Ok(()))
     }
 
-    pub fn execute_checked(&self, mut check: impl FnMut() -> Result<()>) -> Result<Answer> {
+    pub fn execute_checked(
+        &self,
+        scan_started: &mut bool,
+        mut check: impl FnMut() -> Result<()>,
+    ) -> Result<Answer> {
         self.bounds.deadline(self.start)?;
         self.source.verify().map_err(|_| Failure::Stale)?;
         let mut acc = Accumulator::new(self);
         let mut cause = None;
+        *scan_started = true;
         let scan = self.source.scan(None, self.indices.clone(), |row| {
             acc.push(&row).and_then(|_| check()).map_err(|e| {
                 cause = Some(e);

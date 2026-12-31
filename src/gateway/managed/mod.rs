@@ -4,6 +4,16 @@ mod facts;
 mod files;
 mod organization;
 mod profile;
+#[cfg(all(
+    feature = "private-qualification",
+    any(target_os = "linux", target_os = "macos")
+))]
+mod protected;
+#[cfg(all(
+    feature = "private-qualification",
+    any(target_os = "linux", target_os = "macos")
+))]
+pub(super) use protected::Snapshot;
 
 use super::{
     Approved, Command, Config, Context, Error, Event, Result, component, config_file, data, hash,

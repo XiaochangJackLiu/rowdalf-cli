@@ -17,7 +17,7 @@ pub(super) trait Session: Anchor {
     // Recheck the external binding and active workspace before computation,
     // before the final decision, and through handoff of these exact bytes.
     fn verify(&mut self, head: &Head, phase: &str, payload: Option<&[u8]>) -> Result<()>;
-    fn result(&mut self, head: &Head, candidate: Option<&super::engine::Answer>)
+    fn result(&mut self, head: &Head, candidate: Option<super::policy::Summary>)
     -> Result<Finding>;
     fn row_monitor(&self) -> fn() -> Result<()> {
         || Ok(())
@@ -59,23 +59,44 @@ impl Failure {
     }
 }
 
-pub(super) fn refuse(
+fn deny(
     log: &mut Ledger,
     s: &mut impl Session,
     t: &Ticket,
     err: Failure,
+    trusted: bool,
+    approval: Option<&Approval>,
 ) -> Result<()> {
+    log.receipt.fail(err);
     let (status, bytes) = err.reply();
+    if status == 2 && s.verify(log.head(), "commit", Some(bytes)).is_err() {
+        return deny(log, s, t, Failure::Stale, false, approval);
+    }
     if err != Failure::ReviewClosed {
-        log.deny(s, t.clone(), err.private(), status, bytes)?;
+        log.deny_review(
+            s,
+            t.clone(),
+            err.private(),
+            (status, bytes),
+            trusted,
+            approval,
+        )?;
     }
     s.audit(t, status, bytes, err.private())?;
+    if status == 2 && s.verify(log.head(), "handoff", Some(bytes)).is_err() {
+        // Conservatively retain both the committed diagnostic and the
+        // uniform fallback. Never retry after writing a single byte.
+        return deny(log, s, t, Failure::Stale, false, approval);
+    }
     s.handoff(status, bytes)
 }
 
 impl Invocation<'_> {
     fn fresh(&self, s: &impl Session) -> Result<()> {
-        if s.now() >= self.expires {
+        if s.now() >= self.expires
+            || s.now() >= self.ticket.until
+            || self.approval.as_ref().is_some_and(|a| s.now() >= a.expires)
+        {
             return Err(Failure::Stale);
         }
         self.policy.limits.deadline(self.started)
@@ -83,34 +104,22 @@ impl Invocation<'_> {
 
     fn prepare<'a>(
         &'a self,
-        log: &Ledger,
-        s: &mut impl Session,
         request: &'a Request,
         parent: Option<&'a super::policy::Lineage>,
+        receipt: &mut super::receipt::Receipt,
     ) -> Result<Prepared<'a>> {
-        self.fresh(s)?;
-        let b = &self.policy.binding;
-        let t = &self.ticket;
-        if b.audience != t.audience
-            || b.family != t.family
-            || b.cut != t.cut
-            || t.caller.is_empty()
-            || t.conversation.is_empty()
-            || t.authority.is_empty()
-        {
-            return Err(Failure::Denied);
-        }
-        // The independently authenticated assertion covers the complete
-        // transcript class for this cut at this exact history checkpoint.
-        s.verify(log.head(), "bind", None)?;
-        self.policy.prepare(Context {
-            source: self.source,
-            access: self.access,
-            assurance: self.assurance,
-            request,
-            parent,
-            started: self.started,
-        })
+        receipt.scope = Some(super::ledger::digest(&(request, parent))?);
+        self.policy.prepare(
+            Context {
+                source: self.source,
+                access: self.access,
+                assurance: self.assurance,
+                request,
+                parent,
+                started: self.started,
+            },
+            receipt,
+        )
     }
 
     fn release(
@@ -146,11 +155,11 @@ impl Invocation<'_> {
             if !self.assurance.review_available || !release.review {
                 return Err(Failure::Denied);
             }
+            s.verify(log.head(), "reconsider", Some(release.wire.as_bytes()))?;
             let assessment = s.result(log.head(), None)?;
-            if assessment.exposure || !assessment.verified || assessment.floor > release.level as u8
-            {
-                return Err(Failure::Denied);
-            }
+            log.receipt.check(&["R06", "R07", "R10"]);
+            log.receipt.finding = Some(assessment);
+            p.reconsider(&mut log.receipt, release.level, assessment)?;
             return Ok(Outcome::Delivered(*release));
         }
         if p.compute.review && matches!(start, Start::Compute) && !p.validation() {
@@ -206,12 +215,31 @@ impl Invocation<'_> {
         })
     }
 
-    fn authorize(&self, log: &mut Ledger, s: &mut impl Session) -> Result<Request> {
+    fn bind(&self, log: &Ledger, s: &mut impl Session) -> Result<()> {
         self.fresh(s)?;
+        let b = &self.policy.binding;
         let t = &self.ticket;
-        if t.request != hash(self.input) || t.submission.is_empty() || t.snapshot.is_empty() {
+        if b.audience != t.audience
+            || b.family != t.family
+            || b.cut != t.cut
+            || t.caller.is_empty()
+            || t.conversation.is_empty()
+            || t.authority.is_empty()
+            || t.recipient.is_empty()
+            || t.request != hash(self.input)
+            || t.submission.is_empty()
+            || t.snapshot.is_empty()
+        {
             return Err(Failure::Denied);
         }
+        // The independently authenticated assertion covers the complete
+        // transcript class for this cut at this exact history checkpoint.
+        s.verify(log.head(), "bind", None)?;
+        Ok(())
+    }
+
+    fn authorize(&self, log: &Ledger) -> Result<Request> {
+        let t = &self.ticket;
         if self.approval.is_none() {
             log.check_ticket(t)?;
         }
@@ -223,10 +251,18 @@ impl Invocation<'_> {
 
     pub fn dispatch(&self, log: &mut Ledger, s: &mut impl Session) -> Result<()> {
         log.recover(s)?;
+        log.receipt = Default::default();
+        log.receipt.policy = Some(self.policy.revision.clone());
+        log.receipt.check(&["Q09"]);
         let t = &self.ticket;
-        let req = match self.authorize(log, s) {
+        let review = self.approval.as_ref();
+        if let Err(e) = self.bind(log, s) {
+            return deny(log, s, t, e, false, review);
+        }
+        log.receipt.check(&["Q01", "Q02", "Q03"]);
+        let req = match self.authorize(log) {
             Ok(r) => r,
-            Err(e) => return refuse(log, s, t, e),
+            Err(e) => return deny(log, s, t, e, true, review),
         };
         let parent = match req
             .result_ref
@@ -235,18 +271,21 @@ impl Invocation<'_> {
             .transpose()
         {
             Ok(p) => p,
-            Err(e) => return refuse(log, s, t, e),
+            Err(e) => return deny(log, s, t, e, true, review),
         };
-        let prepared = match self.prepare(log, s, &req, parent.as_ref()) {
+        let prepared = match self.prepare(&req, parent.as_ref(), &mut log.receipt) {
             Ok(p) => p,
-            Err(e) => return refuse(log, s, t, e),
+            Err(e) => return deny(log, s, t, e, true, review),
         };
         let start = match log.reserve(s, t, &prepared.evidence, self.approval.as_ref(), s.now()) {
             Ok(start) => start,
             Err(Failure::Unavailable) => return Err(Failure::Unavailable),
-            Err(e) => return refuse(log, s, t, e),
+            Err(e) => return deny(log, s, t, e, true, review),
         };
-        let outcome = match self.run(log, s, &req, prepared, start) {
+        let outcome = match self
+            .run(log, s, &req, prepared, start)
+            .inspect_err(|e| log.receipt.fail(*e))
+        {
             Ok(o) => o,
             Err(
                 e @ (Failure::Scan
@@ -274,11 +313,19 @@ impl Invocation<'_> {
             log.lineage(token, t, s.now())?;
         }
         s.verify(log.head(), "commit", Some(&bytes))?;
+        log.receipt.check(&["R10"]);
         s.audit(t, status, &bytes, category)?;
         let now = s.now();
+        let hold = outcome.stage().is_some();
         log.finish(s, outcome, status, &bytes, now)?;
         s.verify(log.head(), "handoff", Some(&bytes))?;
         self.fresh(s)?;
-        s.handoff(status, &bytes)
+        s.handoff(status, &bytes)?;
+        if hold {
+            s.verify(log.head(), "confirm_hold", Some(&bytes))?;
+            self.fresh(s)?;
+            log.connected(s)?;
+        }
+        Ok(())
     }
 }

@@ -3,8 +3,14 @@
 mod classify;
 mod controller;
 mod engine;
+#[cfg(all(
+    feature = "private-qualification",
+    any(target_os = "linux", target_os = "macos")
+))]
+pub(super) mod installed;
 mod ledger;
 pub(super) mod policy;
+mod receipt;
 mod risk;
 mod sql;
 mod wire;

@@ -16,6 +16,8 @@ pub(in crate::gateway::v2) fn setup() -> (tempfile::TempDir, Checkpoint, Ticket)
         submission: "A".into(),
         caller: "one".into(),
         conversation: "C".into(),
+        recipient: "live".into(),
+        until: 100,
         audience: "the-team".into(),
         family: "study".into(),
         cut: "one".into(),
@@ -65,6 +67,7 @@ fn recover_reservations_never_reissue_a_spent_approval_or_answer() {
     ));
     l.finish(&mut a, Outcome::HoldCompute, 3, DENIED, 1)
         .unwrap();
+    l.connected(&mut a).unwrap();
     let yes = review(&a.0, Stage::Compute);
     assert!(matches!(
         l.reserve(&mut a, &t, &proof, Some(&yes), 2),
@@ -80,7 +83,7 @@ fn recover_reservations_never_reissue_a_spent_approval_or_answer() {
             .is_err()
     );
     l.recover(&mut a).unwrap();
-    assert_eq!(l.head().revision, 4);
+    assert_eq!(l.head().revision, 5);
     assert!(l.history.spent.contains(&yes.authorization));
     assert!(l.reserve(&mut a, &t, &proof, Some(&yes), 2).is_err());
     assert_eq!(
@@ -103,7 +106,7 @@ fn recover_reservations_never_reissue_a_spent_approval_or_answer() {
         l.reserve(&mut a, &retry, &proof, None, 3).err(),
         Some(Failure::Duplicate)
     );
-    assert_eq!(l.head().revision, 8);
+    assert_eq!(l.head().revision, 9);
 }
 
 #[test]
@@ -123,6 +126,7 @@ fn held_delivery_pins_the_entire_decision_and_is_spent_only_at_commit() {
     );
     l.finish(&mut a, Outcome::HoldDelivery(release()), 3, DENIED, 2)
         .unwrap();
+    l.connected(&mut a).unwrap();
     let yes = review(&a.0, Stage::Deliver);
     for bad in [
         Approval {
@@ -217,6 +221,7 @@ fn a_second_principal_and_a_refusal_advance_the_same_history() {
     l.reserve(&mut a, &t, &proof, None, 1).unwrap();
     l.finish(&mut a, Outcome::HoldCompute, 3, DENIED, 1)
         .unwrap();
+    l.connected(&mut a).unwrap();
     let yes = review(&a.0, Stage::Compute);
     let earlier = a.0.clone();
     let other = Ticket {
@@ -249,7 +254,7 @@ fn a_second_principal_and_a_refusal_advance_the_same_history() {
         ..t
     };
     l.reserve(&mut a, &alias, &proof, None, 3).unwrap();
-    assert_eq!(l.head().revision, 5);
+    assert_eq!(l.head().revision, 6);
 }
 
 #[test]
@@ -315,6 +320,7 @@ fn negative_review_is_terminal_even_after_restart() {
         l.reserve(&mut a, &t, &proof, None, 1).unwrap();
         l.finish(&mut a, Outcome::HoldCompute, 3, DENIED, 1)
             .unwrap();
+        l.connected(&mut a).unwrap();
         let yes = review(&a.0, Stage::Compute);
         let bad = Approval {
             approve: !decline,
@@ -376,4 +382,29 @@ fn failed_reference_checkpoint_blocks_even_in_process_access() {
         Ledger::open(dir.path(), "team", &anchor.0).err(),
         Some(Failure::Stale)
     );
+}
+
+#[test]
+fn enrollment_precedes_denials_and_a_bad_first_claim_cannot_own_a_conversation() {
+    let (root, mut a, t) = setup();
+    let mut l = open(&root, &a);
+    l.enroll(&mut a, t.cohort().unwrap(), "trusted".into())
+        .unwrap();
+    let mut bad = t.clone();
+    bad.submission = "bad".into();
+    bad.caller = "impostor".into();
+    bad.cut = "stale".into();
+    l.deny(&mut a, bad.clone(), "stale", 3, DENIED).unwrap();
+    drop(l);
+    let mut l = open(&root, &a);
+    assert!(l.enrolled("trusted"));
+    assert!(!l.enrolled("another"));
+    assert_eq!(l.check_ticket(&bad), Err(Failure::Duplicate));
+    bad.submission = "new-claim".into();
+    assert_eq!(l.check_ticket(&bad), Err(Failure::Stale));
+    l.check_ticket(&t).unwrap();
+    l.deny_review(&mut a, t, "denied", (3, DENIED), true, None)
+        .unwrap();
+    bad.cut = "one".into();
+    assert_eq!(l.check_ticket(&bad), Err(Failure::Stale));
 }

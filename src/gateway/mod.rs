@@ -613,7 +613,18 @@ fn process(
     delivery
 }
 
-pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
+pub fn cli(args: Vec<OsString>, input: impl Read, out: impl Write) -> u8 {
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    if !cfg!(test) {
+        return v2::installed::worker(&args);
+    }
+    ordinary(args, input, out)
+}
+
+fn ordinary(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
     if let [flag, workspace, verb, key] = args.as_slice()
         && flag == "--workspace"
         && verb == "worker"
@@ -667,5 +678,11 @@ pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
 #[cfg(test)]
 mod tests;
 
-#[cfg(test)]
+#[cfg(any(
+    test,
+    all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    )
+))]
 mod v2;

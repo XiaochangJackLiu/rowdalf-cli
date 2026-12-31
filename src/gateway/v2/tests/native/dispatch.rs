@@ -54,7 +54,7 @@ impl Session for Private {
             || Ok(())
         }
     }
-    fn result(&mut self, h: &Head, _: Option<&engine::Answer>) -> Result<Finding> {
+    fn result(&mut self, h: &Head, _: Option<policy::Summary>) -> Result<Finding> {
         assert_eq!(&self.head, h);
         Ok(self.findings)
     }
@@ -80,6 +80,8 @@ fn ticket(input: &[u8], member: &Source, id: &str) -> Ticket {
         request: hash(input),
         caller: "synthetic-agent".into(),
         conversation: "first".into(),
+        recipient: "private-channel".into(),
+        until: 100,
         audience: "isolated-lab".into(),
         family: "synthetic-lab".into(),
         cut: "locked-input-1".into(),
@@ -319,7 +321,7 @@ fn reviewed_computation_and_delivery_need_separate_live_permission() {
         assert_eq!(study.submit(&bytes, t.clone(), approval).unwrap().0, 3);
     }
     assert_eq!(SCANS.get(), start + 1);
-    assert_eq!(study.transport.head.revision, 9);
+    assert_eq!(study.transport.head.revision, 11);
 }
 
 #[test]
@@ -391,4 +393,22 @@ fn untrusted_authority_and_validation_never_test_membership() {
     req["command"]["sql"] = json!("SELECT DISTINCT PARAMCD, PARAM FROM ADLB WHERE USUBJID='x'");
     assert_eq!(study.request(&req, "target").0, 3);
     assert_eq!(SCANS.get(), before);
+}
+
+#[test]
+fn diagnostic_is_masked_if_its_authority_changes_during_commit_or_handoff() {
+    for failure in [None, Some("commit"), Some("handoff")] {
+        let mut study = Study::new(source(fixture("adlb.json"), Format::DatasetJson, "ADLB").0);
+        let before = SCANS.get();
+        study.transport.halt = failure;
+        let (status, reply) = study.request(&query(&VISITS.replace("'ALT'", "2")), "q");
+        if failure.is_none() {
+            assert_eq!(status, 2);
+            assert_eq!(reply["error"], "expected_text");
+        } else {
+            assert_eq!(status, 3);
+            assert_eq!(reply["error"], "denied");
+        }
+        assert_eq!(before, SCANS.get());
+    }
 }

@@ -15,10 +15,14 @@ path = "src/main.rs"
 name = "rowdalf"
 path = "src/bin/rowdalf.rs"
 
+[features]
+# One supervised private installation. Ordinary previews have no issuer pins.
+private-qualification = ["dep:ring", "nix/resource", "dep:sqlparser"]
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
-sqlparser = { version = "=0.61.0", default-features = false, features = ["std"] }
+sqlparser = { optional = true, version = "=0.61.0", default-features = false, features = ["std"] }
 
 sas7bdat = { version = "=0.10.4", default-features = false }
 sas_xport = "=0.4.1"
@@ -36,9 +40,11 @@ uuid = { version = "1", features = ["v4"] }
 
 [target.'cfg(unix)'.dependencies]
 nix = { version = "0.30", features = ["user"] }
+ring = { version = "=0.17.14", optional = true }
 
 [profile.release]
 strip = true
 
 [dev-dependencies]
+sqlparser = { version = "=0.61.0", default-features = false, features = ["std"] }
 tempfile = "3"

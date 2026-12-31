@@ -5,6 +5,12 @@ use super::*;
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct PolicyFile {
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    query: Option<crate::gateway::v2::policy::Policy>,
     epoch: u64,
     template: String,
     expires: Option<u64>,
@@ -158,6 +164,13 @@ pub(super) fn read(ctx: &Context<'_>) -> Result<(Assignment, String)> {
             }
         }
     }
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    if let Some(q) = &p.query {
+        q.check(p.epoch, &members).map_err(|_| Error::Denied)?;
+    }
     if p.compute
         .iter()
         .chain(&p.extra)
@@ -222,6 +235,13 @@ pub(super) fn read(ctx: &Context<'_>) -> Result<(Assignment, String)> {
 }
 
 impl Organization {
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    pub fn query(&self) -> Result<&crate::gateway::v2::policy::Policy> {
+        self.policy.query.as_ref().ok_or(Error::Denied)
+    }
     pub fn refresh_enabled(&self) -> bool {
         self.policy.refresh
     }

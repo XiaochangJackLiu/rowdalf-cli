@@ -4,7 +4,8 @@ use super::{
     Failure, Op, Output, Request, Result, Step,
     classify::{self, Attributes, Family},
     engine::{Answer, Bounds, Evidence, Plan, Singleton},
-    risk::{self, Action, Check, Facts, Grant, Level, Stage},
+    receipt::Receipt,
+    risk::{Action, Check, Facts, Grant, Level, Stage},
 };
 use crate::gateway::source::{Policy as Access, Source};
 use serde::{Deserialize, Serialize};
@@ -287,6 +288,14 @@ impl Scope {
 }
 
 impl Policy {
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    pub fn source_budget(&self) -> u64 {
+        self.limits.source_bytes
+    }
+
     pub fn check(&self, epoch: u64, members: &Map<String, String>) -> Result<()> {
         let b = &self.binding;
         let e = &self.evidence;
@@ -395,18 +404,29 @@ pub(super) struct Decision {
 }
 
 impl Route {
-    fn assess(&self, stage: Stage, floor: Level, check: Check, exposure: bool) -> Result<Decision> {
-        let (level, action) = risk::decide(Ok(Facts {
-            role_floor: self.role_floor.max(Level::Minimal),
-            stage,
-            grant: match stage {
-                Stage::Compute => self.compute,
-                Stage::Deliver => self.delivery,
+    fn assess(
+        &self,
+        receipt: &mut Receipt,
+        stage: Stage,
+        floor: Level,
+        check: Check,
+        exposure: bool,
+        feasibility: bool,
+    ) -> Result<Decision> {
+        let (level, action) = receipt.assess(
+            Facts {
+                role_floor: self.role_floor.max(Level::Minimal),
+                stage,
+                grant: match stage {
+                    Stage::Compute => self.compute,
+                    Stage::Deliver => self.delivery,
+                },
+                query_floor: floor,
+                required_checks: check,
+                confirmed_exposure: exposure,
             },
-            query_floor: floor,
-            required_checks: check,
-            confirmed_exposure: exposure,
-        }));
+            feasibility,
+        );
         let level = level.ok_or(if action == Action::NeedEvidence {
             Failure::Evidence
         } else {
@@ -426,24 +446,34 @@ impl Route {
         }
     }
 
-    pub fn before(&self) -> Result<Decision> {
+    pub fn before(&self, receipt: &mut Receipt) -> Result<Decision> {
         let q = self.assess(
+            receipt,
             Stage::Compute,
             self.inherited.max(level(self.computation.floor)?),
             self.computation.check(),
             self.computation.exposure,
+            false,
         )?;
         // A compute grant does not justify a scan with no possible delivery.
         self.assess(
+            receipt,
             Stage::Deliver,
             q.level.max(level(self.combined.floor)?),
             self.combined.check(),
             self.combined.exposure,
+            true,
         )?;
         Ok(q)
     }
 
-    pub fn candidate(&self, q: Decision, answer: &Answer, findings: Finding) -> Result<Decision> {
+    pub fn candidate(
+        &self,
+        receipt: &mut Receipt,
+        q: Decision,
+        answer: &Answer,
+        findings: Finding,
+    ) -> Result<Decision> {
         if self.output != Output::Values {
             return Err(Failure::Denied);
         }
@@ -463,24 +493,33 @@ impl Route {
             findings.check()
         };
         self.assess(
+            receipt,
             Stage::Deliver,
             floor,
             check,
             findings.exposure || self.combined.exposure,
+            false,
         )
     }
 
-    pub fn reference(&self, q: Decision, findings: Finding) -> Result<Decision> {
+    pub fn reference(
+        &self,
+        receipt: &mut Receipt,
+        q: Decision,
+        findings: Finding,
+    ) -> Result<Decision> {
         if self.output != Output::Reference {
             return Err(Failure::Denied);
         }
         self.assess(
+            receipt,
             Stage::Deliver,
             q.level
                 .max(level(self.combined.floor)?)
                 .max(level(findings.floor)?),
             findings.check(),
             findings.exposure || self.combined.exposure,
+            false,
         )
     }
 }
@@ -506,7 +545,6 @@ pub(super) struct Prepared<'a> {
     plan: Plan<'a>,
     route: Route,
     pub compute: Decision,
-    pub scope: String,
     pub evidence: serde_json::Value,
     operation: Op,
     columns: Vec<String>,
@@ -519,7 +557,35 @@ pub(super) enum Candidate {
     Values(Decision, Vec<String>, Vec<Vec<serde_json::Value>>),
 }
 
+// Only these checks cross the protected assessment channel. No observed
+// values, contributors, row totals or identifiers are needed there.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Summary {
+    pub empty: bool,
+    pub support_met: Option<bool>,
+}
+
 impl Prepared<'_> {
+    pub fn reconsider(
+        &self,
+        receipt: &mut Receipt,
+        previous: Level,
+        findings: Finding,
+    ) -> Result<()> {
+        let d = self.route.assess(
+            receipt,
+            Stage::Deliver,
+            previous.max(level(findings.floor)?),
+            findings.check(),
+            findings.exposure,
+            false,
+        )?;
+        if !d.review || d.level != previous {
+            return Err(Failure::Denied);
+        }
+        Ok(())
+    }
     pub fn validation(&self) -> bool {
         self.operation == Op::Validate
     }
@@ -527,20 +593,43 @@ impl Prepared<'_> {
         self,
         permit: super::ledger::Execution<'_>,
         check_row: impl FnMut() -> Result<()>,
-        after_scan: impl FnOnce(&Answer) -> Result<Finding>,
+        after_scan: impl FnOnce(Summary) -> Result<Finding>,
     ) -> Result<Candidate> {
-        permit.authorize(&self.evidence, self.compute.review && !self.validation())?;
+        let receipt =
+            permit.authorize(&self.evidence, self.compute.review && !self.validation())?;
         if self.validation() {
             return Ok(Candidate::Validated(self.terminology));
         }
-        let answer = self.plan.execute_checked(check_row)?;
-        let finding = after_scan(&answer)?;
+        receipt.check(&["R08", "R09"]);
+        if self.route.output == Output::Values {
+            receipt.check(&["R01", "R02", "R03", "R04", "R05"]);
+        }
+        let answer = self
+            .plan
+            .execute_checked(&mut receipt.scan_started, check_row)?;
+        receipt.complete = true;
+        receipt.check(&["R06", "R07"]);
+        let summary = Summary {
+            empty: answer.empty(),
+            support_met: if self.route.output == Output::Values {
+                answer.minimum_support().map(|n| n >= self.route.minimum)
+            } else {
+                None
+            },
+        };
+        receipt.summary = Some(summary);
+        let finding = after_scan(summary)?;
+        receipt.finding = Some(finding);
         match self.route.output {
-            Output::Reference => Ok(Candidate::Reference(
-                self.route.reference(self.compute, finding)?,
-            )),
+            Output::Reference => Ok(Candidate::Reference(self.route.reference(
+                receipt,
+                self.compute,
+                finding,
+            )?)),
             Output::Values => {
-                let d = self.route.candidate(self.compute, &answer, finding)?;
+                let d = self
+                    .route
+                    .candidate(receipt, self.compute, &answer, finding)?;
                 Ok(Candidate::Values(d, self.columns, answer.rows()?))
             }
         }
@@ -565,7 +654,11 @@ pub(super) struct Context<'a> {
 }
 
 impl Policy {
-    pub(super) fn prepare<'a>(&self, ctx: Context<'a>) -> Result<Prepared<'a>> {
+    pub(super) fn prepare<'a>(
+        &self,
+        ctx: Context<'a>,
+        receipt: &mut Receipt,
+    ) -> Result<Prepared<'a>> {
         let Context {
             source,
             access,
@@ -594,11 +687,13 @@ impl Policy {
         let step = &request.step;
         expanded.push(step.clone());
         let steps = &expanded;
+        receipt.check(&["Q09", "Q10"]);
         let r = self.source.get(&a.profile).ok_or(Failure::Denied)?;
         let e = &self.evidence;
         if !a.channels_safe || !a.prior_history || a.assertion != r.assurance {
             return Err(Failure::Evidence);
         }
+        receipt.check(&["Q03", "Q04"]);
         if steps
             .iter()
             .flat_map(Step::names)
@@ -606,6 +701,7 @@ impl Policy {
         {
             return Err(Failure::Prohibited);
         }
+        receipt.check(&["Q08"]);
         let values = output == Output::Values;
         let minimum = e
             .minimum_per_returned_tuple
@@ -629,6 +725,7 @@ impl Policy {
         {
             return Err(Failure::Evidence);
         }
+        receipt.check(&["Q05", "Q06"]);
         let mut candidates = self
             .scopes
             .iter()
@@ -711,7 +808,7 @@ impl Policy {
             compute: scope.grant(Stage::Compute, r, a.review_available)?,
             delivery: scope.grant(Stage::Deliver, r, a.review_available)?,
         };
-        let compute = route.before()?;
+        let compute = route.before(receipt)?;
         let terminology = if request.op == Op::Validate {
             step.predicates
                 .iter()
@@ -739,10 +836,9 @@ impl Policy {
             terminology,
             route,
             compute,
-            scope: name.clone(),
             evidence: serde_json::json!({"request":request, "lineage":parent, "scope":name,
                 "content":source.content, "revision":self.revision, "roles":binding.roles, "profiles":binding.matches,
-                "compute":compute.level,"review":compute.review,"assurance":a}),
+                "compute":compute.level,"review":compute.review,"assurance":a, "preflight":receipt.record()}),
         })
     }
 }

@@ -84,15 +84,18 @@ fn prepare(
 ) -> Result<policy::Decision> {
     let mut req = parse(sql)?;
     req.output = Output::Values;
-    let p = policy.prepare(Context {
-        source,
-        access,
-        assurance: a,
-        request: &req,
-        parent: None,
-        started: Instant::now(),
-    })?;
-    assert_eq!(p.scope, "lab_visits");
+    let p = policy.prepare(
+        Context {
+            source,
+            access,
+            assurance: a,
+            request: &req,
+            parent: None,
+            started: Instant::now(),
+        },
+        &mut Default::default(),
+    )?;
+    assert_eq!(p.evidence["scope"], "lab_visits");
     assert!(!p.validation());
     Ok(p.compute)
 }
@@ -245,13 +248,13 @@ fn independent_dimension_and_review_routes() {
                 minimum: 2,
                 empty: false,
             };
-            let action = match route.before() {
+            let action = match route.before(&mut Default::default()) {
                 Err(Failure::Denied) => "deny_before_scan",
                 Ok(q) => {
                     if review == "lost_after_scan" {
                         route.delivery.as_mut().unwrap().reviewable = false;
                     }
-                    match route.reference(q, clean()) {
+                    match route.reference(&mut Default::default(), q, clean()) {
                         Ok(decision) if decision.review => "hold_for_delivery",
                         Err(Failure::Denied) => "withhold_after_scan_started",
                         _ => panic!("unexpected delivery"),
@@ -299,14 +302,17 @@ fn operation_source_result_and_combined_floors_stay_bound() {
     let mut req = parse(VISITS).unwrap();
     req.output = Output::Values;
     let run = |request: &Request, assurance: &Assurance, finding: policy::Finding| {
-        let permit = p.prepare(Context {
-            source: &member,
-            access: &access,
-            assurance,
-            request,
-            parent: None,
-            started: Instant::now(),
-        })?;
+        let permit = p.prepare(
+            Context {
+                source: &member,
+                access: &access,
+                assurance,
+                request,
+                parent: None,
+                started: Instant::now(),
+            },
+            &mut Default::default(),
+        )?;
         let (dir, mut a, ticket) = ledger::tests::setup();
         let mut log = ledger::tests::open(&dir, &a);
         log.reserve(&mut a, &ticket, &permit.evidence, None, 1)?;
@@ -392,28 +398,42 @@ fn private_contributors_and_mode_are_mandatory_for_values() {
         combined: clean(),
         singleton: engine::Singleton::Withhold,
     };
-    let q = route.before().unwrap();
+    let q = route.before(&mut Default::default()).unwrap();
     assert_eq!(q.level, Level::Medium);
     assert_eq!(answer.minimum_support(), Some(1));
-    assert_eq!(route.reference(q, clean()).err(), Some(Failure::Denied));
     assert_eq!(
-        route.candidate(q, &answer, clean()).err(),
+        route.reference(&mut Default::default(), q, clean()).err(),
+        Some(Failure::Denied)
+    );
+    assert_eq!(
+        route
+            .candidate(&mut Default::default(), q, &answer, clean())
+            .err(),
         Some(Failure::Denied)
     );
     route.minimum = 1;
     route.singleton = engine::Singleton::Review;
-    assert!(route.candidate(q, &answer, clean()).unwrap().review);
+    assert!(
+        route
+            .candidate(&mut Default::default(), q, &answer, clean())
+            .unwrap()
+            .review
+    );
     let exposure = policy::Finding {
         exposure: true,
         ..clean()
     };
     assert_eq!(
-        route.candidate(q, &answer, exposure).err(),
+        route
+            .candidate(&mut Default::default(), q, &answer, exposure)
+            .err(),
         Some(Failure::Prohibited)
     );
     route.output = Output::Reference;
     assert_eq!(
-        route.candidate(q, &answer, clean()).err(),
+        route
+            .candidate(&mut Default::default(), q, &answer, clean())
+            .err(),
         Some(Failure::Denied)
     );
 }

@@ -20,7 +20,7 @@ pub(super) enum Stage {
     Compute,
     Deliver,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
 pub(super) enum Action {
     CorrectSyntax,
     CorrectType,
@@ -41,7 +41,7 @@ pub(super) enum Preflight {
     TypeMismatch { visible_type: bool },
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, serde::Serialize)]
 pub(super) enum Check {
     Pass,
     Fail,
@@ -65,6 +65,16 @@ pub(super) struct Facts {
     pub confirmed_exposure: bool,
 }
 
+impl Facts {
+    pub fn floor(self) -> Level {
+        if self.confirmed_exposure {
+            return Prohibited;
+        }
+        let floor = self.role_floor.max(self.query_floor);
+        self.grant.map_or(floor, |g| floor.max(g.floor))
+    }
+}
+
 pub(super) fn decide(input: Result<Facts, Preflight>) -> (Option<Level>, Action) {
     let a = match input {
         Ok(a) => a,
@@ -81,18 +91,14 @@ pub(super) fn decide(input: Result<Facts, Preflight>) -> (Option<Level>, Action)
             return (None, response);
         }
     };
-    let floor = a.role_floor.max(a.query_floor);
-    if floor == Prohibited || a.confirmed_exposure {
+    let level = a.floor();
+    if level == Prohibited {
         return (Some(Prohibited), Block);
     }
     let stop = if a.stage == Compute { Deny } else { Withhold };
     let Some(grant) = a.grant else {
         return (None, stop);
     };
-    let level = floor.max(grant.floor);
-    if level == Prohibited {
-        return (Some(level), Block);
-    }
     match a.required_checks {
         Check::Fail => return (Some(level), stop),
         Check::Unknown => return (None, NeedEvidence),
