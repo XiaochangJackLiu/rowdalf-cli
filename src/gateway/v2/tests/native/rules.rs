@@ -49,6 +49,7 @@ pub(super) fn clean() -> policy::Finding {
 
 pub(super) fn assurance() -> Assurance {
     Assurance {
+        prior_terms: None,
         profile: "routine".into(),
         assertion: "routine-schedule".into(),
         declarations: [
@@ -445,4 +446,36 @@ fn private_contributors_and_mode_are_mandatory_for_values() {
             .err(),
         Some(Failure::Denied)
     );
+}
+
+#[test]
+fn adverse_event_controls_cannot_become_an_ordinary_grant() {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Root {
+        query: Policy,
+    }
+    let policy = include_str!("../../../../../tests/qualification/events.toml");
+    let parse = |text: &str| {
+        let file: Root = toml::from_str(text).unwrap();
+        file.query
+            .check(1, &Map::from([("ADAE".into(), "labs".into())]))
+    };
+    parse(policy).unwrap();
+    for changed in [
+        policy.replace("private-adae-control", "private-test"),
+        policy.replace(
+            "minimum_per_returned_tuple = 5",
+            "minimum_per_returned_tuple = 4",
+        ),
+        policy.replace("delivery_ceiling = 1", "delivery_ceiling = 2"),
+        policy.replace("compute_floor = 3", "compute_floor = 2"),
+        policy.replace(
+            "input = \"named-dataset\"",
+            "input = \"dataset-or-reference\"",
+        ),
+        policy.replace("event-arm", "visits"),
+    ] {
+        assert_eq!(parse(&changed), Err(Failure::Denied));
+    }
 }

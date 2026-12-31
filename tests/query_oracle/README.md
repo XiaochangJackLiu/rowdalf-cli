@@ -5,6 +5,8 @@ The oracle uses no product code, source files, network, user SQL or native reade
 Keep these worked examples and the answer key outside participant environments.
 Use only isolated synthetic inputs. No live, real or held-out inputs.
 
+The [separate adverse-event reference](ADAE.md) adds 37 private contributor, review and overlapping-cut cases to the controls below.
+
 ## Files and use
 
 * `oracle.py` contains the complete finite case set and comparator. It never invokes a candidate.

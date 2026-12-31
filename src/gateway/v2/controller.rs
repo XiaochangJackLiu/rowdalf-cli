@@ -49,6 +49,7 @@ impl Failure {
             Self::Denied => "denied",
             Self::Stale => "stale",
             Self::Evidence => "evidence",
+            Self::MissingKey => "unverified_key",
             Self::Limit => "limit",
             Self::Scan => "scan_failed",
             Self::Interrupted => "interrupted",

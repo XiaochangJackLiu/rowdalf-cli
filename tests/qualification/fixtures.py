@@ -17,6 +17,12 @@ def oracle(*arguments):
     ]))
 
 
+def event_cases():
+    return json.loads(subprocess.check_output([
+        sys.executable, "-IB", ROOT / "tests/query_oracle/adae.py", "requests"
+    ]))
+
+
 def generate(out, native=True):
     out.mkdir(mode=0o700)
     cases = oracle("requests")
@@ -27,6 +33,15 @@ def generate(out, native=True):
         folder = out / variant
         folder.mkdir()
         target = folder / "adlb.json"
+        target.write_text(json.dumps(dict(base, rows=rows, records=len(rows))))
+        paths.append(target)
+    events = event_cases()
+    base = json.loads((FIXTURES / "query/adae.json").read_bytes())
+    assert [c["name"] for c in base["columns"]] == events["ADAE_columns"]
+    for variant, rows in events["ADAE"].items():
+        folder = out / ("events_" + variant)
+        folder.mkdir()
+        target = folder / "adae.json"
         target.write_text(json.dumps(dict(base, rows=rows, records=len(rows))))
         paths.append(target)
     for member in ["adlb", "adae"]:

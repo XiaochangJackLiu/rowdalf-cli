@@ -1,5 +1,6 @@
 //! Intersect a managed organization's query section with a protected,
 //! independently bound source and the full ancestry of a typed request.
+mod events;
 use super::{
     Failure, Op, Output, Request, Result, Step,
     classify::{self, Attributes, Family},
@@ -92,6 +93,8 @@ struct Scope {
     delivery_review: bool,
     discovery: Option<Shape>,
     visits: Option<Shape>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    events: Option<events::Events>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -139,6 +142,8 @@ struct Restriction {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Assurance {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prior_terms: Option<events::Prior>,
     pub profile: String,
     pub assertion: String,
     pub declarations: Map<String, String>,
@@ -189,7 +194,12 @@ impl Scope {
             return false;
         }
         match self.output {
-            Output::Reference => self.discovery.is_none() && self.visits.is_none(),
+            Output::Reference => {
+                self.events.is_none() && self.discovery.is_none() && self.visits.is_none()
+            }
+            Output::Values if self.events.is_some() => {
+                self.events.as_ref().is_some_and(|e| e.valid(self))
+            }
             // These are the two approved relationships. A policy cannot
             // substitute a different field, order, predicate or source.
             Output::Values => {
@@ -213,6 +223,10 @@ impl Scope {
 
     fn covers(&self, steps: &[Step], output: Output, restriction: &Restriction) -> bool {
         self.output == output
+            && self
+                .events
+                .as_ref()
+                .is_none_or(|e| matches!(steps, [s] if e.covers(s)))
             && (steps.len() == 1 || self.input == Input::DatasetOrReference)
             && steps.iter().all(|s| {
                 (!self.distinct || s.distinct)
@@ -232,6 +246,15 @@ impl Scope {
     fn shape(&self, step: &Step, restriction: &Restriction) -> Result<bool> {
         let (name, empty) = if self.output == Output::Reference {
             ("reference", false)
+        } else if let Some(e) = &self.events {
+            (
+                if e.arm.is_some() {
+                    "event-arm"
+                } else {
+                    "event-terms"
+                },
+                e.allow_empty,
+            )
         } else if let Some(s) = &self.discovery
             && step.columns == s.projection
             && step.order == s.order
@@ -288,6 +311,9 @@ impl Scope {
 }
 
 impl Policy {
+    pub(super) fn event_control(&self) -> bool {
+        self.mode == "private-adae-control" && self.binding.dataset == "ADAE"
+    }
     #[cfg(all(
         feature = "private-qualification",
         any(target_os = "linux", target_os = "macos")
@@ -300,7 +326,10 @@ impl Policy {
         let b = &self.binding;
         let e = &self.evidence;
         if self.version != 1
-            || self.mode != "private-test"
+            || !(self.mode == "private-test" && b.dataset == "ADLB"
+                || self.event_control()
+                    && e.minimum_per_returned_tuple >= 5
+                    && self.scopes.values().all(|s| s.events.is_some()))
             || self.default != "deny"
             || b.epoch != epoch
             || members.get(&b.dataset) != Some(&b.collection)
@@ -350,9 +379,13 @@ impl Policy {
                     ]
                     .into_iter()
                     .all(|v| listed(v))
-                    || r.permitted_shapes
-                        .iter()
-                        .any(|n| !matches!(n.as_str(), "visits" | "discovery" | "reference"))
+                    || r.permitted_shapes.iter().any(|n| {
+                        if self.event_control() {
+                            !matches!(n.as_str(), "event-terms" | "event-arm")
+                        } else {
+                            !matches!(n.as_str(), "visits" | "discovery" | "reference")
+                        }
+                    })
                     || r.compute_floor.is_some_and(|n| n > 4)
                     || r.delivery_floor.is_some_and(|n| n > 4)
                     || r.compute_ceiling.is_some_and(|n| n > 2)
@@ -542,6 +575,7 @@ impl Finding {
 }
 
 pub(super) struct Prepared<'a> {
+    prior_terms: Option<&'a events::Prior>,
     plan: Plan<'a>,
     route: Route,
     pub compute: Decision,
@@ -618,7 +652,10 @@ impl Prepared<'_> {
             },
         };
         receipt.summary = Some(summary);
-        let finding = after_scan(summary)?;
+        let mut finding = after_scan(summary)?;
+        if let Some(prior) = self.prior_terms {
+            prior.assess(&answer, self.route.minimum, &mut finding)?;
+        }
         receipt.finding = Some(finding);
         match self.route.output {
             Output::Reference => Ok(Candidate::Reference(self.route.reference(
@@ -690,7 +727,15 @@ impl Policy {
         receipt.check(&["Q09", "Q10"]);
         let r = self.source.get(&a.profile).ok_or(Failure::Denied)?;
         let e = &self.evidence;
-        if !a.channels_safe || !a.prior_history || a.assertion != r.assurance {
+        if !a.channels_safe {
+            receipt.restricted = Some("unsafe_transcript");
+            return Err(Failure::Denied);
+        }
+        if !a.prior_history {
+            receipt.restricted = Some("unknown_history");
+            return Err(Failure::Evidence);
+        }
+        if a.assertion != r.assurance {
             return Err(Failure::Evidence);
         }
         receipt.check(&["Q03", "Q04"]);
@@ -711,17 +756,21 @@ impl Policy {
             } else {
                 1
             });
+        if values && !a.linkage {
+            receipt.restricted = Some("unverified_key");
+            return Err(Failure::Evidence);
+        }
+        let laboratory = self.binding.dataset == "ADLB"
+            && a.authorized_schedule
+            && a.parameter_absence
+            && a.guaranteed_support >= minimum
+            && e.authorize_parameter_absence
+            && e.authorize_complete_schedule;
         if values
             && (steps.len() != 1
-                || self.binding.dataset != "ADLB"
                 || e.private_distinct_key != "USUBJID"
-                || !a.authorized_schedule
-                || !a.parameter_absence
-                || a.guaranteed_support < minimum
                 || !a.content
-                || !a.linkage
-                || !e.authorize_parameter_absence
-                || !e.authorize_complete_schedule)
+                || !(laboratory || self.event_control()))
         {
             return Err(Failure::Evidence);
         }
@@ -735,6 +784,9 @@ impl Policy {
             return Err(Failure::Denied);
         }
         let empty = scope.shape(step, r)?;
+        if let Some(prior) = &a.prior_terms {
+            prior.verify(self, scope)?;
+        }
         let visible = scope
             .visible
             .iter()
@@ -743,8 +795,14 @@ impl Policy {
             })
             .cloned()
             .collect::<Set<_>>();
-        let required = LAB[..4]
+        let fields: &[_] = if self.event_control() {
+            &events::FIELDS
+        } else {
+            &LAB
+        };
+        let required = fields
             .iter()
+            .take_while(|(n, _, _)| *n != "USUBJID")
             .map(|&(n, _, _)| n.to_owned())
             .collect::<Vec<_>>();
         let evidence = values.then_some(Evidence {
@@ -782,14 +840,15 @@ impl Policy {
                     return Err(Failure::Denied);
                 }
                 if values {
-                    for (field, role, family) in LAB {
+                    for &(field, role, family) in fields {
                         if binding.roles.get(field).map(String::as_str) != Some(role)
                             || !schema
                                 .fields
                                 .iter()
                                 .any(|f| f.name == field && Family::of(f.data_type) == Some(family))
                             || field == "USUBJID" && !binding.fields[field].identifier
-                            || field == "AVAL" && !binding.fields[field].patient_specific
+                            || matches!(field, "AVAL" | "AEDECOD")
+                                && !binding.fields[field].patient_specific
                         {
                             return Err(Failure::Evidence);
                         }
@@ -839,6 +898,7 @@ impl Policy {
             Vec::new()
         };
         Ok(Prepared {
+            prior_terms: a.prior_terms.as_ref(),
             plan,
             operation: request.op,
             columns: step.columns.clone(),

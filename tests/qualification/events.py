@@ -1,0 +1,187 @@
+"""Compare public synthetic adverse-event probes. No participant delivery."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+from driver import Audience, DENIED, encode
+from fixtures import FORMATS, ROOT, event_cases
+from install import sha
+from pipeline import adapt
+
+ORGANIZATION = """epoch = 1
+template = "event-controls"
+collections = { labs = ["ADAE"] }
+formats = ["rds", "dataset_json", "xpt_v5", "xpt_v8", "sas7bdat"]
+standard_fields = false
+extra = ["ADAE.TRTEMFL", "ADAE.AEDECOD", "ADAE.TRT01A"]
+compute = ["ADAE.TRTEMFL", "ADAE.AEDECOD", "ADAE.TRT01A"]
+"""
+POLICY = Path(__file__).with_name("events.toml").read_text()
+GRADES = ["NoNewRisk", "Minimal", "Medium", "High", "Prohibited"]
+
+
+def study(work, suffix, book, case):
+    c = book["contexts"][case["context"]]
+    policy = POLICY
+    if not c["absence_grant"]:
+        policy = policy.replace("allow_empty = true", "allow_empty = false")
+        policy = policy.replace("events-public-control-1", "events-no-absence-1")
+    a = Audience(work, "events_" + case["fixture"], suffix, policy, ORGANIZATION)
+    a.assurance.update(profile="grouped" if c["arm_grant"] else "pooled",
+                       assertion="synthetic-terms", review_available=c["delivery_review"],
+                       channels_safe=c["protected_fact"] is None,
+                       linkage=c["key_verified"], prior_history=c["history_verified"],
+                       authorized_schedule=False, parameter_absence=False, guaranteed_support=0)
+    if c["prior"]:
+        entry = book["history"][c["prior"]]
+        assert entry["same_audience"] and entry["old_events_immutable"]
+        assert entry["sql"] == case["request"]["command"]["sql"]
+        contributors = entry["only_possible_new_subjects"]
+        assert len(set(contributors)) == len(contributors)
+        prior = dict(audience=a.binding["audience"], family=a.binding["family"],
+                     earlier_cut=c["prior"], old_events_immutable=True,
+                     only_possible_new_contributors=len(contributors),
+                     released_terms=sorted(entry["released_terms"]))
+        a.assurance["prior_terms"] = prior
+        encoded = json.dumps(prior, sort_keys=True, separators=(",", ":")).encode()
+        a.deployment["inventory"] = sha(encoded)
+    return a
+
+
+def report(records, response):
+    status, wire = response
+    assert status == 0 or response == (3, DENIED)
+    item = dict(grade=None, scan=False, spent=None, status=status, wire=wire.decode("utf-8"))
+    if "Denial" in records[0]:
+        assert len(records) == 1 and status == 3
+        denial = records[0]["Denial"]
+        receipt = denial["receipt"]
+        assert not receipt["scan_started"]
+        if denial["reason"] == "review_closed":
+            assert denial["approval"]["approve"] is False
+            item["action"] = "review_declined"
+        elif denial["reason"] == "prohibited":
+            assert "Q04" in receipt["catalog"]
+            assert receipt["assessments"][-1]["action"] == "Block"
+            item.update(action="block_subject", grade=GRADES.index(receipt["assessments"][-1]["grade"]))
+        elif receipt["restricted"]:
+            item["action"] = {"unsafe_transcript": "deny_class", "unknown_history": "unknown_history",
+                              "unverified_key": "unknown_key"}[receipt["restricted"]]
+        else:
+            assert denial["reason"] == "denied"
+            item["action"] = "deny_scope"
+        return item
+    assert len(records) in (2, 3)
+    start, end = records[0]["Reserve"], records[1]["Finish"]
+    receipt = end["receipt"]
+    if "Connected" in records:
+        assert records[-1] == "Connected"
+    spent = start["spent"] or end["spent"]
+    item["spent"] = spent["stage"] if spent else None
+    item["scan"] = receipt["scan_started"]
+    assessment = [s for s in receipt["assessments"] if not s["feasibility"]][-1]
+    grade = assessment["grade"]
+    item["grade"] = GRADES.index(grade) if grade is not None else None
+    outcome = end["outcome"]
+    if outcome == "HoldCompute":
+        assert records[-1] == "Connected" and assessment["action"] == "Review"
+        item["action"] = "hold_compute"
+    elif "HoldDelivery" in outcome:
+        assert records[-1] == "Connected" and assessment["action"] == "Review"
+        item["action"] = "hold_delivery"
+    elif "Delivered" in outcome:
+        assert status == 0 and outcome["Delivered"]["wire"].encode() == wire
+        assert item["spent"] == "deliver"
+        item["action"] = "release"
+    elif "Refused" in outcome:
+        reason = outcome["Refused"]["reason"]
+        if reason == "unverified_key":
+            assert "R08" in receipt["catalog"] and not receipt["complete"]
+            item.update(action="unknown_key", grade=None)
+        elif reason == "prohibited":
+            assert "R06" in receipt["catalog"] and receipt["finding"]["exposure"]
+            assert assessment["action"] == "Block"
+            item["action"] = "block_attribution"
+        else:
+            assert reason == "denied" and assessment["action"] == "Withhold"
+            assert assessment["evidence"] == "Fail"
+            s = receipt["summary"]
+            if s["empty"]:
+                item["action"] = "withhold_absence"
+            else:
+                assert s["support_met"] is False
+                item["action"] = "withhold_support"
+    else:
+        raise AssertionError("unknown adverse event disposition")
+    return item
+
+
+def run_case(work, suffix, book, case, interface):
+    with study(work, suffix, book, case) as a:
+        a.enroll()
+        request = case["request"]
+        if interface == "pipeline":
+            # Map only this fixed oracle domain. The pipeline parser receives
+            # the same predicates, including denied targeting and extra filters.
+            where = request["command"]["sql"].removeprefix("SELECT DISTINCT AEDECOD FROM ADAE WHERE ")
+            expr = "ADAE | where " + where + " | distinct AEDECOD"
+            request = adapt(encode(dict(version=2, command=dict(op="query", output="values", pipeline=expr))))
+            assert request == case["request"]
+        data = encode(request)
+        ticket = a.ticket(data)
+        outputs, evidence = [], []
+        for review in [None, *case["reviews"]]:
+            proof = None
+            if review:
+                assert outputs[-1]["action"] == {"compute":"hold_compute", "deliver":"hold_delivery"}[review["stage"]]
+                proof = a.approval(ticket, review["stage"], approve=review["approve"])
+            start = a.head["revision"]
+            response = a.worker(data, ticket, review=proof)
+            records = a.records()[start:]
+            outputs.append(report(records, response))
+            evidence.append((a.trace, a.summaries,
+                             records[0].get("Reserve", {}).get("evidence")))
+        # Only a terminal outcome may be followed by another submission.
+        assert outputs[-1]["action"] not in ("hold_compute", "hold_delivery")
+        assert a.worker(data, ticket) == (3, DENIED)
+        assert "compute" not in a.trace
+        return outputs, evidence
+
+
+def compare(work, suffix, workers):
+    book = event_cases()
+    oracle = ROOT / "tests/query_oracle/adae.py"
+    previous = None
+    for interface in ("sql", "pipeline"):
+        with ThreadPoolExecutor(workers) as pool:
+            jobs = {key: pool.submit(run_case, work, suffix, book, case, interface)
+                    for key, case in book["cases"].items()}
+            results = {key: job.result() for key, job in jobs.items()}
+        report_map = {key: item[0] for key, item in results.items()}
+        for left, right in book["pairs"]:
+            assert report_map[left] == report_map[right]
+        subprocess.run([sys.executable, "-IB", oracle, "compare"],
+                       input=encode(report_map).encode(), check=True)
+        if previous is not None:
+            assert previous == results
+        previous = results
+        print(suffix, interface, sum(map(len, report_map.values())), "private ADAE steps", flush=True)
+    for fixture in ("five", "six"):
+        case = book["cases"]["terms." + fixture]
+        with study(work, suffix, book, case) as a:
+            a.enroll()
+            assert a.ask(case["request"], operation="submit") == (3, DENIED)
+            assert "compute" not in a.trace
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("work", type=Path)
+    parser.add_argument("formats", nargs="*")
+    parser.add_argument("--workers", type=int, default=3)
+    args = parser.parse_args()
+    for suffix in args.formats or FORMATS:
+        compare(args.work.resolve(), suffix, args.workers)

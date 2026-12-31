@@ -28,6 +28,7 @@ pub(super) enum Failure {
     Denied,
     Stale,
     Evidence,
+    MissingKey,
     Limit,
     Scan,
     Interrupted,

@@ -100,6 +100,7 @@ struct Deployment {
 enum Operation {
     Enroll,
     Submit,
+    ExerciseAdverseEvents,
 }
 
 #[derive(Deserialize)]
@@ -128,6 +129,11 @@ impl Deployment {
             || !component(&self.binding.collection)
             || self.enrollment.is_empty()
             || self.inventory.len() != 64
+            || self
+                .assurance
+                .prior_terms
+                .as_ref()
+                .is_some_and(|prior| ledger::digest(&json!(prior)).as_ref() != Ok(&self.inventory))
             || !channel::admitted(&self.content)
         {
             return Err(Failure::Denied);
@@ -299,7 +305,12 @@ impl Session for Live<'_> {
         if status != 3 {
             self.current()?;
         }
-        let header = json!({"action":"response","status":status,"length":bytes.len()});
+        let action = if self.deployment.binding.dataset == "ADAE" {
+            "evaluator_only"
+        } else {
+            "response"
+        };
+        let header = json!({"action":action,"status":status,"length":bytes.len()});
         self.channel.send(format!("{header}\n").as_bytes())?;
         self.channel.send(bytes)
     }
@@ -365,7 +376,7 @@ fn run(args: &[OsString]) -> Result<()> {
     private_dir(&root.join("audit"), uid)?;
     let mut log = Ledger::open(&state, &d.enrollment, &call.head)?;
     let revision = log.head().revision;
-    let submitted = matches!(call.operation, Operation::Submit);
+    let submitted = !matches!(call.operation, Operation::Enroll);
     let result = bound(&call, uid, started, &mut channel, &mut log);
     if let Err(e) = result
         && submitted
@@ -400,6 +411,11 @@ fn bound(
     let state = root.join("state");
     let enrolling = matches!(call.operation, Operation::Enroll);
     if !enrolling {
+        if matches!(call.operation, Operation::ExerciseAdverseEvents)
+            != (d.binding.dataset == "ADAE")
+        {
+            return Err(Failure::Denied);
+        }
         let t = call.ticket.as_ref().ok_or(Failure::Denied)?;
         if !log.enrolled(&ledger::digest(&(d, &t.authority))?) {
             return Err(Failure::Stale);

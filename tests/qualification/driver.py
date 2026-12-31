@@ -66,7 +66,8 @@ class Blocked(RuntimeError):
 
 
 class Audience:
-    def __init__(self, work, variant="public_adlb", suffix="json", policy=DEFINITION):
+    def __init__(self, work, variant="public_adlb", suffix="json", policy=DEFINITION,
+                 organization=ORGANIZATION):
         os.umask(0o077)
         self.work = work
         self.binary = work / "installed/rowdalf"
@@ -89,18 +90,20 @@ class Audience:
         self.workspace = self.root / "workspaces" / WORKSPACE
         lab = self.workspace / "collections/labs"
         lab.mkdir(parents=True)
-        input_name = f"{variant}/adlb.{suffix}"
+        query = tomllib.loads(policy)["query"]
+        self.binding = query["binding"]
+        self.dataset = self.binding["dataset"].lower()
+        assert self.dataset in ("adlb", "adae")
+        input_name = f"{variant}/{self.dataset}.{suffix}"
         fixture = work / manifest["fixture_root"] / input_name
-        self.file = lab / ("adlb." + suffix.split(".")[-1])
+        self.file = lab / (self.dataset + "." + suffix.split(".")[-1])
         shutil.copyfile(fixture, self.file)
         assert digest(self.file) == manifest["inputs"][input_name]
         uid = os.geteuid()
         (self.root / "config.toml").write_text(
             f"organization=true\n[workspaces.{WORKSPACE}]\nuid={uid}\nmanaged=true\n")
-        (self.root / "organization.toml").write_text(ORGANIZATION + "\n" + policy)
+        (self.root / "organization.toml").write_text(organization + "\n" + policy)
         (self.root / "clinical.toml").write_text("epoch=1\n")
-        query = tomllib.loads(policy)["query"]
-        self.binding = query["binding"]
         self.assurance = dict(profile="routine", assertion="routine-schedule",
                               declarations=dict(query["roles"]), channels_safe=True,
                               prior_history=True, authorized_schedule=True, parameter_absence=True,
@@ -195,14 +198,18 @@ class Audience:
         data = request if isinstance(request, str) else encode(request)
         return self.worker(data, self.ticket(data), **options)
 
-    def worker(self, data, ticket, *, review=None, interrupt=False, finding=None, fault=None):
+    def worker(self, data, ticket, *, review=None, interrupt=False, finding=None, fault=None,
+               operation=None):
         with self.fence.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if self.suspended.exists():
                 raise Blocked("installation suspended")
             self.trace = []
             self.summaries = []
-            call = dict(operation="enroll" if data is None else "submit", deployment=self.deployment,
+            if operation is None:
+                operation = ("enroll" if data is None else
+                             "exercise_adverse_events" if self.dataset == "adae" else "submit")
+            call = dict(operation=operation, deployment=self.deployment,
                         head=self.head, ticket=ticket, request=data, review=review,
                         interrupt=interrupt)
             parent, child = socket.socketpair()
@@ -234,7 +241,11 @@ class Audience:
                             assert call["operation"] == "enroll" and result is None
                             result = event
                             continue
-                        if event.get("action") == "response":
+                        if event.get("action") in ("response", "evaluator_only"):
+                            if event["action"] == "evaluator_only":
+                                assert call["operation"] == "exercise_adverse_events"
+                            elif self.dataset == "adae":
+                                assert event["status"] == 3
                             assert result is None and 0 < event["length"] <= 1 << 20
                             if fault == "during_write":
                                 proc.kill()

@@ -321,7 +321,7 @@ fn changed_member_and_incomplete_results_keep_private_failure_causes() {
         Instant::now(),
     )
     .unwrap();
-    assert_eq!(plan.execute().err(), Some(Failure::Evidence));
+    assert_eq!(plan.execute().err(), Some(Failure::MissingKey));
 }
 
 #[test]

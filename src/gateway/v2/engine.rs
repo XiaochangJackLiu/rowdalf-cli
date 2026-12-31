@@ -363,6 +363,21 @@ struct Tuple {
 pub(super) struct Answer(Vec<Tuple>);
 
 impl Answer {
+    pub fn changes(&self, prior: &BTreeSet<String>) -> Result<(bool, bool)> {
+        let mut matched = 0;
+        let mut added = false;
+        for row in &self.0 {
+            let [Cell::Text(term)] = row.cells.as_slice() else {
+                return Err(Failure::Evidence);
+            };
+            if prior.contains(term) {
+                matched += 1;
+            } else {
+                added = true;
+            }
+        }
+        Ok((matched != prior.len(), added))
+    }
     pub fn empty(&self) -> bool {
         self.0.is_empty()
     }
@@ -445,7 +460,7 @@ impl<'a> Accumulator<'a> {
         let subject = match p.key.map(|i| &row[i]) {
             Some(Cell::Text(s)) if !s.trim().is_empty() => Some(s),
             None => None,
-            _ => return Err(Failure::Evidence),
+            _ => return Err(Failure::MissingKey),
         };
         if p.predicates.iter().any(|(i, v)| row[*i] != *v) {
             return Ok(());

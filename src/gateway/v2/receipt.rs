@@ -18,6 +18,7 @@ pub(super) struct Receipt {
     pub complete: bool,
     pub summary: Option<Summary>,
     pub finding: Option<Finding>,
+    pub restricted: Option<&'static str>,
     assessments: Vec<Value>,
     failure: Option<&'static str>,
 }

@@ -24,7 +24,9 @@ if __name__ == "__main__":
         options = ["--json-only"] if args.json_only else []
         formats = ["json"] if args.json_only else FORMATS
         run("tests/query_oracle/check_oracle.py")
+        run("tests/query_oracle/check_adae.py")
         run("tests/qualification/install.py", work, "--release", *options)
         run("tests/qualification/controls.py", work, "-v")
         run("tests/qualification/compare.py", work, *formats)
         run("tests/qualification/sequences.py", work, *formats)
+        run("tests/qualification/events.py", work, *formats)
