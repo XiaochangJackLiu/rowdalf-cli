@@ -30,6 +30,19 @@ Use global rules with source restrictions. Authorize the operations on fields in
 
 The policy can cover a class of questions without naming each parameter, visit, literal or query string. The agent may choose any eligible parameter. A code list can constrain a field when needed. A trusted source contract must establish that its contents are suitable for the requested use. A column name, a small result or a code-like string alone cannot establish that. Withhold unverified labels even when their paired codes are permitted.
 
+## Conditional automatic role assignment
+
+**Selected model.** The central policy owner can preauthorize operations for a role and the exact conditions for binding a field to it. Trusted Rowdalf code may activate that grant automatically when every condition passes. A naming convention in a clinical package can suggest the same role but carries no authority. The agent can request a refresh without deciding whether a rule passed.
+
+1. Resolve the authenticated scope, current source revision, central rule version and narrower source restrictions. Match the approved dataset, field name or bounded pattern, native type and any required trusted declarations. Require one unambiguous binding and an explicit operation grant. On missing evidence, conflict, incomplete validation or denial, leave the affected operation restricted. Never pool permissions from competing roles.
+2. If the rule requires a private content check, validate the complete bound input locally, including the missing-value convention. Never infer an allowed domain from the values present. An empty or all-missing field cannot establish its role. Keep samples, failures and review reasons private.
+3. Assess what the agent could learn from activation itself. If a private value could change a permission, a successful query could confirm that all values passed the check. Only allow that distinction under a reviewed disclosure rule covering the implication and its combination with earlier answers. Otherwise withhold the affected grant on both passing and failing inputs. Do not vary schema suggestions, diagnostics or review status with a private check. A generic refusal alone cannot hide the difference between success and refusal.
+4. Record the rule, scope and dependent revisions in protected audit state. Recheck them before use and delivery. Invalidate affected bindings and references on replacement, revocation or a policy change. Re-evaluate eligible fields automatically. Preserve independent grants.
+
+For example, a central rule could authorize equality filtering on a qualifying `ADLB.ANL03FL`. It would not establish which analysis the flag selects, permit returning the flag or authorize a new combination with visits. The agent still needs the study specification for the intended analysis.
+
+The existing [semantic inference](DS-00005-semantic-inference.md "DS-00005") and [activation](DS-00006-configuration-authority.md "DS-00006") rules keep private profile findings out of agent-visible decisions. Automatic bindings based on approved schema evidence can preserve that separation. Any observation-dependent activation needs explicit revision of the applicable controls before it can be enabled.
+
 ## Combining clinical roles
 
 **Selected model.** The organization defines groups of clinical roles that an agent may combine autonomously. It specifies the scope and allowed operations for each role in each group. Combining roles outside an authorized group requires additional authorization from the policy owner. The agent can choose new questions and literals without registering SQL templates.

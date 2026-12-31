@@ -67,6 +67,32 @@ The global policy defines [groups of clinical roles](design/DS-00011-observed-se
 
 Routine queries within policy run autonomously. Clinical definitions, package updates and source-specific knowledge cannot expand permissions. The exact policy syntax is open.
 
+### Can a newly delivered field qualify automatically?
+
+Yes, under a [centrally authorized rule](design/DS-00011-observed-sets.md#conditional-automatic-role-assignment). The following is a separate illustration of a future global policy in `~/.rowdalf/config.toml`. It assumes the source and dataset are already authorized. The current CLI does not accept this syntax.
+
+```toml
+[[policy.role_rules]]
+id = "adlb-analysis-flag"
+dataset = "ADLB"
+field_pattern = "^ANL[0-9]{2}FL$"
+type = "string"
+role = "analysis_flag"
+operations = ["filter_equal"]
+required_contract = "lab-flags-v1"
+```
+
+Suppose the organization defines `lab-flags-v1` as a trusted declaration permitting the text `Y` or a missing value. The rule requires a matching declaration for the field in this delivery. Define-XML is optional. A trusted study specification can supply the declaration.
+
+| New delivery | Proposed outcome |
+| --- | --- |
+| `ANL03FL` has the required type, binding and contract, and all applicable controls pass | Activate the preauthorized equality filter automatically within its permitted groups. |
+| `ANL03FL` is numeric, has conflicting roles or lacks the required contract | Leave that permission inactive. Preserve separately authorized metadata. |
+| A source policy prohibits using `ANL03FL` | Honor the restriction even when the global rule matches. |
+| The agent supplies its own declaration | Treat it as a proposal. It cannot satisfy a trusted prerequisite by itself. |
+
+A declaration specifies what values are allowed. Checking whether every record conforms is a separate private operation. If the rule also requires that check, the organization must account for what successful activation would reveal. Where revealing conformance is prohibited, neither outcome can enable this grant. The agent never receives the private profile.
+
 ## Global clinical knowledge
 
 The proposed `~/.rowdalf/clinical.toml` selects locally installed packages at exact versions. The package names below are fictional.
