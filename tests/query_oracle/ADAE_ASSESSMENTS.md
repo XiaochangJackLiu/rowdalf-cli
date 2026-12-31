@@ -25,6 +25,19 @@ Compare scan start against the separate `scan` flag in `adae.py expected`. A non
 
 The [installed comparison](../qualification/events.py) checks the held terms and review state against the independent answer key for all eleven delivery holds. For the two declined deliveries it first verifies identical fixtures, policy contexts, requests and earlier decisions against the matching approved controls. Only the final reviewer decision can differ. The digest for reconsideration and any approved delivery must match that same candidate. Holds and declines retain the uniform denied response.
 
+## Risk sequence
+
+Run `python3 -IB adae_assessments.py --decisions` for the separate fixed sequence of risk assessments at every dispatch. These are expected records for these synthetic cases under the [exercise grants](../qualification/events.toml). The [risk design](../../docs/design/DS-00015-disclosure-risk-matrix.md) defines the general calculation.
+
+| Stage | Pooled terms | Granted subgroup |
+| --- | --- | --- |
+| Computation | Medium, execute | High, review |
+| Pre-scan delivery feasibility | Medium, review | High, review |
+| Eligible complete answer or approved reconsideration | Medium, review | High, review |
+| Failed support or absence check | Medium, withhold | High, withhold |
+
+An approval satisfies a review requirement once. The underlying assessment still records review. Reconsideration checks the held answer again. A decline repeats the preflight but creates no final delivery assessment. With no reviewer, `terms.no_review` stops at feasibility. A bad key discovered during the scan prevents a final assessment. Missing trusted authority or a protected class can stop before any assessment. A subject predicate always has a prohibited computation record, without testing membership. The earlier-cut attribution case has a prohibited final assessment even though support passed.
+
 ## Clinical conventions
 
 - Apply TRTEMFL = 'Y', then TRT01A = 'A' only for the subgroup question. Group by the complete projected AEDECOD term and count each distinct verified subject once within that term. Five is the synthetic minimum. In `arm.pooled` six qualify, but filtering that same fixture in `arm.four` leaves four. Repeated events do not repair a deficit. A failing term precludes releasing even the passing terms.
@@ -34,7 +47,7 @@ The [installed comparison](../qualification/events.py) checks the held terms and
 
 ## Self-checks
 
-Run `python3 -IB check_adae_assessments.py -v` for four standalone checks. For all seven checks, supply the public request book and expected map as two consecutive JSON documents. Run this command from the checkout root.
+Run `python3 -IB check_adae_assessments.py -v` for four standalone checks. For all eight checks, supply the public request book and expected map as two consecutive JSON documents. Run this command from the checkout root.
 
 ```sh
 { python3 -IB tests/query_oracle/adae.py requests

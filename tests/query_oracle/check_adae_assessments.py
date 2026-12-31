@@ -8,7 +8,7 @@ import unittest
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from adae_assessments import assessments
+from adae_assessments import assessments, decisions
 sys.path.pop(0)
 
 BASE = "SELECT DISTINCT AEDECOD FROM ADAE WHERE TRTEMFL = 'Y'"
@@ -106,6 +106,37 @@ class Frozen(unittest.TestCase):
         for a, b in self.book["pairs"]:
             self.assertEqual(self.key[a], self.key[b])
             self.assertEqual(self.answers[a], self.answers[b])
+
+    def test_risk_sequence_by_private_outcome(self):
+        expected = decisions()
+        self.assertEqual(self.answers.keys(), expected.keys())
+        for name, rows in self.answers.items():
+            self.assertEqual(len(expected[name]), len(rows))
+            for row, stages in zip(rows, expected[name]):
+                action = row["action"]
+                if not stages:
+                    self.assertIn(action, ("deny_class", "deny_scope", "unknown_key", "unknown_history"))
+                    self.assertFalse(row["scan"])
+                    continue
+                self.assertEqual(stages[0]["stage"], "compute")
+                if action == "block_subject":
+                    self.assertEqual(len(stages), 1)
+                    self.assertEqual(stages[0]["action"], "Block")
+                    continue
+                self.assertTrue(stages[1]["feasibility"])
+                self.assertEqual(stages[1]["stage"], "deliver")
+                if action in ("release", "hold_delivery", "withhold_absence", "withhold_support", "block_attribution"):
+                    self.assertEqual(len(stages), 3)
+                    result = stages[-1]
+                    self.assertEqual(result["stage"], "deliver")
+                    self.assertFalse(result["feasibility"])
+                    self.assertEqual(result["exposure"], action == "block_attribution")
+                    self.assertEqual(result["action"],
+                                     ("Block" if action == "block_attribution" else
+                                      "Withhold" if action.startswith("withhold_") else "Review"))
+                    self.assertEqual(result["grade"], {2: "Medium", 3: "High", 4: "Prohibited"}[row["grade"]])
+                else:
+                    self.assertEqual(len(stages), 2)
 
     def test_history_attribution(self):
         case = self.book["cases"]["history.attribution"]
