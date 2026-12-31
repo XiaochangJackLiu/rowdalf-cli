@@ -226,7 +226,22 @@ The following fields describe the checked plan and delivery options after parsin
 | `order_by` | Omitted or empty requests the default order. Each key must be a unique projected field. Reject hidden or repeated keys. |
 | `output` | Defaults to `reference`. For `values` require `distinct: true` and independent authorization. A reference cannot be converted into visible tuples by changing its output label. |
 
-Validate syntax and types against the same plan used for execution. Reject unknown keys, ambiguous sources, unsupported operators and type errors. For a validation request, report structural compatibility, computation eligibility and applicable terminology evidence for each predicate, subject to disclosure rules. An empty predicate list has no terminology checks. Validation creates no handle, evaluates no records and grants no future delivery rights.
+### Validation and refinement
+
+**Draft contract for review.** Apply the same typed plan to both interfaces. The [design review](../plans/phase-2-design-review.md) proposes narrower pilot delivery than the grammar allows.
+
+| Operation and output | Named dataset | Current v2 reference |
+| --- | --- | --- |
+| `validate`, default or `reference` | Assess structure and computation eligibility only. | Also check the full ancestry, current binding and retained fields. |
+| `validate`, `values` | Require `DISTINCT`. Check static plan eligibility only. Never imply that a result will be delivered. | Apply the same checks with all dependencies. The proposed pilot withholds reference-derived values. |
+| `query`, default or `reference` | Require computation authority. Return only an opaque reference. | Reauthorize every ancestor before creating a child. |
+| `query`, `values` | Require `DISTINCT`, the pilot shape, an independent delivery grant and complete result assessment. | Withhold in the pilot. A different output mode cannot upgrade a handle. |
+
+Apply the [error precedence](DS-00015-disclosure-risk-matrix.md "DS-00015") to mixed failures. For example, reject malformed input before binding. Deny a hidden field before revealing a type error. Technical success never overrides a clinical prohibition. An integrity failure always prevents delivery.
+
+Validation may decode a file to verify the source and schema, as in [v1 validation](../ongoing-study.md). Never test predicate membership, assess match counts or create a handle. For each explicit predicate in request order, including repeated fields, report only independently permitted terminology evidence. Use `unverified` without a released list. Return no entries for an empty list. Recheck inherited predicates privately without disclosing prior literals or hidden field names.
+
+A child filters the parent's logical output. A distinct parent remains deduplicated. Preserve the protected mapping from each tuple to its contributing records before deduplication, or recompute it under the identical authorized snapshot. Union verified subject keys across contributing tuples when projecting fewer fields. Never infer support from the number of distinct rows. Missing required evidence blocks the affected result.
 
 ### Evaluation order
 
@@ -253,7 +268,7 @@ No implicit date parsing, locale conversion, case folding, string-to-number conv
 
 ### Failure and resource limits
 
-Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. For the synthetic pilot propose hard maxima of 64 KiB input, 32 total nodes, 32 equalities across the expanded plan, 16 projected fields, 16 order keys, 10,000 distinct tuples, 128 MiB working memory, 10 seconds and 1 MiB serialized output. Apply the stricter of these and all workspace limits, including row and source byte budgets. Include private support sets and sort buffers. Test each boundary and one beyond on candidate backends before freezing these choices. Prohibit uncontrolled spill. Treat a data-dependent limit failure as a possible disclosure.
+Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. For the synthetic pilot propose hard maxima of 64 KiB input, 32 total nodes, 32 equalities across the expanded plan, 16 projected fields, 16 order keys, 10,000 distinct tuples, 128 MiB working memory, 10 seconds and 1 MiB serialized output. Apply the stricter of these and all workspace limits, including row and source byte budgets. Include private support sets and sort buffers. Test each boundary and one beyond on candidate backends before freezing these choices. Keep optional profiling budgets separate. Omission of a profiling budget neither grants computation nor removes query limits. An explicit computation denial always wins. Missing mandatory query budgets prevent execution. Prohibit uncontrolled spill. Treat a data-dependent limit failure as a possible disclosure.
 
 ## Multi-dataset queries
 

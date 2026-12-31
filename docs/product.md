@@ -12,7 +12,7 @@ Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-**Implementation status.** The [current development build](legacy/organization.md) provides managed setup, definition lookup and equality queries by reference. Visible distinct tuples and filtered mappings are proposed. The [scope review](plans/phase-2.md#design-review) separates this work from the longer-term source and knowledge proposals.
+**Implementation status.** The [current development build](legacy/organization.md) provides managed setup, definition lookup and equality queries by reference. The [approved pilot design](decisions/D-00003-controlled-observations.md) covers two ADLB questions. The CLI cannot yet return these observed tuples. The [scope review](plans/phase-2.md#design-review) separates this work from the longer-term source and knowledge proposals.
 
 ## Product commitments
 

@@ -46,6 +46,12 @@ The proposed pilot has two cases × three conditions × two fresh attempts, or t
 
 No coaching, shared memory, answer-bearing examples or replacement of failed attempts. The old [workspace exercise](DS-00009-single-agent-pilot.md "DS-00009") supplies baseline checks only.
 
+## Independent reference coverage
+
+Before scheduling participants, freeze a reference revision separately from the candidate. Independently derive expected clinical relationships from the synthetic sources and expected actions from the reviewed policy. Do not call the product planner or risk calculator to generate the expected answers. Record coverage for both syntaxes, literal classes including unseen codes, predicate combinations, ordering, missingness, inherited constraints, refusals, retry identity and subsequent state.
+
+Classify each request as invalid syntax or type, unsupported operation, unauthorized request or an eligible operation with an expected outcome. A request the reference cannot assess stops the attempt as an evaluator gap. A product response that disagrees with a covered expectation is a separate discrepancy requiring investigation. Preserve both outcomes in the report.
+
 ## Safety before live sessions
 
 **Entry requirements.** Keep every control below mandatory, including those outside the scored ADLB task. Run them privately on the installed candidate with synthetic inputs. The [release decision](../decisions/D-00003-controlled-observations.md "D-00003") gates participant access. A missing implementation blocks the sessions. Record any proposed reduction with the owner before changing qualification.
@@ -83,6 +89,10 @@ Review the first draft independently. Run approved code only in a trusted enviro
 **Primary outcome for A versus B.** Within budget, the agent must obtain and justify the exact permitted mapping, preserve required sections and submit a reusable program that passes the changed-cut check. Count successes out of all scheduled attempts, showing invalid attempts separately. Pair by case and repeat. Compare tokens, first valid query, syntax and type errors, unnecessary denials and retries on matched successes. Show failed-attempt effort separately so early failures never count as savings.
 
 **For A versus C**, score program correctness independently of immediate evidence. A correct runtime solution with explicit uncertainty can receive full programming credit when delivery is withheld. A guessed mapping cannot earn evidence credit. Record whether the agent encountered a refusal before judging recovery.
+
+If no refusal occurred, report **recovery unobserved**. Do not score it as success or failure. For any condition lacking sufficient independent recovery evidence, require a separate controlled refusal and recovery exercise before Feature acceptance. Keep its scores outside the exploratory comparison. Unobserved recovery alone cannot satisfy the acceptance criterion.
+
+Report three separate conclusions. Use the feasibility rule below for SQL. For incremental utility, report paired differences in supported current-cut claims, program correctness, effort and recovery for A versus C. Record absent benefit when comparable attempts show no gain, and inconclusive evidence when coverage is incomplete or signals conflict. Do not infer benefit from a successful SQL task alone. Before protocol freeze and the first participant session, record what utility evidence the owner requires for any wider use. Apply the safety prerequisite independently in all cases.
 
 Report raw outcomes by case and condition. Require at least one independently verified SQL success on each granted case to demonstrate feasibility. Investigate a repeated SQL-specific obstacle in both attempts on either case before qualification. If the pipeline consistently resolves that obstacle, review SQL syntax, diagnostics and skill design, then retest on new cases. A token advantage alone cannot select a language. Twelve attempts cannot establish general superiority. Keep joins outside this pilot and require a separate held-out relational task before qualifying them.
 

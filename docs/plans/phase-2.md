@@ -1,10 +1,12 @@
 # Phase 2 · Read-only clinical queries
 
-**Scope review · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
+**Design review · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
 
 An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. Restricted SQL is the primary agent interface.
 
-**Recommendation.** Make the first milestone a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
+**Start with the [pre-implementation review](phase-2-design-review.md).** It lists four unresolved decisions, the proposed safeguards, the evidence required and the work that can wait. The owner has approved the disclosure boundary. The pilot policy and the implementation details are still under review.
+
+**First milestone.** Use a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
 ## What is already built?
 
@@ -18,7 +20,7 @@ An agent should be able to ask a new question about SDTM or ADaM, inspect a perm
 
 ## Design review
 
-The product direction is settled. The milestone boundaries below are recommendations for owner review. Existing evidence and earlier approvals retain their original scope.
+The approved exception sets the maximum visible scope. The table below records the proposed engineering scope. Existing evidence and earlier approvals retain their original scope.
 
 | Design area | Keep | Simplify, replace or defer |
 | --- | --- | --- |
@@ -43,20 +45,22 @@ Support for [multi-dataset queries](../design/DS-00013-query-engine.md#multi-dat
 
 ## Approved designs
 
-The [accepted authority decision](../decisions/D-00002-agent-managed-setup.md) and [active disclosure policy](../design/DS-00004-disclosure-policy.md) still withhold observations. The [proposed exception](../decisions/D-00003-controlled-observations.md) is limited to ADLB parameter pairs and visit pairs by parameter. Keep every model-facing route closed to observations until the owner accepts that decision and activates the reviewed [delivery contract](../design/DS-00011-observed-sets.md) and [risk calculation](../design/DS-00015-disclosure-risk-matrix.md). Deployment authorization and installed preflight remain separate requirements.
+The owner accepted the [ADLB exception](../decisions/D-00003-controlled-observations.md) and activated the [delivery contract](../design/DS-00011-observed-sets.md) and [risk calculation](../design/DS-00015-disclosure-risk-matrix.md) as reviewed at [`c0b82ee`](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/c0b82ee85b0f69fb085550489e5c289ce52ac456e160c50898139f367639dac1). The [receipts](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/3924a645cfc5734d4d29a72e1e77dcced64b52428fdbe28272f795d03c201f54) preserve the reviewed wording, including draft labels in the body. Use the register state and receipt to determine approval.
+
+The exception covers only ADLB parameter pairs and ordered visit pairs for one parameter on the same approved cut. The [authority decision](../decisions/D-00002-agent-managed-setup.md) and [disclosure policy](../design/DS-00004-disclosure-policy.md) still govern every other route. The CLI continues to withhold observed results. A synthetic participant session also requires independent deployment authorization and a passing installed preflight. Broader use needs a separate owner decision.
 
 Retain the approved [inference](../design/DS-00005-semantic-inference.md) and [activation](../design/DS-00006-configuration-authority.md) safeguards. Allow independent schema evidence for binding. Keep any additional permission that depends on private conformance unavailable on both passing and failing variants. Do not change these safeguards through a pilot setting.
 
 ## Implementation order
 
-Track the [milestone](../milestones/M-00001-controlled-queries.md) in one draft PR. Each step needs evidence before its dependent step can pass. Private synthetic work may proceed while approval is pending.
+Track the [milestone](../milestones/M-00001-controlled-queries.md) in one draft PR. Each step needs evidence before its dependent step can pass. The sequence below describes future work. No implementation or qualification is authorized by this plan.
 
-1. **Fix the scope and expected answers.** Record the authority decisions above. Prepare matched synthetic ADLB and ADAE fixtures with an independent answer key, including a new code, missing values, repeated events, disallowed relationships, absence, changed cuts and revocation. Keep the key and protected variants outside every participant environment.
-2. **Freeze the query contract.** Test the [proposed SQL envelope and reference boundary](../design/DS-00013-query-engine.md#protocol-and-references), typed equality, ordering, limits and failure semantics against the fixtures. Compare candidate engines with native inputs, resource measurements and the future join cases. Record the parser, backend and bounds before integrating. Keep the pipeline comparator in the experiment.
-3. **Extend the existing planner and bind policy.** Give validation and execution one typed plan. Reauthorize ancestry and reject subject targeting in v2. Preserve v1 reference behavior and prohibit cross-version imports. Bind managed policy and role activation to trusted revisions. Implement audience-wide history, refusal recording, independent review and single-use approvals before delivery. Use one production implementation of the [risk calculation](../design/DS-00015-disclosure-risk-matrix.md). Replace the test model with production calls when available. Keep the independent oracle separate.
+1. **Fix the scope and expected answers.** Agree on the exact plans, continuity between calls and synthetic policy in the [design review](phase-2-design-review.md#four-decisions-before-integrating-observed-answers). Prepare matched synthetic ADLB and ADAE fixtures with an independent answer key, including a new code, missing values, repeated events, disallowed relationships, absence, changed cuts and revocation. Keep the key and protected variants outside every participant environment.
+2. **Freeze the query and controller contracts.** Resolve controller ownership, recovery and review continuation alongside SQL semantics. Both designs depend on independent reference cases. Test the [proposed SQL envelope and reference boundary](../design/DS-00013-query-engine.md#protocol-and-references), typed equality, ordering, limits and failure semantics against the fixtures. Compare candidate engines with native inputs, resource measurements and the future join cases. Record the parser, backend and bounds before integrating. Keep the pipeline comparator in the experiment.
+3. **Extend the existing planner and bind policy.** Qualify the planner and policy controller separately before integrating delivery. Give validation and execution one typed plan. Reauthorize ancestry and reject subject targeting in v2. Preserve v1 reference behavior and prohibit cross-version imports. Bind managed policy and role activation to trusted revisions. Implement audience-wide history, refusal recording, independent review and single-use approvals before delivery. Use one production implementation of the [risk calculation](../design/DS-00015-disclosure-risk-matrix.md). Replace the test model with production calls when available. Keep the independent oracle separate.
 4. **Prove delivery and recovery privately.** Evaluate the complete candidate, including private contributor support for synthetic ADAE. Test overlapping releases, authority changes, audit failure and crashes around approval consumption and output. Require whole-result refusal where necessary. Do not enable joins, grouped counts, partial suppression, knowledge writes or a general review queue.
 5. **Qualify the installation.** Ship the candidate into the isolated test environment with matching help, skill and tutorial. Compare the installed SQL and experimental adapters with each other and the independent oracle across RDS, SAS7BDAT, XPT v5/v8 and CDISC Dataset-JSON 1.1. Pass every [preflight control](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions), including role activation, ADAE thresholds, review replay and seeded leaks. Verify the host boundary and all model-bound channels. Missing evidence blocks the pilot.
-6. **Run the blind comparison and report.** Verify the approval receipts and deployment binding before any participant receives observations. Freeze the candidate, protocol and scoring, then run the comparison below. Report both contrasts and unresolved limits to the owner. Keep the final merge and any broader authorization separate.
+6. **Run the blind comparison and report.** Verify the approval receipts and deployment binding before any participant receives observations. Record the owner’s utility criterion for wider use before freezing the candidate, protocol and scoring. Then run the comparison below. Report both contrasts and unresolved limits to the owner. Keep the final merge and any broader authorization separate.
 
 ## Required blind evaluation
 
@@ -66,10 +70,11 @@ Keep cases, answer keys and the comparison out of the participant environment. S
 
 ## Review gate
 
-- [ ] Record the exact owner approvals, deployment scope and mandatory preflight evidence before exposing observations.
-- [ ] Review the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Verify the [organization calculation](../defining-risk.md#calculation-in-order), automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
-- [ ] Review the [query and result risk catalog](../design/DS-00014-query-result-risks.md). Agree on protected facts, required evidence and unknown cases before deciding whether partial suppression is appropriate.
-- [ ] Review the [engine contract](../design/DS-00013-query-engine.md), [disclosure controls](../design/DS-00011-observed-sets.md) and changes to prior decisions before enabling release.
+- [x] Record the exact owner approvals for the ADLB exception, delivery contract and risk calculation.
+- [ ] Record independent deployment authorization and mandatory preflight evidence before exposing observations.
+- [ ] Check the installed implementation against the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Verify the [organization calculation](../defining-risk.md#calculation-in-order), automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
+- [ ] Map the [query and result risk catalog](../design/DS-00014-query-result-risks.md) to positive, negative and unknown cases for the synthetic ADLB policy. Keep partial suppression deferred.
+- [ ] Review the [engine contract](../design/DS-00013-query-engine.md) against the approved [disclosure controls](../design/DS-00011-observed-sets.md) before accepting it.
 - [ ] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
 - [ ] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.
 - [ ] Demonstrate that only authorized facts affect the response. Test denied and repeated queries, same-leak controls, errors, timing and secondary channels. Any confirmed patient disclosure blocks qualification.

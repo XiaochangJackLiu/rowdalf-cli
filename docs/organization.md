@@ -12,7 +12,7 @@ Rowdalf has **two configuration scopes**. Global settings apply to every directo
 
 The package library provides reusable content at either scope. There is no project configuration to find or maintain in the study tree. Clinical directories can stay read-only.
 
-The workspace pilot uses the [proposed trusted workspace binding](design/DS-00011-observed-sets.md#authority-on-an-existing-workspace). A per-user configuration cannot establish what several users or related cuts have already disclosed. Withhold observations unless all related routes share a protected decision history. The [risk calculation](design/DS-00015-disclosure-risk-matrix.md) governs the examples in this guide.
+The workspace pilot uses the [approved workspace binding design](design/DS-00011-observed-sets.md#authority-on-an-existing-workspace). A per-user configuration cannot establish what several users or related cuts have already disclosed. Withhold observations unless all related routes share a protected decision history. The [risk calculation](design/DS-00015-disclosure-risk-matrix.md) governs the examples in this guide.
 
 ## Who controls what
 
@@ -75,7 +75,7 @@ Follow [How an organization defines disclosure risk](defining-risk.md) to assign
 
 ### When does a human decide?
 
-Under the proposed [risk matrix](design/DS-00015-disclosure-risk-matrix.md#decision-matrix), set independent automatic limits and review permissions for computation and delivery. For example, a central rule could automatically permit a medium-risk event query while requiring a person to review the exact term list. A source can tighten either limit. A review applies once to its scope and stage. New grants require a separate policy decision.
+Under the approved [risk matrix](design/DS-00015-disclosure-risk-matrix.md#decision-matrix), set independent automatic limits and review permissions for computation and delivery. For example, a central rule could automatically permit a medium-risk event query while requiring a person to review the exact term list. A source can tighten either limit. A review applies once to its scope and stage. New grants require a separate policy decision.
 
 ### How do result rules vary by query?
 

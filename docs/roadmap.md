@@ -80,6 +80,8 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Phase 2 · Read-only clinical queries
 
+**Current stage.** [Design review](plans/phase-2-design-review.md) identifies the remaining decisions, potential harms and proposed checks. The approved scope covers two synthetic ADLB questions. Deployment and pilot qualification remain open.
+
 **Goal.** Let an agent explore SDTM and ADaM under clinical disclosure policy. Start with distinct parameter and label pairs, then filter by a discovered parameter and order its visit pairs. No predefined answer list is required. Agents will use restricted SQL over a typed plan. Preserve existing version 1 commands.
 
 | Work | Disposition |

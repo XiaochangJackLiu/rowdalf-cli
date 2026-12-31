@@ -18,13 +18,28 @@ No result below qualifies the [proposed engine operations](../design/DS-00013-qu
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
+## Milestone evidence map
+
+The [first milestone](../milestones/M-00001-controlled-queries.md) has three outstanding Features. Earlier demonstrations do not cover the proposed [pilot controls](phase-2-design-review.md). Keep the following evidence separate.
+
+| Scope | Evidence still required | Insufficient on its own |
+| --- | --- | --- |
+| [F-00023 clinical queries](../features/F-00023/F-00023-observed-disclosure.md) | Installed plan and policy comparisons, authorized discovery and follow-up on one cut, negative and recovery cases, cross-format evidence | SQL examples or isolated matrix tests |
+| [F-00012 tutorial](../features/F-00012/F-00012-study-tutorial.md) | Reproduce the four-dataset workspace tutorial and a separate governed ADLB exercise with a changed cut | Existing reference-only demonstration |
+| [F-00017 agent assessment](../features/F-00017/F-00017-programming-evaluation.md) | Fresh participants, independent reference and assessment, separate SQL feasibility, incremental utility and disclosure conclusions. Require a separate controlled exercise for missing refusal recovery evidence. | Scripted rehearsals, parser benchmarks or a worked tutorial |
+| [F-00014 onboarding](../features/F-00014/F-00014-study-onboarding.md), outside this milestone | Independent second operator reproduces setup and records undocumented help | Implementer rehearsal or AI participant setup |
+| [F-00018 organization defaults](../features/F-00018/F-00018-organization-defaults.md), outside this milestone | A fresh participant performs setup and clinical programming in the same session | A provisioned query exercise without setup |
+
+Preserve existing workspace behavior in regression checks. Keep the second-operator and combined setup assessments open under their own Features. Do not add them to the scored ADLB comparison.
+
 ## PR review regressions
 
 The [review fix and extended regression](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/5320c76b01ae5eb164ca557ee8533595a7f80d2f4b0610d75491a67091671c9b) passed 60 tests locally on macOS with three specialized suites ignored. Formatting and strict Clippy passed. Fifteen tests exercise the synthetic risk examples only.
 
 - **Policy rollback.** The two new regressions failed before the fix. A rejected older epoch used to return before opening the journal. A healthy journal now records a prepared and completed denial without dispatch. The newer authority survives both failed activation and an unavailable journal, including across workspaces. A broken journal stops ordinary delivery.
 - **Version boundary.** The managed RDS regression permits an explicit v1 subject computation and its refinement only as opaque references. It rejects rows, relabeling a v1 request as version 2, an unrecognized grandparent recipe and reuse after revocation. This does not exercise a working v2 planner. Both directions of handle import and inherited subject targeting in v2 remain required.
-- **Still blocking the pilot.** Record the [approval receipts](../decisions/D-00003-controlled-observations.md), installed role activation, private ADAE contributor checks, shared history including refusals, single-use approval races, recovery and the [independent preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) before model-visible observations.
+- **Design approval recorded.** The [approval receipts](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/3924a645cfc5734d4d29a72e1e77dcced64b52428fdbe28272f795d03c201f54) cover the [two ADLB questions](../decisions/D-00003-controlled-observations.md) and the corresponding disclosure and risk designs. No deployment or qualification follows from those receipts.
+- **Still blocking the pilot.** Require independent deployment authorization, installed role activation, private ADAE contributor checks, shared history including refusals, single-use approval races, recovery and the [independent preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) before model-visible observations.
 
 ## Central policy and one agent
 

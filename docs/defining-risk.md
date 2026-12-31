@@ -1,6 +1,6 @@
 # How an organization defines disclosure risk
 
-**Proposed policy for Phase 2.** This guide shows how to classify a permitted question, decide whether it may run, then decide whether the answer can be released. The [decision matrix](design/DS-00015-disclosure-risk-matrix.md) defines the five levels. The [risk catalog](design/DS-00014-query-result-risks.md) lists the checks. The examples below run in a test model only. The installed CLI does not accept these settings.
+**Illustrative Phase 2 policy.** This guide shows how to classify a permitted question, decide whether it may run, then decide whether the answer can be released. The approved [decision matrix](design/DS-00015-disclosure-risk-matrix.md) defines the five levels. The [risk catalog](design/DS-00014-query-result-risks.md) lists the checks. The examples below run in a test model only. The installed CLI does not accept these settings.
 
 ## Start with the fact the agent could learn
 

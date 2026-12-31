@@ -24,6 +24,7 @@ Use [TOML setup](../F-00008/F-00008-operator-setup.md "F-00008"), [study discove
 3. In a separate execution exercise, retrieve one permitted TA design label. Request an ADAE subset using a declared flag and refine its handle in a new process. Do not infer a subject count from a successful query.
 4. Demonstrate a denied patient-level request, a narrower policy and an authorized audit check. Include expected results, cleanup and recovery from a configuration error.
 5. Explain the boundary for downstream R, Python and SAS analyses. Keep the tutorial runnable without installing those environments or implementing [optional aggregation](../F-00010/F-00010-teae-by-arm.md "F-00010").
+6. For the [clinical query milestone](../../milestones/M-00001-controlled-queries.md "M-00001"), add a separate installed synthetic ADLB exercise. Discover a previously undeclared parameter and its label, use the code to order visit pairs on the same cut, distinguish permitted absence from refusal and recover after a cut change. Preserve the five workspace checks above. Use separate fixtures from the [blind assessment](../../plans/phase-2.md) and keep this worked solution outside the participant environment.
 
 ## Verification notes
 
