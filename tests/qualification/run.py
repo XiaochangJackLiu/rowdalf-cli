@@ -38,6 +38,11 @@ if __name__ == "__main__":
         run("tests/query_oracle/check_adae.py")
         run("tests/query_oracle/check_reference.py")
         run("tests/qualification/check_grading.py", "-v")
+        clinical = b"".join(subprocess.check_output(
+            [sys.executable, "-IB", "tests/query_oracle/adae.py", command], cwd=ROOT)
+            for command in ("requests", "expected"))
+        subprocess.run([sys.executable, "-IB", "tests/query_oracle/check_adae_assessments.py", "--frozen"],
+                       cwd=ROOT, check=True, input=clinical)
         exports = b"".join(subprocess.check_output(
             [sys.executable, "-IB", "tests/query_oracle/oracle.py", *args], cwd=ROOT)
             for args in (["requests"], ["expected", "--suite", "pilot"]))
@@ -56,5 +61,6 @@ if __name__ == "__main__":
         run("tests/qualification/ancestors.py", work)
         run("tests/qualification/compare.py", work, *formats)
         run("tests/qualification/sequences.py", work, *formats)
+        run("tests/qualification/check_events.py", work, "-v")
         run("tests/qualification/events.py", work, *formats)
         run("tests/qualification/roles.py", work, *formats)

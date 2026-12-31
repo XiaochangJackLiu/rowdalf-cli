@@ -1,15 +1,16 @@
 """Compare public synthetic adverse-event probes. No participant delivery."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from functools import cache
 import json
 from pathlib import Path
 import subprocess
 import sys
 
-from driver import Audience, Blocked, DENIED, encode
+from driver import Audience, Blocked, CLEAN, DENIED, encode
 from fixtures import FORMATS, ROOT, event_cases
 from install import sha
-from pipeline import adapt
+from pipeline import adapt, strict
 
 ORGANIZATION = """epoch = 1
 template = "event-controls"
@@ -79,7 +80,8 @@ def report(records, response):
     receipt = end["receipt"]
     if "Connected" in records:
         assert records[-1] == "Connected"
-    spent = start["spent"] or end["spent"]
+    assert start["spent"] is None or end["spent"] is None
+    spent = start["spent"] if start["spent"] is not None else end["spent"]
     item["spent"] = spent["stage"] if spent else None
     item["scan"] = receipt["scan_started"]
     assessment = [s for s in receipt["assessments"] if not s["feasibility"]][-1]
@@ -119,7 +121,52 @@ def report(records, response):
     return item
 
 
-def run_case(work, suffix, book, case, interface):
+@cache
+def expected_summaries():
+    raw = subprocess.check_output([sys.executable, "-IB", ROOT / "tests/query_oracle/adae_assessments.py"],
+                                  stdin=subprocess.DEVNULL)
+    return json.loads(raw, object_pairs_hook=strict)
+
+
+def check_step(name, summary, records, channel, proof, ticket, trace):
+    # Compare the complete-scan evidence independently of the final action.
+    # Identically wrong replies from two interfaces must still fail.
+    def exact(left, right):
+        assert json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
+
+    decision = json.loads(proof["payload"], object_pairs_hook=strict) if proof else None
+    continuing = decision is not None and decision["approve"]
+    stage = decision["stage"] if continuing else None
+    if "Denial" in records[0]:
+        assert not continuing
+        denial = records[0]["Denial"]
+        exact(denial["approval"], decision)
+        exact(denial["ticket"], ticket)
+        receipt = denial["receipt"]
+    else:
+        start, end = records[0]["Reserve"], records[1]["Finish"]
+        exact(start["ticket"], ticket)
+        exact(start["continuation"], stage)
+        exact(start["spent"], decision if stage == "compute" else None)
+        exact(start["delivery_request"], decision if stage == "deliver" else None)
+        exact(end["spent"], decision if stage == "deliver" else None)
+        receipt = end["receipt"]
+    complete = summary is not None
+    reconsider = stage == "deliver"
+    assert not (complete and reconsider)
+    assert receipt["complete"] is complete
+    exact(receipt["summary"], summary)
+    # A delivery continuation requests a new finding with no new scan.
+    exact(channel, [summary] if complete or reconsider else [])
+    assert trace.count("assess") == int(complete or reconsider)
+    assert trace.count("reconsider") == int(reconsider)
+    expected = dict(CLEAN, exposure=name == "history.attribution") if complete or reconsider else None
+    exact(receipt["finding"], expected)
+
+
+def run_case(work, suffix, book, name, interface):
+    case = book["cases"][name]
+    steps = expected_summaries()[name]
     with study(work, suffix, book, case) as a:
         a.enroll()
         request = case["request"]
@@ -133,7 +180,7 @@ def run_case(work, suffix, book, case, interface):
         data = encode(request)
         ticket = a.ticket(data)
         outputs, evidence = [], []
-        for review in [None, *case["reviews"]]:
+        for review, summary in zip([None, *case["reviews"]], steps, strict=True):
             proof = None
             if review:
                 assert outputs[-1]["action"] == {"compute":"hold_compute", "deliver":"hold_delivery"}[review["stage"]]
@@ -141,6 +188,7 @@ def run_case(work, suffix, book, case, interface):
             start = a.head["revision"]
             response = a.worker(data, ticket, review=proof)
             records = a.records()[start:]
+            check_step(name, summary, records, a.summaries, proof, ticket, a.trace)
             outputs.append(report(records, response))
             evidence.append((a.trace, a.summaries,
                              records[0].get("Reserve", {}).get("evidence")))
@@ -153,12 +201,13 @@ def run_case(work, suffix, book, case, interface):
 
 def compare(work, suffix, workers):
     book = event_cases()
+    assert expected_summaries().keys() == book["cases"].keys()
     oracle = ROOT / "tests/query_oracle/adae.py"
     previous = None
     for interface in ("sql", "pipeline"):
         with ThreadPoolExecutor(workers) as pool:
-            jobs = {key: pool.submit(run_case, work, suffix, book, case, interface)
-                    for key, case in book["cases"].items()}
+            jobs = {key: pool.submit(run_case, work, suffix, book, key, interface)
+                    for key in book["cases"]}
             results = {key: job.result() for key, job in jobs.items()}
         report_map = {key: item[0] for key, item in results.items()}
         for left, right in book["pairs"]:
