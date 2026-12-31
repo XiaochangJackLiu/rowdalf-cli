@@ -98,6 +98,8 @@ fn syntax_and_unsupported_and_prohibited_are_distinct() {
         ("SELECT X FORM T", Hint::From),
         ("SELECT X FROM T WHERE X", Hint::Equality),
         ("SELECT X FROM T WHERE X =", Hint::Literal),
+        ("SELECT X FROM T WHERE X = ORDER BY X", Hint::Literal),
+        ("SELECT X FROM T WHERE X = AND X = 2", Hint::Literal),
         ("SELECT X FROM T ORDER X", Hint::By),
         ("SELECT X FROM T WHERE X='oops", Hint::Malformed),
     ] {

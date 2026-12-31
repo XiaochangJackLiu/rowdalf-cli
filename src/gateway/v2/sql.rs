@@ -99,6 +99,7 @@ fn scalar(p: &mut Parser<'_>) -> Result<Scalar> {
         Token::Word(w) if !negative && w.quote_style.is_none() => match w.keyword {
             Keyword::TRUE => Ok(Scalar::Boolean(true)),
             Keyword::FALSE => Ok(Scalar::Boolean(false)),
+            Keyword::AND | Keyword::ORDER => Err(Syntax(Hint::Literal)),
             _ => Err(Unsupported),
         },
         _ => Err(Syntax(Hint::Literal)),

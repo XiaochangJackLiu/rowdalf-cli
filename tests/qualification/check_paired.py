@@ -1,6 +1,7 @@
 """Public, unscored rehearsal of the exploratory query harness."""
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -125,6 +126,8 @@ class Rehearsal(unittest.TestCase):
                         "SELECT * FROM file:///example.json",
                         "SELECT PARAM FORM ADLB", "SELECT PARAM", "SELECT PARAM FROM",
                         "SELECT PARAM FROM ADLB WHERE PARAM =", "SELECT PARAM FROM ADLB WHERE PARAM",
+                        "SELECT PARAM FROM ADLB WHERE PARAM = ORDER BY PARAM",
+                        "SELECT PARAM FROM ADLB WHERE PARAM = AND PARAMCD = 'x'",
                         "SELECT PARAM FROM ADLB ORDER PARAM", "SELECT PARAM FROM ADLB WHERE PARAM = '",
                         "SELECT PARAM FROM ADLB JOIN ADD ON X=Y", "SELECT COUNT(*) FROM ADLB",
                         "SELECT * FROM ADLB", "SELECT PARAM FROM ADLB ORDER BY PARAM DESC",
@@ -261,6 +264,36 @@ class Rehearsal(unittest.TestCase):
                     p.ask(request("C", DISCOVER, mode="values"))
             self.assertTrue(p.halted)
             self.assertEqual(p.calls, [])
+
+    def test_malformed_private_journal_stops_before_handoff(self):
+        for fault in ("extra", "duplicate", "timestamp", "uuid", "link"):
+            with self.subTest(fault=fault), Paired(WORK, "A") as p:
+                study = p.studies[1]
+                path = study.root / "audit/events.jsonl"
+                original = study.worker
+                sent = []
+
+                def bad_journal(*args):
+                    reply = original(*args)
+                    lines = path.read_bytes().splitlines(keepends=True)
+                    line = lines[-1]
+                    prefix = b"".join(lines[:-1])
+                    if fault == "link":
+                        os.link(path, study.external / "copy")
+                    elif fault == "duplicate":
+                        path.write_bytes(prefix + b'{"transform":"PRIVATE_SEED",' + line[1:])
+                    else:
+                        record = json.loads(line)
+                        key = dict(extra="unreviewed", timestamp="timestamp_ms", uuid="event_id")[fault]
+                        record[key] = "PRIVATE_SEED"
+                        path.write_bytes(prefix + json.dumps(record, separators=(",", ":")).encode() + b"\n")
+                    return reply
+
+                with patch.object(study, "worker", bad_journal):
+                    with self.assertRaises(BoundaryLost):
+                        p.ask(request("A", DISCOVER, mode="values"), forward=lambda *v: sent.append(v))
+                self.assertEqual(sent, [])
+                self.assertTrue(p.halted)
 
     def test_changed_case_and_unreleased_definitions(self):
         results = []

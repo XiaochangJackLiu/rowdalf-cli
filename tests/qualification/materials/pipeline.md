@@ -7,13 +7,9 @@ Brackets mark optional clauses. List fields with commas. Names and text are exac
 These examples use an unrelated training catalog. Replace all names, literals and the example handle according to the assignment.
 
 ```sh
-./rowdalf <<'JSON'
-{"version":2,"command":{"op":"query","output":"values","pipeline":"CATALOG | where FAMILY = 'tools' | distinct ITEM, SIZE | order SIZE"}}
-JSON
+printf '%s\n' '{"version":2,"command":{"op":"query","output":"values","pipeline":"CATALOG | where FAMILY = \u0027tools\u0027 | distinct ITEM, SIZE | order SIZE"}}' | ./rowdalf
 ```
 
 ```sh
-./rowdalf <<'JSON'
-{"version":2,"command":{"op":"validate","result_ref":"HANDLE","pipeline":"RESULT_REF | where SIZE = 2 | select ITEM"}}
-JSON
+printf '%s\n' '{"version":2,"command":{"op":"validate","result_ref":"HANDLE","pipeline":"RESULT_REF | where SIZE = 2 | select ITEM"}}' | ./rowdalf
 ```

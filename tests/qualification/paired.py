@@ -21,6 +21,14 @@ def require(ok, reason):
         raise Mismatch(reason)
 
 
+def sent(forward, status, wire):
+    """The transport must explicitly acknowledge every byte or raise."""
+    count = forward(status, wire)
+    if type(count) is not int or count != len(wire):
+        raise BrokenPipeError("incomplete response")
+    return count
+
+
 def canonical(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, allow_nan=False, separators=(",", ":"))
 
@@ -154,10 +162,11 @@ class Paired:
         try:
             self.studies = [self.stack.enter_context(provision(work, name, condition, released=released,
                                                                 expires=self.expires)) for name in variants]
+            started = time.time_ns() // 1_000_000
             for study in self.studies:
                 study.enroll()
             self.heads = [s.head for s in self.studies]
-            self.bindings = [Binding(s) for s in self.studies]
+            self.bindings = [Binding(s, started) for s in self.studies]
             self.pair = Pair(*(Oracle(public_rows(work, variant), condition, CODES if released else None,
                                       scope=owner(s, self.conversation), clock=time.time)
                                for s, variant in zip(self.studies, variants, strict=True)))
@@ -235,7 +244,7 @@ class Paired:
                     prepare(*diagnostic)
                     recheck()
                 if forward:
-                    forward(*diagnostic)
+                    sent(forward, *diagnostic)
                 self.halted = False
             return diagnostic
         a, b = [self._observe(i, exp, data) for i, (exp, data) in
@@ -250,7 +259,7 @@ class Paired:
                 prepare(*reply)
                 recheck()
             if forward:
-                forward(*reply)
+                sent(forward, *reply)
             self.calls.append((values, tickets))
             self.halted = False
         return reply

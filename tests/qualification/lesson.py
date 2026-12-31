@@ -9,7 +9,7 @@ from driver import encode, write_secure
 from exploration import catalog
 from fence import fingerprint, handoff, protected, verify
 from install import sha
-from paired import Paired, canonical
+from paired import Paired, canonical, sent
 
 REQUESTS = 32
 SECONDS = 900
@@ -132,6 +132,8 @@ class Lesson:
         """Accept either an argv tuple or one literal line of UTF-8 (without LF).
 
         Forward status and bytes exactly once while both history locks are held.
+        The synchronous transport must bound its own writes and return the
+        number of acknowledged wire bytes. Raise on timeout or uncertainty.
         Keep evaluator gaps, harness failures and product responses distinct.
         """
         with self.lock:
@@ -161,8 +163,11 @@ class Lesson:
             def deliver(status, wire):
                 if time.monotonic() >= self.deadline:
                     raise Stopped("elapsed budget reached")
-                forward(status, wire)
+                count = sent(forward, status, wire)
+                if time.monotonic() >= self.deadline:
+                    raise Stopped("uncertain completion")
                 self._log("sent", dict(digest=sha(wire)))
+                return count
 
             if static:
                 with self._handoff() as recheck:

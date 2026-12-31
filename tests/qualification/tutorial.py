@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import time
@@ -13,7 +14,7 @@ from driver import Blocked, DENIED, encode
 from exploration import provision
 from fence import BoundaryLost
 from install import sha
-from lesson import Lesson, REQUESTS, Stopped
+from lesson import Lesson, REQUESTS, Stopped, material
 from paired import CoverageGap
 
 
@@ -29,6 +30,7 @@ def call(lesson, args=(), query=None):
         assert event["payload"]["wire"].encode() == wire
         assert event["heads"] == [s.head for s in lesson.pair.studies]
         received.append((status, wire))
+        return len(wire)
 
     assert lesson.request(args, raw, forward) is None
     assert len(received) == 1
@@ -135,16 +137,21 @@ class Tutorial(unittest.TestCase):
             self.assertRaises(Stopped, call, lesson, ("--help",))
 
     def test_material_replacement_stops_before_any_new_response(self):
-        with Lesson(WORK, "B") as lesson:
-            # Change a private copy of one pinned input, never the shared installation.
-            with tempfile.TemporaryDirectory(dir=WORK) as folder:
-                original = WORK / "installed/pipeline/help.md"
-                copied = Path(folder) / "help.md"
-                copied.write_bytes(original.read_bytes())
-                lesson.pins[copied] = lesson.pins.pop(original)
-                copied.write_bytes(b"wrong help")
-                self.assertRaises(BoundaryLost, lesson.skill)
-                self.assertRaises(Stopped, call, lesson, ("--help",))
+        for name in ("SKILL.md", "help.md"):
+            # Stage another real copy of the materials before binding the
+            # session. The worker and the shared source are unaffected.
+            with self.subTest(name=name), tempfile.TemporaryDirectory(dir=WORK) as folder:
+                root = Path(folder)
+                copied = root / "installed/pipeline"
+                shutil.copytree(WORK / "installed/pipeline", copied)
+                shutil.copy2(WORK / "manifest.json", root / "manifest.json")
+                with patch("lesson.material", return_value=material(root, "B")), Lesson(WORK, "B") as lesson:
+                    self.assertTrue(lesson.skill())
+                    self.assertEqual(call(lesson, ("--help",))[0], 0)
+                    (copied / name).write_bytes(b"unapproved material")
+                    self.assertRaises(BoundaryLost, call, lesson, ("--help",))
+                    self.assertRaises(Stopped, lesson.skill)
+                self.assertRaises(BoundaryLost, material, root, "B")
         with Lesson(WORK, "A") as lesson:
             lesson._help = b"wrong help"
             self.assertRaises(BoundaryLost, call, lesson, ("--help",))
@@ -215,6 +222,78 @@ class Tutorial(unittest.TestCase):
             self.assertRaises(BrokenPipeError, lesson.request, ("discover",), b"", lost)
             self.assertTrue((lesson.audit / "01-prepared.json").exists())
             self.assertFalse((lesson.audit / "01-sent.json").exists())
+            self.assertRaises(Stopped, call, lesson, ("discover",))
+
+    def test_no_credit_without_full_delivery_confirmation(self):
+        for outcome in ("false", "zero", "partial", "timeout", "missing"):
+            with self.subTest(outcome=outcome), Lesson(WORK, "A") as lesson:
+                def short(status, wire):
+                    if outcome == "timeout":
+                        raise TimeoutError()
+                    return {"false": False, "zero": 0, "partial": len(wire) - 1, "missing": None}[outcome]
+
+                raw = encode(request("A", DISCOVER, mode="values")).encode()
+                with self.assertRaises((BrokenPipeError, TimeoutError)):
+                    lesson.request((), raw, short)
+                self.assertTrue((lesson.audit / "01-prepared.json").exists())
+                self.assertFalse((lesson.audit / "01-sent.json").exists())
+                self.assertRaises(Stopped, call, lesson, ("discover",))
+                for study in lesson.pair.studies:
+                    self.assertIn("Delivered", study.records()[-1]["Finish"]["outcome"])
+
+    def test_log_interruption_is_terminal_before_and_after_write(self):
+        for stage in ("prepared", "sent"):
+            with self.subTest(stage=stage), Lesson(WORK, "A") as lesson:
+                log = lesson._log
+                observed = []
+
+                def interrupt(name, data):
+                    if name == stage:
+                        raise OSError("interrupted")
+                    log(name, data)
+
+                def forward(status, wire):
+                    observed.append(status)
+                    return len(wire)
+
+                raw = encode(request("A", DISCOVER, mode="values")).encode()
+                with patch.object(lesson, "_log", interrupt), self.assertRaises(OSError):
+                    lesson.request((), raw, forward)
+                self.assertEqual(observed, [] if stage == "prepared" else [0])
+                self.assertFalse((lesson.audit / "01-sent.json").exists())
+                self.assertRaises(Stopped, call, lesson, ("discover",))
+                for study in lesson.pair.studies:
+                    self.assertIn("Delivered", study.records()[-1]["Finish"]["outcome"])
+
+    def test_transport_bytes_and_adapter_expansion(self):
+        for condition in "AB":
+            with self.subTest(condition=condition), Lesson(WORK, condition) as lesson:
+                received = []
+
+                def forward(status, wire):
+                    received.append((status, json.loads(wire)))
+                    return len(wire)
+
+                for escaped in (False, True):
+                    body = request(condition, visits("測定's"), mode="values")
+                    raw = json.dumps(body, ensure_ascii=escaped).replace("'", r"\u0027").encode()
+                    raw = raw[:-1] + b" " * (65536 - len(raw)) + b"}"
+                    self.assertEqual(len(raw), 65536)
+                    lesson.request((), raw, forward)
+                    status, response = received[-1]
+                    self.assertEqual((status, response["result"]["rows"]), (0, []))
+                self.assertEqual(len(lesson.pair.calls), 2)
+                self.assertRaises(Stopped, lesson.request, (), raw + b" ", forward)
+                self.assertEqual(len(received), 2)
+
+        with Lesson(WORK, "B") as lesson:
+            raw = encode(request("B", (None, "ADLB|distinct PARAMCD,PARAM"), mode="values"))
+            # Unlike trailing envelope whitespace, these bytes survive translation.
+            padded = raw.replace("PARAMCD,", "PARAMCD," + " " * (65536 - len(raw)))
+            self.assertEqual(len(padded.encode()), 65536)
+            self.assertRaisesRegex(CoverageGap, "translated request", lesson.request, (),
+                                   padded.encode(), self.fail)
+            self.assertEqual(lesson.pair.calls, [])
             self.assertRaises(Stopped, call, lesson, ("discover",))
 
 

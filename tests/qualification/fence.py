@@ -8,6 +8,7 @@ import select
 import sqlite3
 import stat
 import time
+import uuid
 
 from driver import encode
 from install import sha
@@ -25,6 +26,7 @@ def verify(ok):
 def protected(path, *, directory=False, private=True):
     info = path.lstat()
     verify((stat.S_ISDIR if directory else stat.S_ISREG)(info.st_mode))
+    verify(directory or info.st_nlink == 1)
     verify(path.resolve(strict=True) == path and info.st_uid == os.geteuid())
     verify(info.st_mode & (0o077 if private else 0o022) == 0)
     return info.st_dev, info.st_ino
@@ -47,8 +49,23 @@ def history(study):
     return head
 
 
+def event(raw, earliest):
+    """Accept exactly one compact event. A duplicate key cannot round-trip."""
+    try:
+        obj = json.loads(raw)
+        verify(type(obj) is dict and raw == encode(obj).encode() + b"\n")
+        key = uuid.UUID(obj["event_id"])
+        verify(key.version == 4 and str(key) == obj["event_id"])
+        stamp = obj["timestamp_ms"]
+        verify(type(stamp) is int and earliest <= stamp <= time.time_ns() // 1_000_000)
+        verify(type(obj["uid"]) is int)
+        return obj
+    except (KeyError, ValueError, TypeError, AttributeError, RecursionError) as error:
+        raise BoundaryLost("invalid private audit") from error
+
+
 class Binding:
-    def __init__(self, study):
+    def __init__(self, study, started):
         self.study = study
         self.scope = self.current()
         files = [study.root / name for name in ("config.toml", "organization.toml", "clinical.toml",
@@ -67,8 +84,37 @@ class Binding:
         self.locks = {p: protected(p) for p in (study.fence, study.root / "state/audience.lock")}
         protected(self.audit)
         self.journal = self.audit.read_bytes()
+        self.timestamp = started
+        self.event_ids = set()
+        self.activation()
         self.recipient = study.recipient
         self.deadline = time.monotonic() + max(0, study.deployment["expires"] - time.time())
+
+    def activation(self):
+        # Enrollment executed the existing v1 initialization privately. Check
+        # both entries against the separately committed workspace authority.
+        study = self.study
+        registry = study.workspace / "state/registry.sqlite3"
+        with closing(sqlite3.connect(registry.as_uri() + "?mode=ro", uri=True)) as db:
+            rows = list(db.execute("SELECT revision,epoch,digest,event,uid FROM activations "
+                                   "JOIN authority USING(epoch)"))
+        verify(len(rows) == 1)
+        revision, epoch, digest, key, uid = rows[0]
+        verify(revision == 1 and epoch == study.binding["epoch"] and uid == os.geteuid())
+        result = dict(epoch=epoch, kind="activation", revision=revision)
+        wire = (encode(dict(result=result, version=1)) + "\n").encode()
+        lines = self.journal.splitlines(keepends=True)
+        verify(len(lines) == 2)
+        for phase, line in zip(("prepared", "completed"), lines, strict=True):
+            obj = event(line, self.timestamp)
+            self.timestamp = obj["timestamp_ms"]
+            verify(obj == dict(format="rowdalf.audit.v1", timestamp_ms=self.timestamp, phase=phase,
+                   event_id=key, uid=uid, workspace=study.binding["workspace"], op="initialize",
+                   request_hash=None, session_hash=None, decision="allow", response_category="activation",
+                   scope="dataset_metadata", transform="none", payload_sha256=sha(wire),
+                   dependency_hash=digest, dataset_hash=None, source_version=None,
+                   registration_version=revision, policy_version=epoch))
+        self.event_ids.add(key)
 
     def current(self):
         s = self.study
@@ -80,15 +126,22 @@ class Binding:
         verify(current.startswith(self.journal))
         extra = current[len(self.journal):]
         verify(extra.endswith(b"\n") and extra.count(b"\n") == 1)
-        event = json.loads(extra)
-        check = dict(op="protected_query", phase="prepared", uid=os.geteuid(),
+        obj = event(extra, self.timestamp)
+        key = obj["event_id"]
+        verify(key not in self.event_ids)
+        check = dict(format="rowdalf.audit.v1", timestamp_ms=obj["timestamp_ms"], event_id=key,
+                     op="protected_query", phase="prepared", uid=os.geteuid(),
+                     transform="typed_query", dataset_hash=None, source_version=None,
+                     registration_version=None, policy_version=None,
                      workspace=self.study.binding["workspace"], scope="protected_v2",
                      request_hash=sha(ticket["submission"].encode()),
                      session_hash=sha(ticket["conversation"].encode()),
                      dependency_hash=sha(ticket["authority"].encode()), payload_sha256=sha(wire),
                      decision="deny" if status else "allow",
                      response_category="refused" if status else "authorized")
-        verify(all(event[k] == v for k, v in check.items()))
+        verify(obj == check)
+        self.event_ids.add(key)
+        self.timestamp = obj["timestamp_ms"]
         self.journal = current
 
     def check(self, head, ticket):
