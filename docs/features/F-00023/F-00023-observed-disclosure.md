@@ -3,7 +3,7 @@ schema: 3
 uid: F-00023
 type: feature
 slug: observed-disclosure
-state: planned
+state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7

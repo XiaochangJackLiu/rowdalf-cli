@@ -3,7 +3,7 @@ schema: 3
 uid: M-00001
 type: milestone
 slug: controlled-queries
-state: planned
+state: active
 approval: null
 ---
 
