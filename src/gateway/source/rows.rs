@@ -1,4 +1,4 @@
-use super::{Format, Source, descriptor};
+use super::{Format, Source};
 use crate::gateway::{
     Error, Result,
     query::{Cell, Plan, Selection},
@@ -40,8 +40,8 @@ impl Source {
         #[cfg(test)]
         SCANS.set(SCANS.get() + 1);
         self.binding
-            .with_inputs(Some(&self.content), |file, catalog| {
-                let inspected = self.binding.read_schema(file, catalog)?;
+            .with_inputs(Some(&self.content), |file, catalog, fingerprint| {
+                let inspected = self.binding.read_schema(file, catalog, fingerprint)?;
                 if inspected.columns != self.columns {
                     return Err(Error::Denied);
                 }
@@ -69,7 +69,11 @@ impl Source {
                             )?;
                         }
                     }
-                    Format::Sas7bdat => native(file, &selection, &mut emit)?,
+                    Format::Sas7bdat => native(
+                        inspected.sas.as_ref().ok_or(Error::Denied)?,
+                        &selection,
+                        &mut emit,
+                    )?,
                     Format::XptV5 | Format::XptV8 => {
                         let reader =
                             XportReader::from_file(file.try_clone()?).map_err(|_| Error::Denied)?;
@@ -117,11 +121,10 @@ fn sas_text(text: &str) -> Cell {
 }
 
 fn native(
-    file: &File,
+    table: &Dataset,
     selection: &Selection,
     emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
 ) -> Result<()> {
-    let table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
     let indices = selection.indices();
     let projection = indices
         .iter()
