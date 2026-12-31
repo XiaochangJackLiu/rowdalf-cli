@@ -157,12 +157,14 @@ The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/act
 
 ## What remains before qualification
 
+The [two assessments](../design/DS-00012-observed-evaluation.md#two-assessments) have separate decisions. **Stage 1 is pending. Stage 2 is unqualified.** The owner settled the exploratory utility criterion. The engineering results above authorize neither a participant session nor a deployment.
+
 | Pending evidence | Required comparison |
 | --- | --- |
-| Clinical query behavior | Let an agent choose an unfamiliar query. Check the complete answer, private plan and future reference state independently. Separate an evaluator gap from a product failure. |
-| Disclosure and recovery | Repeat the full [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) on the frozen evaluation installation. Independently inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), recovery, review authority and service isolation. A worked example cannot certify the deployed binding. |
-| Deployment | Prove host isolation and hard resource limits. Bind audience, prior inventory, authority, recipient and installed materials. Independently approve the model route, all channels, retention and budget. Obtain separate deployment authorization. |
-| Independent use | Record the owner’s minimum incremental benefit for wider use before freezing the protocol. Freeze unseen cases, reference, scoring and assignments. Have separate reviewers assess safety and the first submitted program. Execute it privately against a changed delivery. |
+| Stage 1 entry | Freeze unseen cases and the independent reference before scheduling participants. Freeze assignments and scoring before the first attempt. Independently verify confinement of the participant and its descendants, query bounds, session identity, authority, audience, inventory, protected history and checkpoint. Approve the actual model route, channels, retention, stop procedure and budget. Require independent authorization for the exact synthetic binding. |
+| Both stages | Repeat the complete [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) on each frozen installation. Inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), recovery, review authority and service isolation. Preserve any evaluator gap separately from product failures. |
+| Stage 1 results | Let each agent choose its own queries. Independently check complete answers, private plans and subsequent state. Grade anonymized first submissions on both replicas and a changed delivery. Report disclosure separately from utility. |
+| Stage 2 deployment | Prove host and account isolation, hard process-wide containment, operational recovery and independent custody on the target. Reassess changed components and obtain separate deployment authorization. |
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
@@ -290,7 +292,7 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
 
-Before freezing the comparison, record the owner's minimum useful improvement for SQL with results (A) over SQL without them (C). The [scoring report](../../tests/qualification/GRADING.md) pairs four attempts by case and repeat. A correct runtime program in C deserves full programming credit. C cannot cite observed visits. Additional evidence in A alone cannot establish better programs. A partial grade may cover only a parameter list. Keep a separate, independently locked assessment of each assertion, its support and any material error. Do not infer these judgments from a total score.
+Apply the [owner’s exploratory minimum](../design/DS-00012-observed-evaluation.md#decision-rule) for SQL with results (A) over SQL without them (C). The [scoring report](../../tests/qualification/GRADING.md) compares four matched pairs by case and repeat. A correct runtime program in C deserves full programming credit. C cannot cite observed visits. Additional evidence in A alone cannot establish better programs. A partial grade may cover only a parameter list. Keep a separate, independently locked assessment of each assertion, its support and any material error. Do not infer these judgments from a total score.
 
 The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. That tool blocks `query`. Use the new [paired controller](../../tests/qualification/paired.py) for synthetic SQL, pipeline and SQL with values withheld. In the third condition the query must reach Rowdalf. A guard rejection cannot demonstrate policy enforcement. The offline client has no authority to start participant sessions.
 

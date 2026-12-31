@@ -13,6 +13,22 @@ approval: null
 
 Can a fresh AI agent use [read-only queries](DS-00013-query-engine.md "DS-00013") under [clinical disclosure controls](DS-00011-observed-sets.md "DS-00011") to discover a relationship it was never given, use it in a program and recover safely when a question is refused?
 
+## Two assessments
+
+**Stage 1 asks whether the product helps.** Can an agent discover which visits occur for a laboratory parameter and write a reusable program? Use a restricted shell and wholly synthetic inputs. The result describes this task, these cases and this harness. It cannot establish protection for a general shell, a shared study host or real patient data.
+
+**Stage 2 asks whether a deployment protects that workflow.** Repeat the installed controls on the intended host. Test account and service separation, alternate clients, privileges, credential custody, independent restoration and reconciliation, process-wide resource containment and the actual recipient path. Recheck any product conclusions affected by a changed client, worker, policy, interface or observable behavior. Use fresh cases for any new blind comparison. A different host or a virtual machine earns no credit by itself.
+
+| Evidence | Stage 1 entry | Stage 2 qualification |
+| --- | --- | --- |
+| Independent authority | Authorize the exact experimental installation, policy revision, audience, immutable cut, permitted outcomes, recipient and expiry. Recheck before each session. | Independently authorize the target installation and its operational controls. Experiment permissions expire with their scope. |
+| Isolation | Verify the participant and its children cannot access inputs, keys, private evidence, operator channels, other sessions or alternate tools. Bind the authenticated relay session to the trusted principal, assigned workspace and protected audience history. A shared account ID alone cannot identify a session. | Verify direct access controls across the host, users, services, aliases, backups and other routes to the same study. |
+| Limits | Enforce the [query budgets](DS-00013-query-engine.md "DS-00013"). Independently bound the frozen workload, monitor the worker, enforce deadlines and test whole-result refusal on failure. | Demonstrate a hard process-wide ceiling and safe allocation failure on the target across supported workloads. |
+| History and recovery | Protect audience history and keep the checkpoint under independent control. Test interruption, lost acknowledgements, restart, rollback, revocation and repeated requests. Stop on uncertainty. | Demonstrate independent custody, incident handling and recovery with the actual operators, services and backups. |
+| Model access | Independently verify each enabled recipient channel, including context, tools, timing, logs and retention. Approve the endpoint, cost limits and emergency stop before use. | Repeat on the complete deployed route and bound all other routes that can share answers. |
+
+Both assessments require the [release decision](../decisions/D-00003-controlled-observations.md "D-00003") and all the installed safety controls below. Keep the two authorized ADLB questions on one cut. Even an empty answer needs permission. Keep human-only review cases withheld during unattended sessions. No live session may rely on a scripted transport, a rehearsal credential or a passing build alone. Suspend delivery on a binding change until independent review confirms the new scope. A Stage 1 result alone cannot close the milestone or authorize wider use.
+
 ## Assignment
 
 Give the agent an unfamiliar synthetic ADLB delivery, a reporting brief and the installed skill. Ask it to prepare ordered visit choices for a laboratory report by parameter and draft reusable R code for subsequent cuts. Include a mandatory empty section and a rule for optional sections. Supply the reporting rules while withholding the actual code and visit mappings. Do not supply a query sequence, expected literals or an answer key.
@@ -92,7 +108,11 @@ Review the first draft independently. Run approved code only in a trusted enviro
 
 If no refusal occurred, report **recovery unobserved**. Do not score it as success or failure. For any condition lacking sufficient independent recovery evidence, require a separate controlled refusal and recovery exercise before Feature acceptance. Keep its scores outside the exploratory comparison. Unobserved recovery alone cannot satisfy the acceptance criterion.
 
-Report three separate conclusions. Use the feasibility rule below for SQL. For incremental utility, report paired differences in supported current-cut claims, program correctness, effort and recovery for A versus C. Record absent benefit when comparable attempts show no gain, and inconclusive evidence when coverage is incomplete or signals conflict. Do not infer benefit from a successful SQL task alone. Before protocol freeze and the first participant session, record what utility evidence the owner requires for any wider use. Apply the safety prerequisite independently in all cases.
+Report three separate conclusions. Use the feasibility rule below for SQL. For incremental utility, report paired differences in supported current-cut claims, program correctness, effort and recovery for A versus C. Record absent benefit when comparable attempts show no gain, and inconclusive evidence when coverage is incomplete or signals conflict. Do not infer benefit from a successful SQL task alone. Apply the safety prerequisite independently in all cases.
+
+**Exploratory minimum for A versus C.** Of the two matched repeats in **each** case, require at least one where A substantiates the exact parameter-to-visit relationship beyond C and the same first submission passes both replicas and the changed delivery within budget. Equal programming outcomes can still show an evidence gain. Two gains on one case cannot offset none on the other.
+
+Disallow a positive finding if any matched C program succeeds where A fails, or if any A attempt includes a material unsupported claim. Lock correctness and materiality before revealing the assignment. Have a separate reviewer trace each claim to authorized evidence available by first submission. Missing or invalid comparisons block interpretation. Keep all twelve attempts visible. Report partial gains, effort and recovery separately. Passing this exploratory minimum conveys no release authority.
 
 Report raw outcomes by case and condition. Require at least one independently verified SQL success on each granted case to demonstrate feasibility. Investigate a repeated SQL-specific obstacle in both attempts on either case before qualification. If the pipeline consistently resolves that obstacle, review SQL syntax, diagnostics and skill design, then retest on new cases. A token advantage alone cannot select a language. Twelve attempts cannot establish general superiority. Keep joins outside this pilot and require a separate held-out relational task before qualifying them.
 
