@@ -30,6 +30,35 @@ Use global rules with source restrictions. Authorize the operations on fields in
 
 The policy can cover a class of questions without naming each parameter, visit, literal or query string. The agent may choose any eligible parameter. A code list can constrain a field when needed. A trusted source contract must establish that its contents are suitable for the requested use. A column name, a small result or a code-like string alone cannot establish that. Withhold unverified labels even when their paired codes are permitted.
 
+## Combining clinical roles
+
+**Selected model.** The organization defines groups of clinical roles that an agent may combine autonomously. It specifies the scope and allowed operations for each role in each group. Combining roles outside an authorized group requires additional authorization from the policy owner. The agent can choose new questions and literals without registering SQL templates.
+
+**Proposed matching rule.** For observed delivery, one effective group must cover the full request. A separately authorized combination can provide that coverage. Check all fields and their uses together, including filters omitted from the output, inherited restrictions, ordering, and eventually both sides of a join. A shared role does not merge two groups. A permission to filter by a field does not permit returning its values. Explicit restrictions win.
+
+Only trusted role bindings count. Where a role is missing or ambiguous, withhold any result that depends on that binding. Retain separately authorized metadata and reference operations. A source can narrow a group. New clinical knowledge, an agent proposal or a local alias cannot enlarge one.
+
+### Example with overlapping ADSL groups
+
+In this synthetic policy, both groups permit distinct tuples and ascending order by projected fields. The field names illustrate trusted bindings for this delivery.
+
+| Group | Roles eligible for projection | Allowed filter |
+| --- | --- | --- |
+| Safety treatment | Actual treatment (`TRT01A`) | Safety flag (`SAFFL`) |
+| Safety demographics | Sex (`SEX`) and age band (`AGEGR1`) | Safety flag (`SAFFL`) |
+
+The following request passes the group check. Rowdalf must still assess whether it can release the answer.
+
+```sql
+SELECT DISTINCT SEX, AGEGR1
+FROM ADSL
+WHERE SAFFL = 'Y'
+```
+
+Adding `TRT01A` requires additional authorization. The same is true if treatment appears only in a filter, including one inherited from a prior query. Both groups use the safety flag, but neither permits treatment and demographics together. Selecting `SAFFL` itself also fails because both groups restrict it to filtering.
+
+Apply the same reasoning across requests. If the agent can enumerate every parameter and ask for visits one parameter at a time, it can reconstruct the parameter-to-visit mapping. Assess that whole relationship when authorizing the group. If separate answers would reveal a prohibited combination, withhold the affected disclosure even when each request fits a group on its own.
+
 ## Check both the request and the answer
 
 1. **Before execution**, bind caller, source revision and policy. Validate names, types, actions, filters, ordering, outputs and their combination. Expand inherited predicates from handles. Reject a subject filter even if the final projection omits the identifier. Keep validation independent of whether records match.

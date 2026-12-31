@@ -57,6 +57,14 @@ A narrower restriction wins. A clinical definition cannot grant visibility or co
 
 The central policy owner authorizes [query actions and result delivery](design/DS-00011-observed-sets.md#who-can-authorize-the-answer). The example above grants no observed delivery. For a laboratory dataset the policy might permit filtering by a parameter code and returning distinct visit labels with their order. The agent chooses the parameter at query time. Authorizing that relationship does not authorize a subject filter, a list of outcomes or arbitrary combinations of fields.
 
+The global policy defines [groups of clinical roles](design/DS-00011-observed-sets.md#combining-clinical-roles) that may be used together. In a proposed ADSL example the same safety flag can filter either treatment or demographics. Returning treatment together with age band requires a separate grant. Sharing the flag does not connect the groups.
+
+| Change | Who can make it? |
+| --- | --- |
+| Choose another permitted parameter or sort key within a group | The agent can proceed autonomously. |
+| Further restrict a group's use at one source | An authorized source rule can narrow the global policy. |
+| Combine roles outside the effective groups | The policy owner must authorize the combination. The agent may request review without changing its own permissions. |
+
 Routine queries within policy run autonomously. Clinical definitions, package updates and source-specific knowledge cannot expand permissions. The exact policy syntax is open.
 
 ## Global clinical knowledge
