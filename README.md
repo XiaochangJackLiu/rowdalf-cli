@@ -145,7 +145,9 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-The [Query Engine Specification](docs/design/DS-00013-query-engine.md#query-capabilities) compares the current development CLI with proposed Phase 2 operations and later candidates. The [risk catalog](docs/design/DS-00014-query-result-risks.md) explains which requests to block and how to assess a proposed answer. The draft [risk matrix](docs/design/DS-00015-disclosure-risk-matrix.md), [organization policy examples](docs/defining-risk.md) and [source register](docs/disclosure-references.md) explain how to classify queries and decide when a human should review them. The SQL examples describe the planned Phase 2 agent interface. The current CLI accepts structured requests and short commands.
+**Phase 2 development.** The [laboratory tutorial](docs/plans/phase-2-tutorial.md) uses a separate test installation to discover parameter codes and order their observed visits on synthetic ADLB. The [qualification record](docs/plans/phase-2-checks.md) covers the checks and remaining limits. The published CLI uses version 1 commands. It cannot run these SQL examples.
+
+The [Query Engine Specification](docs/design/DS-00013-query-engine.md#query-capabilities) compares version 1, the Phase 2 operations and later candidates. The [risk catalog](docs/design/DS-00014-query-result-risks.md), [approved risk matrix](docs/design/DS-00015-disclosure-risk-matrix.md), [organization policy examples](docs/defining-risk.md) and [source register](docs/disclosure-references.md) explain how Rowdalf separates permission to run a query from permission to return its answer.
 
 **Planned source workflow.** The [organization guide](docs/organization.md) explains global policy and source-specific knowledge. The [design walkthrough](docs/data-sources.md) shows how an agent would query a dataset by path, share versioned clinical knowledge and record a human clarification with a reason. The commands above use the existing workspace interface. The proposed source and knowledge commands are not available in the preview or current development CLI.
 

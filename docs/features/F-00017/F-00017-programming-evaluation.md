@@ -14,6 +14,12 @@ evidence:
 - stage: delivery
   commit: b007609c78e7590e49b11aaa5c040bc9972f6c849d19c39afb2d6c040975745e
   path: tests/paired_tool.py
+- stage: delivery
+  commit: 4101963dd178b0fce38d33db8d339b7803da3549cc665f982b7d940ede59cb06
+  path: tests/qualification/paired.py
+- stage: delivery
+  commit: 9c5921cd289a97a94a583bb69666c029ca214b16a00a5b738a08f99a26bbf2db
+  path: tests/qualification/check_paired.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -54,3 +60,11 @@ Implemented a restricted paired pilot tool with scripted preflight and seeded de
 ### Delivery 2
 
 The organization workflow supersedes the human programmer comparison for Phase 2. One fresh AI participant handles both study setup and clinical programming. Clinical and product review remain independent. Only scripted sessions have run.
+
+### Delivery 3
+
+All 18 paired comparison tests passed, including 49 practice requests per condition and separate numeric boundaries. The 13 scoring tests used invented outcomes. No independent participant was assessed.
+
+### Delivery 4
+
+The installed pilot comparison uses provisioned laboratory inputs. It separates the earlier setup exercise from the scored task. All 15 pairs of deliberately corrupted observations stopped before preparation or forwarding. Twelve offline client rehearsals used public examples. No participant received an observation.

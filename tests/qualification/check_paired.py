@@ -235,8 +235,8 @@ class Rehearsal(unittest.TestCase):
             self.assertEqual(p.calls, [])
 
     def test_identical_leaks_stop_before_any_forwarding(self):
-        # Prove both callbacks are live on an intact reply, then corrupt
-        # both checked observations *after* the two installed worker calls.
+        # Prove both callbacks are live on an intact reply. Corrupt each
+        # observation after its worker returns, before comparing the pair.
         def prepare(status, wire):
             callbacks.append(("prepare", status, len(wire)))
 

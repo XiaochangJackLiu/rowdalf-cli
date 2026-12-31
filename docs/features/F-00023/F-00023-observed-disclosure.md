@@ -7,7 +7,10 @@ state: active
 approval: null
 pull_requests:
 - https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7
-evidence: []
+evidence:
+- stage: delivery
+  commit: 4101963dd178b0fce38d33db8d339b7803da3549cc665f982b7d940ede59cb06
+  path: src/gateway/v2/controller.rs
 ---
 
 # Query clinical datasets under disclosure policy
@@ -33,3 +36,9 @@ An agent can ask a new read-only question about SDTM or ADaM and refine it using
 - [Clinical disclosure risk matrix and human review](../../design/DS-00015-disclosure-risk-matrix.md "DS-00015")
 
 - [Variable classification and query disclosure policy](../../design/DS-00016-variable-classification.md "DS-00016")
+
+## Verification notes
+
+### Delivery 1
+
+A clean synthetic installation passed 37 stages on Apple Silicon. All 880 ADLB comparisons and 540 isolated ADAE decisions matched. Independent deployment and held-out disclosure checks remain open.

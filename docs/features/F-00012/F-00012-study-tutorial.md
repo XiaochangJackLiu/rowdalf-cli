@@ -11,6 +11,9 @@ evidence:
 - stage: delivery
   commit: 817af9216ceec59ebe83d9118cde8547aedbddef2123bf6f90b8ed1b349b54fa
   path: docs/managed-study.md
+- stage: delivery
+  commit: 4101963dd178b0fce38d33db8d339b7803da3549cc665f982b7d940ede59cb06
+  path: tests/qualification/tutorial.py
 ---
 
 # Teach an end-to-end SDTM and ADaM query workflow
@@ -31,3 +34,7 @@ Use [TOML setup](../F-00008/F-00008-operator-setup.md "F-00008"), [study discove
 ### Delivery 1
 
 The synthetic tutorial exercises four datasets, project activation, semantic evidence, reference queries and recovery. Independent operator reproduction remains open.
+
+### Delivery 2
+
+All ten installed tutorial tests passed on public practice inputs, including discovery, authorized absence, refusal and changed-cut recovery. Independent reproduction remains open.

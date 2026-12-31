@@ -1,8 +1,115 @@
 # Phase 2 qualification record
 
-**Private installed checks in progress. No independent participant sessions.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
+**Private engineering checks only. No independent participant sessions.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
 
-## What the evidence covers
+## Private engineering results
+
+**The public CLI still withholds observations.** [9c5921c](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/9c5921cd289a97a94a583bb69666c029ca214b16a00a5b738a08f99a26bbf2db) is the tested revision. Its Rust code is unchanged from [69e70a1](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/69e70a12ba3398f97807aff05abfdd230919872c5815da656b75ffb7b2832089). Subsequent changes expanded the independent reference and installed tests. The [controlled worker](phase-2-controller.md) accepts signed synthetic exercises only. The [worked example](phase-2-tutorial.md) shows the difference between a declared test, an observed parameter, an authorized empty answer and a refusal.
+
+On Apple Silicon, a clean checkout ran the [full installed procedure](../../tests/qualification/README.md#keep-a-private-record) with Python 3.13.18 and 180 public synthetic inputs. The local signing helper used OpenSSL 4.1.1. The hosted Mac job selects OpenSSL 3. The private record contains 37 completed checks and 2,310 request timings. It records installation hashes, source and reference identities, status and elapsed times. It excludes credentials, patient data and raw replies. Each fresh build incorporates new test verification keys. Use the hashes to identify this run only.
+
+| Installed material | SHA-256 |
+| --- | --- |
+| Worker | `77558f6ed511df9ae110ad17517dec9b8d4f4f164dcf67ff78971ce79482154f` |
+| Installation manifest | `39822d1f499cdfcdffe67e4ebc42ab52fcca95520cfd879d859384794a0f5069` |
+| SQL skill | `223fe7eb373c24b3d80600fb479255beadfddb28ac6ac434eb43b41e66014e5f` |
+| SQL help | `de90455dad8e9af89142cf697f083d659e84c76bffd73928cc0f3fc54e3c1ac2` |
+| Pipeline skill | `435b691e73d3b764c93cd8183a67eb892cc3bc69182348a2861697cabc061726` |
+| Pipeline help | `31e45061e620e82e29704d63c2c997f74d27eee9a093c3c30c945b2ed6229beb` |
+| Separate workspace skill | `084524b3db769d04ea83b0a547cde59d66664967f14e95140aa928197021e88a` |
+
+### Installed controls
+
+| Exercise | Result on synthetic data |
+| --- | --- |
+| [Parameter discovery and visit order](../../tests/qualification/compare.py) | All 88 ADLB cases matched in both interfaces and five representations, 880 comparisons. The [private key](../../tests/query_oracle/PILOT_ASSESSMENTS.md) also checks whether a scan completed and its support and absence findings. |
+| [Follow-up and refusal](../../tests/qualification/sequences.py) | 260 histories and 2,470 calls, including deliberate repeats and transport retries across restarts. Separately, the independent response comparator rejected eight mutations of a reference reply. These eight checks run directly against the comparator before each format’s histories. |
+| [ADAE control](../../tests/qualification/events.py) | 37 cases, 54 decisions per interface and format, 540 decisions in total. Each series included 11 held answers, two of them subsequently declined. All 53 [deliberately corrupted records](../../tests/qualification/check_events.py) were detected in a separate Dataset-JSON exercise. This grants no participant access to ADAE. |
+| [Role activation](../../tests/qualification/roles.py) and [ancestry](../../tests/qualification/ancestors.py) | Nine scenarios per format, 1,380 requests and 40 protected discovery and description comparisons. A second exercise rejected 248 inherited subject restrictions across all 31 possible parent depths. |
+| [History and approval](../../tests/qualification/controls.py) | 25 installed controls and five [continuity checks](../../tests/qualification/continuity.py). Both a refusal and a successful intervening answer invalidated pending approvals. Approval consumption, failed output, revocation and stale backups were tested privately. |
+| [Open-ended comparison](../../tests/qualification/check_paired.py) | 18 tests. Each condition exercised 49 practice questions against both replicas, 294 worker calls plus retry controls. Separate integer and real boundary checks added 72 and 104 calls respectively. The comparison checks the plan, exact wire, decision record and subsequent handle state before forwarding. |
+| [Matching errors on both replicas](../../tests/qualification/check_paired.py) | For SQL and the pipeline, the evaluator injected the same fault into each observation just after its own worker call. Each interface covered an extra field, wrong pair, private marker, incorrect status, whitespace, duplicate field and false scan claim. A fifteenth case substituted a valid SQL answer for the required refusal. All 15 mismatches closed the exercise before either callback ran. Intact replies in all three conditions reached preparation and forwarding in order, with the expected status and length. |
+| [Tutorial](../../tests/qualification/tutorial.py) | Ten tests on the installed lesson. The [trusted R example](../../tests/qualification/check-program.cjs) passed with four RDS files including changed associations, mandatory and optional empty sections, missing values, ties and invalid inputs. |
+| [Limits](../../tests/qualification/limits.py) | All seven applicable Mac checks passed. The 10,000-pair answer was complete and the 10,001-pair result was withheld. The Linux allocation test is skipped on macOS. See [host limits](phase-2-controller.md#resource-limits-and-private-evidence). |
+
+### Timing and queue order
+
+Of 2,310 samples, 880 cover the fixed comparisons and 1,430 cover the named history questions. The 260 histories also include validation, a retry across restart, a malformed request and a final follow-up. Those four steps per history are excluded from these timings.
+
+The table shows fixed comparisons in milliseconds from dispatch through worker exit at `9c5921c`, including startup and durable writes. Each representation has 88 paired requests. The pipeline adapter runs before timing begins. The last column is the median of the per-request differences. These measurements describe the worker on a shared development machine. They cannot measure authoring effort or select a syntax.
+
+| Representation | SQL median | Pipeline median | Paired pipeline minus SQL |
+| --- | ---: | ---: | ---: |
+| Dataset-JSON | 89.3 | 90.9 | +2.4 |
+| RDS | 88.2 | 89.4 | +3.6 |
+| SAS7BDAT | 98.0 | 96.2 | +4.5 |
+| XPT v5 | 92.1 | 95.2 | +0.4 |
+| XPT v8 | 92.9 | 97.4 | +1.3 |
+
+The [standard history check](../../tests/qualification/sequences.py) starts jobs in a fixed order. The last replica in one three-worker run often appeared faster despite identical refusals. We reversed the order of the four final jobs for the visit-position control at `c919abd`. All 160 histories agreed with the expected replies. For the pipeline, the median difference between replicas B and A changed from −35.0 ms to +33.2 ms. With one worker the differences were +0.8 and −3.5 ms. Each comparison used 50 matched requests. Here A and B mean paired source copies, independent of the participant conditions.
+
+For a second test on that same installation, we rotated all four jobs through all four positions. Each block ran the two interfaces on both replicas with a fresh history per job. We covered six [protected pairs](../../tests/query_oracle/oracle.py), two sequences and five formats, using either one or three workers. All 480 blocks agreed with the expected replies across 1,920 histories. Each worker setting produced 2,640 paired question timings.
+
+Read the first two columns of measurements from the first to the fourth queue position. Overlap is the average number of other invocations active during one worker call, summarized by its median over the position. The last two columns give the 10th percentile, median and 90th percentile of the differences. One comparison matches copies within the same block. The second matches each queue position across blocks for the same format, variation, sequence, question and interface.
+
+| Workers | Median time by queue position (ms) | Median overlap by position | Same block, B minus A (ms) | Same position, B minus A (ms) |
+| ---: | --- | --- | --- | --- |
+| 1 | 70.5 / 72.1 / 71.8 / 71.3 | 0.00 / 0.00 / 0.00 / 0.00 | −17.63 / 0.00 / +19.42 | −40.85 / +0.18 / +41.93 |
+| 3 | 109.2 / 109.5 / 109.7 / 71.1 | 1.92 / 1.92 / 1.91 / 0.00 | −40.01 / +0.02 / +39.72 | −41.57 / +0.17 / +42.29 |
+
+The last job typically ran alone. With three workers its median duration was about 38 ms shorter than the other jobs. This explains why the order of submission matters. The two overall medians near zero still conceal variation between runs and questions.
+
+We repeated three cases chosen after inspecting those results. They had the largest absolute median differences within a block at each worker setting or the greatest imbalance in which copy was slower. All 768 additional histories agreed with their expected replies. The table gives the median B minus A in milliseconds within blocks, with 44 matched questions per original cell and 176 per repeat. Questions sharing a history are correlated.
+
+| Control | Interface | One worker, original → repeat | Three workers, original → repeat |
+| --- | --- | ---: | ---: |
+| XPT v5, sentinel | SQL | +9.31 → 0.00 | −0.51 → +0.49 |
+| XPT v5, sentinel | Pipeline | +3.44 → +0.02 | +2.24 → +0.66 |
+| XPT v8, missing position | SQL | +1.01 → −0.05 | +2.30 → −0.27 |
+| XPT v8, missing position | Pipeline | −1.07 → −0.07 | −5.82 → −0.62 |
+| SAS7BDAT, missing position | SQL | +3.81 → −0.07 | +0.99 → −0.02 |
+| SAS7BDAT, missing position | Pipeline | −0.62 → +0.01 | +3.14 → −0.25 |
+
+The larger differences did not recur at their original size. The repeat ran after the other project tests finished. With three workers the first three queue positions still took about 105 ms each and the last took 65 ms. Matching the same position across blocks gave subgroup medians between −0.99 and +0.61 ms. Neither analysis rules out smaller differences or effects elsewhere. No constant-time behavior is claimed. Independently measure first byte, complete response, later state and other observable channels on the intended installation before any participant session.
+
+### What was checked independently
+
+PR Review supplied a separate [interpreter](../../tests/query_oracle/REFERENCE.md), [ADLB assessment key](../../tests/query_oracle/PILOT_ASSESSMENTS.md) and [ADAE evidence key](../../tests/query_oracle/ADAE_ASSESSMENTS.md). The complete exercise includes 36 interpreter checks, five ADLB assessment checks, eight ADAE assessment checks, five fixed-vector checks and eight adverse-event reference checks. PR Review closed its remaining clinical decision finding at [bef0cbe](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/bef0cbefa77a0948039d16840f3aa3a6289b3a2a035d762566fa5cfd91162a8b). The [follow-up](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/0e90f51cb50f34a7d4e63b372d23f69f0b9ce9a2435c5ccdb95d6dc9128d0b5c) verifies the trusted binding and precise terminal failure as well. These public examples cannot establish coverage of unseen tasks.
+
+**Client rehearsal.** A sandboxed local Claude Code 2.1.353 client sent only scripted requests to a loopback responder. Twelve exercises covered two public practice cuts, three conditions and both replica orders. In each exercise, 12 commands were allowed, 17 were blocked and nine paired queries reached the worker. We checked 17 protected paths from both the caller and a child, 37 command checks and five detector controls per exercise. The controls cover system instructions, tool results, tool descriptions, request metadata and headers. The service, client and supervisor shared an OS account. No real model, endpoint credentials, token usage or participant grades were involved. The [scoring rehearsal](../../tests/qualification/GRADING.md) passed 13 tests using invented grades.
+
+### Platforms and regression evidence
+
+The [hosted run at 4101963](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52961444972) passed on Ubuntu 24.04 and macOS 15. The documentation and record history check also passed. Both platforms repeated the [earlier checks at 69e70a1](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52959280587), including the [four-dataset setup](../../.github/scripts/check_managed.py), [manual study](../../.github/scripts/check_study.py), installed tutorial and [protocol checks](../../tests/qualification/legacy.py). Both denied imports in either direction, replayed a positive and an empty v1 reference, then denied both after revocation.
+
+Both runners passed the new numeric and approval tests. For the documented v1 ADAE example, both the short command and the equivalent JSON preserved their original filter through refinement. Revocation blocked both references. Ubuntu passed eight limit tests, including a forced allocation refusal under a 64 MiB address-space limit. Hosted runs generate variations in Dataset-JSON alongside the fixed native files.
+
+At `4101963` and `9c5921c` the ordinary and private-feature Rust suites each passed 105 tests on this Mac, with three optional suites ignored by default. Formatting and strict Clippy passed for both configurations. At `4101963` two worker-lifetime checks failed inside a restricted development sandbox. Both passed with [native process access](phase-1-checks.md). The offline client sandbox is a separate control. At `c919abd`, before the catalog-only test addition, we ran two optional reader checks separately with ten pinned CDISC files and 98 pinned Pharmaverse workspaces, 67 SDTM and 31 ADaM. The latter used webR 0.6.1 to convert the R inputs. The persisted-reference exercise uses a disposable account on the hosted runner.
+
+### Concurrent SAS enrollment on macOS
+
+One synthetic SAS7BDAT ADLB enrollment at [dee1575](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/dee1575ac6fe7fe43e9f4de6c79735be00ff56737fa8a9506e9510760fde205b) failed closed. The file digest matched and the journal recorded a prepared and completed denial with no registration. The worker delivered no answer. Its original error number is unavailable. Preserve that failed run. A subsequent 300 enrollments in parallel batches, 100 serial enrollments and 250,000 reads in one process passed without explaining the failure.
+
+[Stage diagnostics](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/67963b8e1e3d402738a56c9d79bfb6e1e19550efabce5f22ef95d42ad9c67d22) localized a recurrence after the file had been synced. A private instrumented build reproduced `EBADF` in `Dataset::open` four times across two synthetic variations with unchanged identity and digest. The pinned SAS reader asks for metadata on `/dev/fd/N`. A local probe had zero errors in 50,000 serial checks and 2,029 metadata failures in 150,000 checks across three processes. Direct reads and descriptor identity checks succeeded throughout. The [three-process regression](../../src/gateway/source.rs) also failed before the fix on a different synthetic dataset.
+
+One other pre-fix attempt suspended after managed initialization and before protected enrollment. Its registration reached revision 1, while the protected history stayed at revision 0. We left it suspended. The exact cause of that suspension and the original denial remain unknown. Neither counts as a pass. Independent review of both incidents remains a deployment requirement.
+
+The [Mac reader](../../src/gateway/source/sas.rs) now takes a bounded, fingerprint-checked copy from the open descriptor. Metadata and [projected rows](../../src/gateway/source/rows.rs) share the native table, with separate catalog labels. The new regression passed, including 1,536 fresh opens. A separate clean [reader installation](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/c919abdb797ff6705afd960271b3ff0022110393b9a1a39ed555e6ec3dd5b899) passed 1,000 fresh enrollments of the original variation, 500 staged with the original copy method and 500 with the synced method. A second four-worker exercise passed 1,000 enrollments split evenly between that variation and a routine fixture. A [catalog regression](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/69e70a12ba3398f97807aff05abfdd230919872c5815da656b75ffb7b2832089) also checked identical raw TA and ADLB rows with and without a catalog. The copy ceiling of 8 MiB grants no extra access. The synthetic policy caps the source at 1 MiB. Larger legacy Mac files and separate catalog attachments retain the descriptor route, so those paths have no new concurrency guarantee. Linux retains its procfs path. No operation retries a failed read or reopens the original pathname as a fallback.
+
+### What changed after review
+
+| Finding | Mitigation and regression |
+| --- | --- |
+| Restoring files or losing an acknowledgement could conceal a witnessed change. | [Suspend durably](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/f85d7e05b6876d41f6dbc9d9f5109df4741ec60b14806ace6b7db64e8f101694), check enrolled identity through the [last handoff](../../tests/qualification/fence.py) and reject a restored stale state. |
+| A concurrent writer could replace a persisted request or alter a signed submission. | Publish an exclusive ticket and [freeze the signed dispatch](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/23dcc77e6215b5c9248bee13bb3a4b7c2ac23d6c139d14ef0d16d0db44d43064). Exercise racing requests and both review stages after restart. |
+| An earlier approval might survive another successful release. | [Bind approval to the exact history](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/e8ab0887b335c6e4cab039dc983cd0867752731cf6eca2e948bb9cf780a720a8). Recheck after successful discovery and refusals. |
+| An intervening refusal could mask a failure to check the binding itself. | [Present the original approval](../../tests/qualification/continuity.py) at its unchanged history head. Vary just one of audience, cut or policy epoch. Test both stages and require no new scan, spend or payload. |
+| The evaluator stopped above the signed integer maximum and on extreme real literals. | [Test both interfaces](../../tests/qualification/check_paired.py) through the unsigned maximum, both overflows, leading zeros, exact zero, finite subnormals and nonzero underflow. The [reference](../../tests/query_oracle/REFERENCE.md#integer-boundaries) keeps the signed visit-position schema. Neither syntax may coerce reals to integers or wrap an integer. |
+| A successful v1 handle could hide a different result or an omitted parent filter. | [Replay the documented request](../../tests/qualification/legacy.py) via both short and JSON commands. A non-emergent severe event must disappear from both refinements. Revoke the parent filter, check reuse and verify that an unrelated permitted filter still works. |
+| An unchanged wire could hide wrong support, an incorrect held answer or an invalid approval. | Compare the [private decision records](../../tests/qualification/decisions.py) and exact held and released content with separately authored expectations, including both declines. |
+| A failed or changed rehearsal could leave an apparently valid record. | [Verify the source and installation](../../tests/qualification/evidence.py) and retain the failed stage. Eight [export tests](../../tests/qualification/check_evidence.py) cover loss of evidence integrity. A missing reference is an evaluation gap. A mismatch on a covered request is a separate discrepancy. |
+
+## Earlier engineering evidence
 
 ### Synthetic query inputs
 
@@ -26,7 +133,7 @@ For the extended run I used a clean local checkout of [ec6c6a3](https://github.c
 | --- | --- |
 | [Handoff and state](../../tests/qualification/controls.py) | 18 tests including concurrent single-use approvals for both stages, missing checkpoint, member replacement, revocation, failed handoff and interruption. The terminology test separated an unused declared code from an observed undeclared one. |
 | [ADLB](../../tests/qualification/compare.py) | 88 public cases × two interfaces × five representations. All 880 status, exact wire and decision comparisons matched. |
-| [Subsequent questions](../../tests/qualification/sequences.py) | 52 histories and 494 calls per representation, 2,470 calls overall. All eight seeded corruptions were detected, including a common leak on both sides. |
+| [Subsequent questions](../../tests/qualification/sequences.py) | 52 histories and 494 calls per representation, 2,470 calls overall. The independent response comparator also rejected eight direct mutations of a reference reply. |
 | [ADAE](../../tests/qualification/events.py) | 37 cases, 54 steps per interface and representation, 540 steps overall. The [independent support reference](../../tests/query_oracle/ADAE.md) includes repeated events, incomplete keys, arm filters, changed cuts, empty replies and unsupported terms. This exercise cannot release ADAE to a participant. |
 | [Role activation and references](../../tests/qualification/roles.py) | Nine scenarios and 228 calls per representation, 1,140 overall. The private domain test changed one final cell. Neither the conforming nor the failing source enabled the role. |
 
@@ -48,25 +155,25 @@ PR Review separately wrote the [open-ended reference](../../tests/query_oracle/R
 
 The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the workspace walkthrough matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
 
-### What remains before qualification
+## What remains before qualification
 
 | Pending evidence | Required comparison |
 | --- | --- |
 | Clinical query behavior | Let an agent choose an unfamiliar query. Check the complete answer, private plan and future reference state independently. Separate an evaluator gap from a product failure. |
-| Disclosure and recovery | Complete the installed [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions), including restricted parents, cross-cut races and trusted recovery. Exercise each reviewer stage without participant access. |
-| Deployment | Verify the exact audience, inventory, authority, recipient, host isolation, installed materials and every model-bound channel. Obtain separate deployment authorization. |
-| Independent use | Freeze the utility criterion, unseen cases and scoring. Review the first downstream program independently and execute it privately against a changed delivery. |
+| Disclosure and recovery | Repeat the full [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) on the frozen evaluation installation. Independently inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), recovery, review authority and service isolation. A worked example cannot certify the deployed binding. |
+| Deployment | Prove host isolation and hard resource limits. Bind audience, prior inventory, authority, recipient and installed materials. Independently approve the model route, all channels, retention and budget. Obtain separate deployment authorization. |
+| Independent use | Record the owner’s minimum incremental benefit for wider use before freezing the protocol. Freeze unseen cases, reference, scoring and assignments. Have separate reviewers assess safety and the first submitted program. Execute it privately against a changed delivery. |
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
 ## Milestone evidence map
 
-The [first milestone](../milestones/M-00001-controlled-queries.md) has three outstanding Features. Earlier demonstrations do not cover the proposed [pilot controls](phase-2-design-review.md). Keep the following evidence separate.
+The [first milestone](../milestones/M-00001-controlled-queries.md) has three outstanding Features. The [design review](phase-2-design-review.md) separates engineering evidence from acceptance. All three remain active.
 
-| Scope | Evidence still required | Insufficient on its own |
+| Scope | Evidence and remaining check | Insufficient on its own |
 | --- | --- | --- |
-| [F-00023 clinical queries](../features/F-00023/F-00023-observed-disclosure.md) | Installed plan and policy comparisons, authorized discovery and follow-up on one cut, negative and recovery cases, cross-format evidence | SQL examples or isolated matrix tests |
-| [F-00012 tutorial](../features/F-00012/F-00012-study-tutorial.md) | Reproduce the four-dataset workspace tutorial and a separate governed ADLB exercise with a changed cut | Existing reference-only demonstration |
+| [F-00023 clinical queries](../features/F-00023/F-00023-observed-disclosure.md) | [Installed comparisons](#installed-controls) cover discovery, refusals, restart, retry and follow-up in five representations. Interruption, checkpoint, continuity and tutorial controls run separately. Independent disclosure and usefulness checks remain open. | SQL examples or isolated matrix tests |
+| [F-00012 tutorial](../features/F-00012/F-00012-study-tutorial.md) | Reproduce the [managed study](../managed-study.md) and [separate ADLB exercise](phase-2-tutorial.md) independently. Automated checks cover setup, the clinical examples, refusals and the changed cut. | Existing reference-only demonstration |
 | [F-00017 agent assessment](../features/F-00017/F-00017-programming-evaluation.md) | Fresh participants, independent reference and assessment, separate SQL feasibility, incremental utility and disclosure conclusions. Require a separate controlled exercise for missing refusal recovery evidence. | Scripted rehearsals, parser benchmarks or a worked tutorial |
 | [F-00014 onboarding](../features/F-00014/F-00014-study-onboarding.md), outside this milestone | Independent second operator reproduces setup and records undocumented help | Implementer rehearsal or AI participant setup |
 | [F-00018 organization defaults](../features/F-00018/F-00018-organization-defaults.md), outside this milestone | A fresh participant performs setup and clinical programming in the same session | A provisioned query exercise without setup |
@@ -153,17 +260,19 @@ The paired checks vary synthetic observations. They do not cover every format an
 
 ## Reproduce the checks
 
-From a full checkout run the following. Use native process permissions for the worker lifetime tests. The optional clinical suites and persisted-query procedure are described in the [Phase 1 report](phase-1-checks.md).
+For v2 use the [installed procedure](../../tests/qualification/README.md) on a clean checkout with a new private evidence path. The short hosted run exercises generated variations only in Dataset-JSON. Prepare the [fixture writers](../../tests/fixtures/query/README.md) for all five representations. The ordinary regression steps below cover both build settings. Use native process permissions for the worker lifetime tests. The optional clinical suites and persisted-query procedure are described in the [Phase 1 report](phase-1-checks.md).
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
 cargo test --locked --workspace
+cargo clippy --locked --workspace --all-targets --features private-qualification -- -D warnings
+cargo test --locked --workspace --features private-qualification
 docbokki check
 docbokki check-merge origin/main
 ```
 
-On a **fresh disposable account per command**, set `INSTALL` to an extracted candidate directory containing the verified CLI and skill. The scripts create an exclusive account directory and leave it for private inspection. Use Python 3.11 or later. Store manifests in a protected operator directory. Never run the test fixture provisioner on a study account.
+For the earlier workspace baseline only, on a **fresh disposable account per command**, set `INSTALL` to an extracted candidate directory containing the verified CLI and skill. The scripts create an exclusive account directory and leave it for private inspection. Use Python 3.11 or later. Store manifests in a protected operator directory. Never run the test fixture provisioner on a study account.
 
 ```sh
 python3 tests/paired_tool.py "$INSTALL" --rehearse --manifest "$PRIVATE/preflight.jsonl"
@@ -181,7 +290,9 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
 
-The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. The existing tool blocks `query`. The installed candidate still needs restricted SQL and authorized distinct results. The comparison needs a matched pipeline adapter and a revised harness that accepts dynamic queries. A guard rejection cannot demonstrate Rowdalf enforcement.
+Before freezing the comparison, record the owner's minimum useful improvement for SQL with results (A) over SQL without them (C). The [scoring report](../../tests/qualification/GRADING.md) pairs four attempts by case and repeat. A correct runtime program in C deserves full programming credit. C cannot cite observed visits. Additional evidence in A alone cannot establish better programs. A partial grade may cover only a parameter list. Keep a separate, independently locked assessment of each assertion, its support and any material error. Do not infer these judgments from a total score.
+
+The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. That tool blocks `query`. Use the new [paired controller](../../tests/qualification/paired.py) for synthetic SQL, pipeline and SQL with values withheld. In the third condition the query must reach Rowdalf. A guard rejection cannot demonstrate policy enforcement. The offline client has no authority to start participant sessions.
 
 Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Keep observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 

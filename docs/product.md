@@ -7,12 +7,12 @@ Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a
 | Question | Evidence |
 | --- | --- |
 | Which fields can I use? | Authorized physical metadata and query validation |
-| Which tests occur in this delivery, and which visits go with a selected test? | Distinct projections, filtering and ordering under [query policy](features/F-00023/F-00023-observed-disclosure.md), proposed for Phase 2 |
+| Which tests occur in this delivery, and which visits go with a selected test? | Distinct projections, filtering and ordering under [query policy](features/F-00023/F-00023-observed-disclosure.md), currently limited to private synthetic checks |
 | Does the study require the test even if it is absent? | A released study definition, approved specification or human clarification |
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-**Implementation status.** The [current development build](legacy/organization.md) provides managed setup, definition lookup and equality queries by reference. The [approved pilot design](decisions/D-00003-controlled-observations.md) covers two ADLB questions. The CLI cannot yet return these observed tuples. The [scope review](plans/phase-2.md#design-review) separates this work from the longer-term source and knowledge proposals.
+**Implementation status.** The [current development build](legacy/organization.md) provides managed setup, definition lookup and equality queries by reference. The [approved pilot design](decisions/D-00003-controlled-observations.md) covers two ADLB questions. The [private worker](plans/phase-2-controller.md) computes these tuples for synthetic tests. The published binary cannot deliver them. Independent deployment and [qualification](plans/phase-2-checks.md) remain open. The [scope review](plans/phase-2.md#design-review) separates this work from the longer-term source and knowledge proposals.
 
 ## Product commitments
 
@@ -94,7 +94,7 @@ The reporting instructions determine whether empty categories must appear. Choos
 | Path | Example | Agent behavior |
 | --- | --- | --- |
 | Approved declaration | The study design explicitly releases the exact control string and treatment order. | Use those strings verbatim and cite the applicable revision. Never imply that any subject received a treatment. |
-| Authorized observation (planned) | An authorized query discovers actual parameter codes and visit mappings for the delivery. | Use them to select report sections when the shell permits it. Cite the cut and scope. Never infer that an omitted code is invalid. |
+| Authorized observation (synthetic tests only) | An authorized query discovers actual parameter codes and visit mappings for the delivery. | Use them to select report sections when the shell permits it. Cite the cut and scope. Never infer that an omitted code is invalid. |
 | Resolve during execution | Visit order comes from an approved `AVISIT` to `AVISITN` mapping, or the shell ranks preferred terms by incidence within each class. | Write the ordering algorithm. Let trusted code resolve values and check consistency. Keep realized levels, ranks and counts private. |
 | Request clarification | There is no approved control mapping or the specification conflicts with the shell. | Leave the parameter open and ask which reference applies. Never infer the control from frequency or position. |
 

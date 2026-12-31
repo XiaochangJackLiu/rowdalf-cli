@@ -1,10 +1,10 @@
 # Phase 2 · Read-only clinical queries
 
-**Implementation in progress · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
+**Private implementation under test · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
 
 An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. Restricted SQL is the primary agent interface.
 
-**Start with the [worked laboratory example](phase-2-tutorial.md), [private installation](phase-2-controller.md) and [qualification record](phase-2-checks.md).** The [pre-implementation review](phase-2-design-review.md) preserves the original questions. PR Review closed the four design findings at `953a0a5`. The owner authorized implementation. Independent deployment and assessment remain open.
+**Start with the [worked laboratory example](phase-2-tutorial.md), [private installation](phase-2-controller.md) and [qualification record](phase-2-checks.md).** The [pre-implementation review](phase-2-design-review.md) preserves the original questions. PR Review closed the four design findings at `953a0a5`. The owner authorized implementation. The synthetic worker and both comparison interfaces are installed in disposable tests. Independent deployment and assessment remain open.
 
 **First milestone.** Use a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
@@ -70,13 +70,15 @@ Keep cases, answer keys and the comparison out of the participant environment. S
 
 ## Review gate
 
+Checked engineering items apply to the [synthetic controls](phase-2-checks.md#private-engineering-results) only. The [catalog mapping](phase-2-controller.md#which-risks-the-installation-can-check) identifies each supported check and what remains outside the installation. A check mark never grants access to a participant or replaces independent verification.
+
 - [x] Record the exact owner approvals for the ADLB exception, delivery contract and risk calculation.
 - [ ] Record independent deployment authorization and mandatory preflight evidence before exposing observations.
-- [ ] Check the installed implementation against the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Verify the [organization calculation](../defining-risk.md#calculation-in-order), automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
-- [ ] Map the [query and result risk catalog](../design/DS-00014-query-result-risks.md) to positive, negative and unknown cases for the synthetic ADLB policy. Keep partial suppression deferred.
-- [ ] Review the [engine contract](../design/DS-00013-query-engine.md) against the approved [disclosure controls](../design/DS-00011-observed-sets.md) before accepting it.
-- [ ] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
-- [ ] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.
+- [x] Check the installed implementation against the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Verify the [organization calculation](../defining-risk.md#calculation-in-order), automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
+- [x] Map the [query and result risk catalog](../design/DS-00014-query-result-risks.md) to positive, negative and unknown cases for the synthetic ADLB policy. Keep partial suppression deferred.
+- [x] [Compare the engine and disclosure contracts](phase-2-controller.md#engine-and-disclosure-contract-review) for the installed synthetic exercise. The [engine specification](../design/DS-00013-query-engine.md) remains a draft pending acceptance.
+- [x] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
+- [x] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.
 - [ ] Demonstrate that only authorized facts affect the response. Test denied and repeated queries, same-leak controls, errors, timing and secondary channels. Any confirmed patient disclosure blocks qualification.
 - [ ] Complete the [blind evaluation](../design/DS-00012-observed-evaluation.md#decision-rule), report each comparison separately and resolve safety or repeated SQL failures.
 - [ ] Record the exact candidate, skill, disclosure checks, fresh-agent outcomes and unresolved limits in the [qualification record](phase-2-checks.md). Keep [one phase PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) and leave the final merge to the owner.

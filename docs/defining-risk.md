@@ -1,6 +1,6 @@
 # How an organization defines disclosure risk
 
-**Illustrative Phase 2 policy.** This guide shows how to classify a permitted question, decide whether it may run, then decide whether the answer can be released. The approved [decision matrix](design/DS-00015-disclosure-risk-matrix.md) defines the five levels. The [risk catalog](design/DS-00014-query-result-risks.md) lists the checks. The examples below run in a test model only. The installed CLI does not accept these settings.
+**Illustrative Phase 2 policy.** This guide shows how to classify a permitted question, decide whether it may run, then decide whether the answer can be released. The approved [decision matrix](design/DS-00015-disclosure-risk-matrix.md) defines the five levels. The [risk catalog](design/DS-00014-query-result-risks.md) lists the checks. The examples exercise the same [stage decision](../src/gateway/v2/risk.rs) as the private worker using synthetic inputs. The published CLI does not accept these settings.
 
 For a worked example of how even an empty answer or a refusal can reveal a participant's status, see [four binary statuses](patient-disclosure.md#four-binary-statuses). Check the disclosure caused by the decision as well as the result being considered.
 
@@ -115,4 +115,4 @@ Assume all other safeguards pass. The counts and grades below are internal evide
 
 Keep a private entry for each rule revision. Record the group, protected fact, audience, outside knowledge, evidence, chosen floors, ceilings, reviewer authority, expected decisions, owner and reason for change. Use the [source register](disclosure-references.md) to distinguish external guidance from local choices. Test the previous and proposed rules on identical synthetic cases, including refusals, overlapping cohorts and changes between deliveries. Reassess whenever assumptions change.
 
-The [Rust configuration tests](../tests/disclosure_matrix/configuration.rs) read the two fragments above and use the [decision examples](../tests/disclosure_matrix.rs). Run `cargo test --locked --test disclosure_matrix`. This is a reference calculation on trusted synthetic inputs. Production policy resolution, SQL parsing, review authentication, inference checks and enforcement remain separate qualification work.
+The [Rust configuration tests](../tests/disclosure_matrix/configuration.rs) read the two fragments above and use the [decision examples](../tests/disclosure_matrix.rs). Run `cargo test --locked --test disclosure_matrix`. These checks cover the calculation with trusted synthetic inputs. For integrated planning, disclosure checks and review, see the [installed controls](plans/phase-2-checks.md#installed-controls). Independent qualification remains open.
