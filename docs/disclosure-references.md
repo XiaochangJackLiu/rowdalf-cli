@@ -1,0 +1,29 @@
+# Evidence behind the disclosure model
+
+These sources informed the [clinical risk catalog](design/DS-00014-query-result-risks.md). This is a design rationale for a local clinical query tool. Applicability of a law, publication policy or formal privacy guarantee requires its own assessment. The five levels, routing rules, review workflow and examples are Rowdalf proposals.
+
+## Source register
+
+Reviewed 31 December 2026. Page numbers refer to printed pages. The PDF links open the corresponding viewer pages.
+
+| ID | Publication and location | Takeaway for Rowdalf | Limit |
+| --- | --- | --- | --- |
+| S1 | NIST, [SP 800-162, Guide to Attribute Based Access Control](https://csrc.nist.gov/pubs/sp/800/162/upd2/final), abstract | Evaluate attributes of the caller, resource, operation and environment under policy. Bind the authenticated audience and the actual source to each decision. | Authorization alone cannot establish that an answer protects participants. |
+| S2 | NIST, [SP 800-188, De-Identifying Government Datasets](https://csrc.nist.gov/pubs/sp/800/188/final), September 2023, [pp. 14–15](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf#page=28) and [p. 22](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf#page=36) | Protect identity, confidential attributes and inferences enabled by a person's contribution. Treat evidence of participation as a separate question. An increase in confidence about an individual can matter even without certainty. | General knowledge about a population is distinct from learning a fact attributable to one participant. The publication supplies no clinical role list. |
+| S3 | NIST SP 800-188, [§4.3.8, pp. 57–58](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf#page=71) and [§4.5, pp. 67–68](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-188.pdf#page=81) | An update after one new entrant can disclose information even from grouped results. Protect the interactive channel and consider accumulated answers. Audit releases within the trusted environment. | Aggregation, a per-query limit and an audit trail do not establish a formal guarantee. Avoid copying raw patient data or query literals into operational logs. |
+| S4 | US HHS Office for Civil Rights, [Guidance Regarding Methods for De-identification of Protected Health Information](https://www.hhs.gov/hipaa/for-professionals/special-topics/de-identification/index.html), Expert Determination discussion immediately before Table 6 | The guidance explains why the appropriate group size depends on recipient risk. It sets no universal value for k. | Its example of k-anonymity concerns groups of records. Our proposed check counts participants contributing to each result tuple. The two tests are different. |
+| S5 | European Medicines Agency, [External guidance on implementing Policy 0070, v1.5, §3.5.2, p. 37](https://www.ema.europa.eu/en/documents/regulatory-procedural-guideline/external-guidance-implementation-european-medicines-agency-policy-publication-clinical-data-medicinal-products-human-use-version-15_en.pdf#page=37) | Review rare diseases, small populations, unusual outcomes and extreme values in light of what can be known about participants. Prefer quantitative evidence where feasible. | This concerns clinical report publication. Rarity alone supplies neither a universal ban nor a safe cutoff for an interactive query. |
+| S6 | UK Office for National Statistics, [Policy on protecting confidentiality in tables of birth and death statistics](https://www.ons.gov.uk/methodology/methodologytopicsandstatisticalconcepts/disclosurecontrol/policyonprotectingconfidentialityintablesofbirthanddeathstatistics), §4.3.1 and risk scenario R5 | A hidden cell may be recoverable from margins or overlapping tables. Check the information in remaining values and prior answers. | These are tabular examples. A distinct list can also disclose changes through presence or absence without publishing any counts. |
+| S7 | NIST, [SP 800-226, Guidelines for Evaluating Differential Privacy Guarantees](https://csrc.nist.gov/pubs/sp/800/226/final), March 2025, abstract | Formal privacy analysis quantifies the effect of a person's inclusion. Keep any future formal claim separate from deterministic policy checks. | Our grades are operational categories. They do not measure privacy loss or implement differential privacy. |
+
+## How the evidence informs the catalog
+
+| Review question | Sources | Internal checks and design choices |
+| --- | --- | --- |
+| Who may do what? | S1 | Q05–Q09. Match permissions to the complete request and its dependencies. Q01–Q02 are local engine boundaries and validation rules. |
+| Whose presence or sensitive information might be revealed? | S2, S5 | Q03–Q04 and R01–R05. Test targeting, content, joint groups, attribute inference, absence and study membership. |
+| How much support does a tuple have? | S3–S5 | R02–R04 and R08. Use a verified participant key and a complete cohort where required. No default subject count is implied. |
+| What can be learned across calls or from silence? | S2, S3, S6 | Q10 and R05–R07, R09–R10. Include refusals, historical cuts and the rest of a partially released answer. |
+| What remains a product decision? | S1–S7 | Rowdalf defines its syntax, five levels, uncertainty handling, approval scope and channel tests. None of these sources endorses a particular Rowdalf configuration. |
+
+For each policy revision, retain the source ID and section, clinical rationale, intended audience, assumptions about outside knowledge, test cases and approving authority. Revisit the assessment when the source, recipients, available linked information or query capabilities change. Preserve the exact reference version used for earlier decisions.

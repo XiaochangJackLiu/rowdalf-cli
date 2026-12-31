@@ -12,6 +12,7 @@ No result below qualifies the [proposed engine operations](../design/DS-00013-qu
 | --- | --- |
 | Query behavior | Unfiltered and filtered projections, ordered distinct pairs, missing values, exact text and a new code outside existing declarations |
 | Disclosure | Direct and inherited restrictions, disallowed combinations, differing relationships, empty versus denied, repeated queries, revocation, audit and recovery |
+| [Risk matrix](../design/DS-00015-disclosure-risk-matrix.md) | The [synthetic Rust examples](../../tests/disclosure_matrix.rs) check proposed routing only. Verify actual parsing, safe feedback, resolved policy, approval authority, single use, audit, history and revocation in the installed CLI before qualification. |
 | Compatibility | Prior workspace behavior, protected references, unchanged definition and validation semantics, supported native formats |
 | Independent use | Unfamiliar clinical task with agent-chosen queries, safe recovery, downstream code review and private execution |
 

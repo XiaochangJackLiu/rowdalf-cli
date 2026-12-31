@@ -102,6 +102,10 @@ Suppose a synthetic policy requires at least five distinct participants per term
 - Before enabling a rule, consider the observable difference between success, empty success and refusal. If that difference could reveal a protected fact, withhold the whole class of questions across the affected cases, including apparently safe ones. A generic error alone cannot protect that difference.
 - Evaluate a follow-up restricted to an arm alongside previous answers, related filters and earlier cuts. Passing each minimum independently is insufficient. If the combined disclosure cannot be justified, withhold it. Do not suggest which filter to remove based on private findings.
 
+## Review by exception
+
+Use the [risk matrix](DS-00015-disclosure-risk-matrix.md "DS-00015") to apply the same policy and clinical attributes at two stages. An independent human can approve only a reviewable computation or a specific release within the effective grant. Never let approval waive a failed rule, replace unavailable evidence or authorize direct patient disclosure. A query approval has no effect on delivery authority.
+
 ## Check both the request and the answer
 
 1. **Before execution**, bind caller, source revision and policy. Validate names, types, actions, filters, ordering, outputs and their combination. Expand inherited predicates from handles. Reject a subject filter even if the final projection omits the identifier. Keep validation independent of whether records match.

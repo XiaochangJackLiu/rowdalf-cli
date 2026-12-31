@@ -67,6 +67,10 @@ The global policy defines [groups of clinical roles](design/DS-00011-observed-se
 
 Routine queries within policy run autonomously. Clinical definitions, package updates and source-specific knowledge cannot expand permissions. The exact policy syntax is open.
 
+### When does a human decide?
+
+Under the proposed [risk matrix](design/DS-00015-disclosure-risk-matrix.md#decision-matrix), set independent automatic limits and review permissions for computation and delivery. For example, a central rule could automatically permit a medium-risk event query while requiring a person to review the exact term list. A source can tighten either limit. A review applies once to its scope and stage. New grants require a separate policy decision.
+
 ### How do result rules vary by query?
 
 The central policy owner chooses [result rules by clinical role and query context](design/DS-00011-observed-sets.md#result-rules-by-clinical-role-and-query-context). For example, an organization might authorize complete visit mappings for approved laboratory parameters while requiring additional checks for adverse event terms. Neither policy grants access to patient rows.

@@ -48,6 +48,7 @@
 - [DS-00012 Evaluate exploratory clinical queries](design/DS-00012-observed-evaluation.md "DS-00012") — draft
 - [DS-00013 Query Engine Specification](design/DS-00013-query-engine.md "DS-00013") — draft
 - [DS-00014 Clinical query and result risk catalog](design/DS-00014-query-result-risks.md "DS-00014") — draft
+- [DS-00015 Clinical disclosure risk matrix and human review](design/DS-00015-disclosure-risk-matrix.md "DS-00015") — draft
 
 ## Decisions
 

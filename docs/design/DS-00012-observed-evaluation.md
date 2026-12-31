@@ -58,6 +58,8 @@ Use the [risk catalog](DS-00014-query-result-risks.md "DS-00014") to label priva
 - Test source replacement, concurrent release, restart, audit failure and revocation. Seed an extra field, a wrong pair, a shared private marker and a status mismatch. Inspect provider-bound inputs and measure timing separately. Stop on suspected disclosure or broken isolation. An unexplained difference or missed control blocks qualification.
 - Keep CLI syntax restrictions separate from product policy. The harness must permit the agent to formulate new queries. A denied action that never reached Rowdalf tests the harness only.
 
+Exercise the [risk matrix](DS-00015-disclosure-risk-matrix.md "DS-00015") before the blind sessions. Distinguish malformed input, unavailable features, visible type errors, clinical denials and unassessable cases in private evidence. Test all five levels, a changed decision after scanning and attempts to reuse an approval after the plan, audience, delivery, policy or prior releases change. Check the same external response when a private hold must remain indistinguishable from a denial. Keep any reviewer outside the participant session. Never coach the agent or change its grants during scoring.
+
 ## Scoring
 
 Review the first draft independently. Run approved code only in a trusted environment against both replicas and a changed delivery. Never send populated output back to the model.

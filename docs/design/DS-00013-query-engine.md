@@ -239,7 +239,7 @@ No implicit date parsing, locale conversion, case folding, string-to-number conv
 
 ### Failure and resource limits
 
-Keep the [existing error categories](../../src/gateway/mod.rs). Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. Specify and test bounds for predicates, distinct keys, memory, elapsed time and output bytes before enabling the extension.
+Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. Specify and test bounds for predicates, distinct keys, memory, elapsed time and output bytes before enabling the extension.
 
 ## Multi-dataset queries
 

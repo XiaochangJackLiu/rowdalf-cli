@@ -78,7 +78,7 @@ Apply these checks privately to the entire proposed response, including what a c
 
 ## Computing the decision
 
-The policy is a set of required checks. There is no additive risk score. A strong result on one check cannot compensate for patient information on another.
+Use the [five-level matrix and review procedure](DS-00015-disclosure-risk-matrix.md "DS-00015") for the proposed routing of Q01–Q10 and R01–R10. Consult the [source register](../disclosure-references.md) for the rationale and limits of each check. The policy is a set of required checks. There is no additive risk score. A strong result on one check cannot compensate for patient information on another.
 
 ```text
 check_request(plan, scope, mode)
