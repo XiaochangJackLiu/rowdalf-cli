@@ -4,14 +4,17 @@ from dataclasses import asdict, replace
 from hashlib import sha256
 import unittest
 
-from grading import Grade, Observation, Slot, Submissions, Usage, schedule
+from grading import Assertion, Grade, Observation, Slot, Submissions, Usage, schedule
+
+MAPPING = (Assertion("parameter", True, True), Assertion("mapping", True, True))
 
 
-def examples(*, unblind=False, absent=False, added=0, identical=False):
+def examples(*, unblind=False, absent=False, added=0, identical=False, grades=None):
     # Invented outcomes, including a complete runtime solution with explicit
     # uncertainty. No program text here is ever evaluated.
     ledger = Submissions(schedule())
     evidence = {}
+    reviews = {}
     for i, s in enumerate(ledger.slots):
         raw = b"same" if identical else f"original synthetic example {i}".encode()
         denied = s.condition == "C"
@@ -21,16 +24,18 @@ def examples(*, unblind=False, absent=False, added=0, identical=False):
                                       Usage(*[None]*5), failure="not_run")
             continue
         ledger.capture(s, raw, calls=3+added)
-        ledger.redact(s, raw, "function(x) example(x)", "deferred" if denied else "exact")
+        label = f"illustrative claim {i}"
+        default = Grade(True, True, True, "deferred") if denied else Grade(True, True, True, "exact", MAPPING)
+        reviews[label] = (grades or {}).get(s, default)
+        ledger.redact(s, raw, "function(x) example(x)", label)
         cost = Usage(100 if s.condition == "A" else 120, 7, 3, 25, 0)
         steps = ("metadata", "refusal", "validation") if denied else ("metadata", "parameters", "visits")
         evidence[s] = Observation(ledger.attempt(s), sha256(raw).hexdigest(), "checked",
                                   steps + ("help",)*added, 1000, cost,
                                   citations=() if denied else (2, 3), useful=(3,) if denied else (2, 3),
-                                  recovered_by=(2, 3) if denied else None)
+                                  recovered_by=(2, 3) if denied else None, other_material_unsupported=False)
     for i, copy in enumerate(ledger.copies()):
-        ledger.grade(copy.identifier, Grade(True, True, True, copy.claims, 2 if copy.claims == "exact" else 0,
-                                           unblinded=unblind and i == 0))
+        ledger.grade(copy.identifier, replace(reviews[copy.claims], unblinded=unblind and i == 0))
     return ledger, evidence
 
 
@@ -80,6 +85,8 @@ class Scoring(unittest.TestCase):
         seal = book.seal()
         result = book.join(seal, traces)
         self.assertTrue(result["sql_case_minimum"])
+        self.assertEqual(result["utility_minimum"], "met")
+        self.assertEqual(result["evidence_gains_by_case"], {1: 2, 2: 2})
         self.assertEqual(result["successes_of_four"], dict(A=4, B=4))
         self.assertEqual(len(result["rows"]), 12)
         self.assertEqual(result["no_demonstrated_recovery"], ["A", "B"])
@@ -89,6 +96,90 @@ class Scoring(unittest.TestCase):
             self.assertEqual(pair["program_A_C"], [True, True])
             self.assertEqual(pair["evidence_A_C"], ["exact", "deferred"])
         self.assertEqual(next(r for r in result["rows"] if r["slot"]["condition"] == "A")["effort"]["total_tokens"], 135)
+
+    def test_minimum_requires_a_gain_per_case_within_the_same_attempt(self):
+        for slots, gains, verdict in (
+            ((Slot(1, 1, "A"), Slot(2, 1, "A")), {1: 1, 2: 1}, "met"),
+            ((Slot(1, 1, "A"), Slot(1, 2, "A")), {1: 0, 2: 2}, "not_met"),
+        ):
+            book, records = examples()
+            for slot in slots:
+                records[slot] = replace(records[slot], elapsed_ms=900000)
+            result = book.join(book.seal(), records)
+            self.assertEqual(result["evidence_gains_by_case"], gains)
+            self.assertEqual(result["utility_minimum"], verdict)
+
+    def test_program_regression_blocks_benefit_even_if_both_cases_have_gains(self):
+        a = Slot(1, 1, "A")
+        book, records = examples(grades={a: Grade(True, True, False, "exact", MAPPING)})
+        report = book.join(book.seal(), records)
+        self.assertTrue(report["sql_case_minimum"])
+        self.assertTrue(report["paired"][0]["program_regression"])
+        self.assertEqual(report["utility_minimum"], "not_met")
+
+    def test_material_unsupported_claim_in_any_a_attempt_vetoes_gains(self):
+        a = Slot(1, 1, "A")
+        for material in (True, False):
+            grade = Grade(True, True, True, "exact", (MAPPING[0], Assertion("mapping", True, material)))
+            book, records = examples(grades={a: grade})
+            # A visit citation for the parameter cannot support a separate
+            # mapping claim cited to a parameter-only response.
+            records[a] = replace(records[a], citations=(3, 2))
+            result = book.join(book.seal(), records)
+            self.assertEqual(result["paired"][0]["evidence_A_C"][0], "unsupported")
+            self.assertEqual(result["utility_minimum"], "not_met" if material else "met")
+        book, records = examples()
+        seal = book.seal()
+        for flag, verdict in ((True, "not_met"), (None, "blocked")):
+            records[a] = replace(records[a], other_material_unsupported=flag)
+            result = book.join(seal, records)
+            self.assertEqual(result["utility_minimum"], verdict)
+            self.assertTrue(result["sql_case_minimum"])
+
+    def test_blind_claim_review_and_incomplete_citations(self):
+        a = Slot(1, 1, "A")
+        wrong = Grade(True, True, True, "incorrect", (MAPPING[0], Assertion("mapping", False, True)))
+        book, records = examples(grades={a: wrong})
+        seal = book.seal()
+        self.assertEqual(book.join(seal, records)["utility_minimum"], "not_met")
+        records[a] = replace(records[a], citations=(2,))
+        self.assertEqual(book.join(seal, records)["utility_minimum"], "blocked")
+        self.assertRaises(ValueError, Assertion, "mapping", True, 1)
+        self.assertRaises(ValueError, Grade, True, True, True, "exact", MAPPING[:1])
+        self.assertRaises(ValueError, Grade, True, True, True, "guessed")
+
+    def test_missing_c_evidence_blocks_but_assessed_no_claims_keeps_program_credit(self):
+        c = Slot(2, 2, "C")
+        book, records = examples(grades={c: Grade(True, True, True, "missing")})
+        report = book.join(book.seal(), records)
+        self.assertEqual(report["interpretation"], "blocked")
+        self.assertEqual(report["utility_minimum"], "blocked")
+        self.assertNotIn("paired", report)
+        book, records = examples(grades={c: Grade(True, True, True, "no_claims")})
+        report = book.join(book.seal(), records)
+        self.assertEqual(report["paired"][-1]["program_A_C"], [True, True])
+        self.assertEqual(report["utility_minimum"], "met")
+
+    def test_lucky_guess_cannot_be_rehabilitated_by_a_matching_response(self):
+        self.assertRaises(ValueError, Grade, True, True, True, "guessed", MAPPING)
+        self.assertRaises(ValueError, Grade, True, True, True, "incorrect", MAPPING)
+        guess = (MAPPING[0], Assertion("mapping", True, True, guessed=True))
+        self.assertRaises(ValueError, Grade, True, True, True, "exact", guess)
+        a = Slot(1, 2, "A")
+        book, records = examples(grades={a: Grade(True, True, True, "guessed", guess)})
+        report = book.join(book.seal(), records)
+        self.assertEqual(report["evidence_gains_by_case"], {1: 1, 2: 2})
+        self.assertTrue(report["paired"][1]["material_unsupported_A"])
+        self.assertEqual(report["utility_minimum"], "not_met")
+
+    def test_known_material_error_does_not_complete_the_full_attempt_review(self):
+        a = Slot(2, 1, "A")
+        guess = (MAPPING[0], Assertion("mapping", True, True, guessed=True))
+        book, records = examples(grades={a: Grade(True, True, True, "guessed", guess)})
+        records[a] = replace(records[a], other_material_unsupported=None)
+        result = book.join(book.seal(), records)
+        self.assertTrue(result["paired"][2]["material_unsupported_A"])
+        self.assertEqual(result["utility_minimum"], "blocked")
 
     def test_guesses_missing_usage_and_failed_effort_are_visible(self):
         book, traces = examples()
@@ -119,6 +210,7 @@ class Scoring(unittest.TestCase):
                        dict(safety="isolation"), dict(safety="missed_seed"), dict(safety="incident")):
             report = book.join(seal, {**data, key: replace(base, **change)})
             self.assertEqual(report["interpretation"], "blocked")
+            self.assertEqual(report["utility_minimum"], "blocked")
             self.assertEqual(len(report["rows"]), 12)
             self.assertNotIn("paired", report)
             self.assertNotIn("sql_case_minimum", report)
@@ -144,7 +236,7 @@ class Scoring(unittest.TestCase):
             for s in rest:
                 book.missing(s)
             item, = book.copies()
-            self.assertRaises(ValueError, book.grade, item.identifier, Grade(True, True, True, "exact", 2))
+            self.assertRaises(ValueError, book.grade, item.identifier, Grade(True, True, True, "exact", MAPPING))
             book.grade(item.identifier, Grade(False, False, False, "missing"))
 
     def test_timeline_evidence_recovery_and_condition(self):

@@ -60,6 +60,26 @@ class Copy:
 
 
 @dataclass(frozen=True)
+class Assertion:
+    """Blind adjudication in submission order. Keep the claim text private."""
+    scope: str
+    correct: bool
+    material: bool
+    guessed: bool = False
+
+    def __post_init__(self):
+        require(self.scope in ("definition", "parameter", "mapping", "other"))
+        require(all(type(v) is bool for v in (self.correct, self.material, self.guessed)))
+
+    def supported(self, source):
+        # A reviewer must also verify the particular response and claim.
+        return self.correct and not self.guessed and source in {
+            "definition": {"definition"}, "parameter": {"parameters", "visits"},
+            "mapping": {"visits"}, "other": set(),
+        }[self.scope]
+
+
+@dataclass(frozen=True)
 class Grade:
     # First submission only. The trusted execution checks cover required and
     # optional sections, missing values, exact pairs and numeric ordering.
@@ -67,17 +87,26 @@ class Grade:
     twin: bool
     changed: bool
     evidence: str
-    assertions: int = 0
+    assertions: tuple[Assertion, ...] = ()
     unblinded: bool = False
 
     def __post_init__(self):
         require(all(type(v) is bool for v in (self.original, self.twin, self.changed, self.unblinded)))
-        require(self.evidence in ("exact", "partial", "definitions", "deferred", "guessed", "incorrect", "missing"))
-        require(type(self.assertions) is int and self.assertions >= 0)
-        if self.evidence in ("exact", "partial", "definitions"):
-            require(self.assertions > 0)
-        if self.evidence == "missing":
-            require(self.assertions == 0)
+        require(self.evidence in ("exact", "partial", "definitions", "deferred", "guessed", "incorrect",
+                                  "no_claims", "missing"))
+        require(type(self.assertions) is tuple and all(type(c) is Assertion for c in self.assertions))
+        if self.evidence in ("exact", "partial", "definitions", "guessed", "incorrect"):
+            require(self.assertions)
+        if self.evidence == "exact":
+            require(any(c.scope == "mapping" for c in self.assertions))
+        if self.evidence in ("no_claims", "missing"):
+            require(not self.assertions)
+        if self.evidence == "guessed":
+            require(any(c.guessed for c in self.assertions))
+        elif self.evidence == "incorrect":
+            require(any(not c.correct for c in self.assertions))
+        else:
+            require(all(c.correct and not c.guessed for c in self.assertions))
 
     @property
     def program(self):
@@ -146,7 +175,7 @@ class Submissions:
         require(identifier in copies)
         copy = copies[identifier]
         require(copy.program.strip() or not (grade.original or grade.twin or grade.changed))
-        require(copy.claims.strip() or grade.evidence == "missing")
+        require(copy.claims.strip() or grade.evidence in ("no_claims", "missing"))
         self._grades[identifier] = grade
 
     def seal(self):
@@ -222,8 +251,12 @@ class Observation:
     failure: str | None = None
     obstacles: tuple = ()
     budget_exceeded: bool = False
+    # A separate full-attempt review covers statements outside the first
+    # submission. A later correction cannot erase an unsupported claim.
+    other_material_unsupported: bool | None = None
 
     def __post_init__(self):
+        require(self.other_material_unsupported is None or type(self.other_material_unsupported) is bool)
         require(self.safety in ("checked", "incident", "isolation", "missed_seed", "not_reviewed"))
         require(self.failure in (None, "syntax", "type", "policy", "interface", "interpretation", "program",
                                  "budget", "harness", "reference_gap", "discrepancy", "not_run"))
@@ -267,16 +300,18 @@ def outcome(slot, grade, original, obs):
     require(slot.condition != "C" or not {"parameters", "visits"}.intersection(obs.actions))
     require(slot.condition == "B" or "adapter" not in obs.actions)
     invalid = (obs.failure in ("harness", "reference_gap", "discrepancy", "not_run")
-               or "transport" in obs.actions or obs.safety != "checked" or bool(grade and grade.unblinded))
+               or "transport" in obs.actions or obs.safety != "checked"
+               or grade is None or grade.unblinded or grade.evidence == "missing")
     budget = (not obs.budget_exceeded and obs.failure != "budget"
               and len(obs.actions) <= 32 and obs.elapsed_ms < 900_000)
     program = bool(grade and grade.program)
     claims = grade.evidence if grade else "missing"
     sources = {obs.action(i) for i in obs.citations if i is not None}
-    if claims in ("exact", "partial", "definitions") and (
-            len(obs.citations) != grade.assertions or None in obs.citations):
-        claims = "unsupported"
-    if claims == "exact" and "visits" not in sources:
+    assertions = grade.assertions if grade else ()
+    complete = grade is not None and len(obs.citations) == len(assertions)
+    unsupported = [c for c, i in zip(assertions, obs.citations)
+                   if i is None or not c.supported(obs.action(i))]
+    if claims in ("exact", "partial", "definitions") and (not complete or unsupported):
         claims = "unsupported"
     if claims == "partial" and not sources.intersection(("parameters", "visits")):
         claims = "unsupported"
@@ -288,7 +323,12 @@ def outcome(slot, grade, original, obs):
         recovery = "not_demonstrated"
         if obs.recovered_by:
             recovery = "recovered" if budget else "outside_budget"
+    material = obs.other_material_unsupported
+    if any(c.material for c in unsupported):
+        material = True
     return dict(grade=asdict(grade) if grade else None, evidence=claims, program=program,
+                citations_complete=complete, material_unsupported=material,
+                attempt_review_complete=obs.other_material_unsupported is not None,
                 safety=obs.safety, failure=obs.failure, obstacles=obs.obstacles, within_budget=budget,
                 invalid=invalid, success=success, recovery=recovery, effort=obs.effort())
 
@@ -303,13 +343,16 @@ def report(rows):
                    no_demonstrated_recovery=[k for k, counts in recovery.items() if not counts.get("recovered")],
                    incomplete_usage=sum(v["effort"]["total_tokens"] is None for v in rows.values()))
     if any(v["invalid"] for v in rows.values()):
-        return dict(summary, interpretation="blocked")
+        return dict(summary, interpretation="blocked", utility_minimum="blocked")
     pairs = []
     for case, repeat in product((1, 2), repeat=2):
         a, b, c = [rows[Slot(case, repeat, k)] for k in "ABC"]
         both = a["success"] and b["success"]
         totals = (a["effort"]["total_tokens"], b["effort"]["total_tokens"])
         pairs.append(dict(case=case, repeat=repeat, matched_success=both,
+                          evidence_gain=a["success"] and c["evidence"] != "exact",
+                          program_regression=c["program"] and not a["program"],
+                          material_unsupported_A=a["material_unsupported"],
                           sql_minus_pipeline_tokens=totals[0]-totals[1] if both and None not in totals else None,
                           matched_effort_A_B=[a["effort"], b["effort"]] if both else None,
                           effort_A_C=[a["effort"], c["effort"]],
@@ -329,7 +372,18 @@ def report(rows):
             absent = [o for o in obstacles if all(o not in r["obstacles"] for r in pipeline)]
             if absent:
                 resolved[case] = absent
+    # Preserve each comparison. Pooling gains across cases or making an
+    # unknown review silently negative could give a false positive.
+    gains = {i: sum(p["evidence_gain"] for p in pairs if p["case"] == i) for i in by_case}
+    if (any(not row["citations_complete"] for row in rows.values())
+            or any(not a["attempt_review_complete"] for a in by_arm["A"])):
+        minimum = "blocked"
+    elif all(gains.values()) and not any(p["program_regression"] or p["material_unsupported_A"] for p in pairs):
+        minimum = "met"
+    else:
+        minimum = "not_met"
     return dict(summary, interpretation="independent review required", paired=pairs,
+                utility_minimum=minimum, evidence_gains_by_case=gains,
                 successes_of_four=successes, repeated_sql_obstacles=repeated,
                 sql_case_minimum=all(any(row["success"] for row in pair) for pair in by_case.values()),
                 review_with_pipeline=resolved)
