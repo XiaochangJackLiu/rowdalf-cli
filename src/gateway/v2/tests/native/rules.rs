@@ -1,0 +1,416 @@
+use super::*;
+use crate::gateway::source::Policy as Access;
+use policy::{Assurance, Context, Policy, Route};
+use risk::{Grant, Level, Use};
+use std::collections::BTreeMap as Map;
+
+pub(super) fn definition() -> &'static str {
+    include_str!("../../../../../docs/design/DS-00016-variable-classification.md")
+        .split("## Synthetic ADLB policy v1")
+        .nth(1)
+        .unwrap()
+        .split("```toml\n")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap()
+}
+
+pub(super) fn load(text: &str) -> Result<Policy> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Root {
+        query: Policy,
+    }
+    let root: Root = toml::from_str(text).map_err(|_| Failure::InvalidRequest)?;
+    root.query
+        .check(1, &Map::from([("ADLB".into(), "labs".into())]))?;
+    Ok(root.query)
+}
+
+pub(super) fn access() -> Access {
+    let fields = ["PARAMCD", "PARAM", "AVISIT", "AVISITN"].map(String::from);
+    Access {
+        visible: true,
+        metadata: fields.clone().into(),
+        compute: fields.into(),
+        ..Default::default()
+    }
+}
+
+pub(super) fn clean() -> policy::Finding {
+    policy::Finding {
+        floor: 0,
+        exposure: false,
+        verified: true,
+    }
+}
+
+pub(super) fn assurance() -> Assurance {
+    Assurance {
+        profile: "routine".into(),
+        assertion: "routine-schedule".into(),
+        declarations: [
+            ("PARAMCD", "test-code"),
+            ("PARAM", "test-label"),
+            ("AVISIT", "visit-label"),
+            ("AVISITN", "visit-position"),
+            ("USUBJID", "private-support-key"),
+            ("AVAL", "private-measurement"),
+        ]
+        .into_iter()
+        .map(|(n, r)| (n.into(), r.into()))
+        .collect(),
+        channels_safe: true,
+        prior_history: true,
+        authorized_schedule: true,
+        parameter_absence: true,
+        guaranteed_support: 2,
+        content: true,
+        linkage: true,
+        review_available: false,
+        computation: clean(),
+        combined: clean(),
+    }
+}
+
+fn prepare(
+    policy: &Policy,
+    source: &Source,
+    sql: &str,
+    access: &Access,
+    a: &Assurance,
+) -> Result<policy::Decision> {
+    let mut req = parse(sql)?;
+    req.output = Output::Values;
+    let p = policy.prepare(Context {
+        source,
+        access,
+        assurance: a,
+        request: &req,
+        parent: None,
+        started: Instant::now(),
+    })?;
+    assert_eq!(p.scope, "lab_visits");
+    assert!(!p.validation());
+    Ok(p.compute)
+}
+
+#[test]
+fn validate_the_documented_policy_and_intersect_permissions_before_a_scan() {
+    let base = definition();
+    let policy = load(base).unwrap();
+    let (s, _) = source(fixture("adlb.json"), Format::DatasetJson, "ADLB");
+    let fields = access();
+    let mut proof = assurance();
+    let before = SCANS.get();
+    for sql in [DISCOVERY, VISITS] {
+        let d = prepare(&policy, &s, sql, &fields, &proof).unwrap();
+        assert_eq!(d.level, Level::Minimal);
+        assert!(!d.review);
+    }
+    let bad = [
+        ("ADLB", "ADSL"),
+        ("version = 1", "version = 2"),
+        ("epoch = 1", "epoch = 2"),
+        ("query.profiles", "query.profile"),
+        (
+            "participant_key =",
+            "participant_key = {}\nparticipant_key =",
+        ),
+        ("variables = [\"PARAMCD\"", "variables = [\"[A-Z]\""),
+        ("type = \"numeric\"", "type = \"numberish\""),
+        ("profile = \"descriptor\"", "profile = \"unknown\""),
+        (
+            "profile = \"descriptor\"",
+            "unknown = 1\nprofile = \"descriptor\"",
+        ),
+        ("compute_ceiling = 1", "compute_ceiling = 3"),
+        ("seconds = 10", "seconds = 11"),
+        ("request_bytes = 65536", "request_bytes = 65537"),
+        ("plan_nodes = 32", "plan_nodes = 33"),
+        ("response_bytes = 1048576", "response_bytes = 1048577"),
+        ("distinct_tuples = 100", "distinct_tuples = 10001"),
+        ("source_rows = 100", ""),
+        ("working_bytes = 134217728", "working_bytes = 134217729"),
+        (
+            "projection = [\"PARAMCD\", \"PARAM\"]",
+            "projection = [\"PARAMCD\", \"AVAL\"]",
+        ),
+        (
+            "order = [\"AVISITN\", \"AVISIT\"]",
+            "order = [\"AVISIT\", \"AVISITN\"]",
+        ),
+    ];
+    for (from, to) in bad {
+        let changed = base.replace(from, to);
+        assert_ne!(base, changed);
+        assert!(load(&changed).is_err(), "{from}");
+    }
+    let mut denied = fields.clone();
+    denied.compute.remove("PARAMCD");
+    assert_eq!(
+        prepare(&policy, &s, VISITS, &denied, &proof),
+        Err(Failure::Denied)
+    );
+    for edit in [
+        "deny_filterable = [\"PARAMCD\"]",
+        "deny_selectable = [\"AVISIT\"]",
+        "deny_orderable = [\"AVISITN\"]",
+        "compute_ceiling = 0",
+        "delivery_ceiling = 0",
+        "delivery_floor = 3",
+        "minimum_per_returned_tuple = 3",
+        "attributes.AVISIT = { identifier=false, patient_specific=true, quasi_identifier=false }",
+    ] {
+        let m = load(&base.replace(
+            "[query.source.routine]",
+            &format!("[query.source.routine]\n{edit}"),
+        ))
+        .unwrap();
+        assert!(prepare(&m, &s, VISITS, &fields, &proof).is_err(), "{edit}");
+    }
+    let typed = "SELECT DISTINCT AVISIT, AVISITN FROM ADLB WHERE PARAMCD=1 ORDER BY AVISITN";
+    assert_eq!(
+        prepare(&policy, &s, typed, &fields, &proof),
+        Err(Failure::Type("string"))
+    );
+    denied.metadata.remove("PARAMCD");
+    assert_eq!(
+        prepare(&policy, &s, typed, &denied, &proof),
+        Err(Failure::Denied)
+    );
+    proof.declarations.remove("PARAM");
+    assert_eq!(
+        prepare(&policy, &s, VISITS, &fields, &proof),
+        Err(Failure::Evidence)
+    );
+    assert_eq!(SCANS.get(), before);
+}
+
+#[test]
+fn role_assignment_is_schema_bound_and_cannot_create_a_grant() {
+    let base = definition().replace("PARAMCD = \"test-code\"", "");
+    let rule = "\n[[query.activate]]\ndatasets=[\"AD*\"]\nvariables=[\"PARAM??\"]\ntype=\"string\"\nrole=\"test-code\"\n";
+    let cfg = load(&(base.clone() + rule)).unwrap();
+    let (s, _) = source(fixture("adlb.json"), Format::DatasetJson, "ADLB");
+    let mut grant = access();
+    let mut proof = assurance();
+    assert!(prepare(&cfg, &s, VISITS, &grant, &proof).is_ok());
+    for text in [
+        base.clone(),
+        base.clone() + rule + rule,
+        base + &rule.replace("string", "numeric"),
+    ] {
+        let r = load(&text).and_then(|p| prepare(&p, &s, VISITS, &grant, &proof));
+        assert!(r.is_err());
+    }
+    proof.declarations.remove("PARAMCD");
+    assert!(prepare(&cfg, &s, VISITS, &grant, &proof).is_err());
+    grant.compute.remove("PARAMCD");
+    assert!(prepare(&cfg, &s, VISITS, &grant, &assurance()).is_err());
+}
+
+#[test]
+fn independent_dimension_and_review_routes() {
+    let book = oracle(&["requests"]);
+    let key = oracle(&["expected", "--suite", "policy"]);
+    let mut count = 0;
+    for (id, c) in book["cases"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(id, _)| id.starts_with("policy."))
+    {
+        count += 1;
+        let actual = if let Some(review) = c["review_route"].as_str() {
+            let mut route = Route {
+                operation: Use::ObservedDimension,
+                output: Output::Reference,
+                singleton: engine::Singleton::Withhold,
+                computation: clean(),
+                combined: clean(),
+                inherited: Level::Minimal,
+                compute: Some(Grant {
+                    floor: Level::Medium,
+                    automatic: Some(Level::Medium),
+                    reviewable: false,
+                }),
+                delivery: Some(Grant {
+                    floor: Level::Minimal,
+                    automatic: Some(Level::Minimal),
+                    reviewable: review != "unavailable",
+                }),
+                minimum: 2,
+                empty: false,
+            };
+            let action = match route.before() {
+                Err(Failure::Denied) => "deny_before_scan",
+                Ok(q) => {
+                    if review == "lost_after_scan" {
+                        route.delivery.as_mut().unwrap().reviewable = false;
+                    }
+                    match route.reference(q, clean()) {
+                        Ok(decision) if decision.review => "hold_for_delivery",
+                        Err(Failure::Denied) => "withhold_after_scan_started",
+                        _ => panic!("unexpected delivery"),
+                    }
+                }
+                _ => panic!("unexpected computation"),
+            };
+            json!({"action":action})
+        } else {
+            let mut res = classify::Resolution::default();
+            let fields: Vec<String> = serde_json::from_value(c["field_uses"].clone()).unwrap();
+            for n in &fields {
+                let patient = matches!(n.as_str(), "SEX" | "RACE" | "AGE" | "TRT01A" | "AVAL");
+                let quasi = matches!(n.as_str(), "SEX" | "RACE" | "AGE" | "SITEID");
+                res.fields.insert(
+                    n.clone(),
+                    classify::Attributes {
+                        identifier: false,
+                        patient_specific: patient,
+                        quasi_identifier: quasi,
+                    },
+                );
+                res.roles.insert(n.clone(), n.clone());
+            }
+            let step = Step {
+                columns: fields.clone(),
+                predicates: vec![],
+                distinct: true,
+                order: fields,
+            };
+            let dims = res.dimensions(&[step]).unwrap();
+            json!({"counts":[dims.patient,dims.quasi],"within_caps":dims.within(Some(3),Some(2))})
+        };
+        assert_eq!(actual, key[id], "{id}");
+    }
+    assert_eq!(count, 9);
+}
+
+#[test]
+fn operation_source_result_and_combined_floors_stay_bound() {
+    let p = load(definition()).unwrap();
+    let (member, _) = source(fixture("adlb.json"), Format::DatasetJson, "ADLB");
+    let access = access();
+    let mut proof = assurance();
+    let mut req = parse(VISITS).unwrap();
+    req.output = Output::Values;
+    let run = |request: &Request, assurance: &Assurance, finding: policy::Finding| {
+        let permit = p.prepare(Context {
+            source: &member,
+            access: &access,
+            assurance,
+            request,
+            parent: None,
+            started: Instant::now(),
+        })?;
+        permit.perform(|| Ok(finding))
+    };
+    let start = SCANS.get();
+    req.op = Op::Validate;
+    let v = run(&req, &proof, clean()).ok().unwrap();
+    assert!(matches!(v,policy::Candidate::Validated(terms) if terms==["unverified"]));
+    req.source = "OTHER".into();
+    assert_eq!(run(&req, &proof, clean()).err(), Some(Failure::Denied));
+    req.op = Op::Query;
+    assert_eq!(run(&req, &proof, clean()).err(), Some(Failure::Denied));
+    req.source = "ADLB".into();
+    proof.combined.exposure = true;
+    assert_eq!(run(&req, &proof, clean()).err(), Some(Failure::Prohibited));
+    proof.combined = clean();
+    proof.computation.floor = 2;
+    assert_eq!(run(&req, &proof, clean()).err(), Some(Failure::Denied));
+    assert_eq!(SCANS.get(), start);
+    proof.computation = clean();
+    let result = run(&req, &proof, clean()).ok().unwrap();
+    assert!(
+        matches!(result,policy::Candidate::Values(d,c,r) if !d.review && c==["AVISIT","AVISITN"] && r.len()==2)
+    );
+    for (finding, error) in [
+        (
+            policy::Finding {
+                exposure: true,
+                ..clean()
+            },
+            Failure::Prohibited,
+        ),
+        (
+            policy::Finding {
+                verified: false,
+                ..clean()
+            },
+            Failure::Evidence,
+        ),
+        (
+            policy::Finding {
+                floor: 3,
+                ..clean()
+            },
+            Failure::Denied,
+        ),
+    ] {
+        assert_eq!(run(&req, &proof, finding).err(), Some(error));
+    }
+    assert_eq!(SCANS.get(), start + 4);
+}
+
+#[test]
+fn private_contributors_and_mode_are_mandatory_for_values() {
+    let (member, _) = source(fixture("adae.json"), Format::DatasetJson, "ADAE");
+    let visible = member.columns.iter().cloned().collect();
+    let req = parse("SELECT DISTINCT AEDECOD FROM ADAE WHERE TRTEMFL='Y'").unwrap();
+    let plan = Plan::bind(
+        &member,
+        &[req.step],
+        &visible,
+        Some(evidence(&["AEDECOD".into()])),
+        &bounds(),
+        Instant::now(),
+    )
+    .unwrap();
+    let answer = plan.execute().unwrap();
+    let grant = Grant {
+        floor: Level::Minimal,
+        automatic: Some(Level::Medium),
+        reviewable: true,
+    };
+    let mut route = Route {
+        operation: Use::Sensitive { subgroup: false },
+        compute: Some(grant),
+        delivery: Some(grant),
+        minimum: 2,
+        empty: false,
+        inherited: Level::NoNewRisk,
+        output: Output::Values,
+        computation: clean(),
+        combined: clean(),
+        singleton: engine::Singleton::Withhold,
+    };
+    let q = route.before().unwrap();
+    assert_eq!(q.level, Level::Medium);
+    assert_eq!(answer.minimum_support(), Some(1));
+    assert_eq!(route.reference(q, clean()).err(), Some(Failure::Denied));
+    assert_eq!(
+        route.candidate(q, &answer, clean()).err(),
+        Some(Failure::Denied)
+    );
+    route.minimum = 1;
+    route.singleton = engine::Singleton::Review;
+    assert!(route.candidate(q, &answer, clean()).unwrap().review);
+    let exposure = policy::Finding {
+        exposure: true,
+        ..clean()
+    };
+    assert_eq!(
+        route.candidate(q, &answer, exposure).err(),
+        Some(Failure::Prohibited)
+    );
+    route.output = Output::Reference;
+    assert_eq!(
+        route.candidate(q, &answer, clean()).err(),
+        Some(Failure::Denied)
+    );
+}

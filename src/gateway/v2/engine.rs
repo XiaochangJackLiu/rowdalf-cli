@@ -13,6 +13,10 @@ use std::{
 #[derive(Clone, Copy, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Bounds {
+    pub max_patient_specific_dimensions: Option<usize>,
+    pub max_quasi_identifier_dimensions: Option<usize>,
+    pub singleton_action: Singleton,
+
     pub request_bytes: usize,
     pub source_bytes: u64,
     pub source_rows: usize,
@@ -24,6 +28,14 @@ pub(super) struct Bounds {
     pub working_bytes: usize,
     pub seconds: u64,
     pub response_bytes: usize,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Singleton {
+    Review,
+    Withhold,
+    Assess,
 }
 
 impl Bounds {

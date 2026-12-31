@@ -1,6 +1,9 @@
 //! Restricted v2 data protocol. The transport never carries policy, audience,
 //! a caller-selected cut, review authority or a submission identifier.
+mod classify;
 mod engine;
+pub(super) mod policy;
+mod risk;
 mod sql;
 
 use crate::Equality;

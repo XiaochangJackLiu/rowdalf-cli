@@ -1,62 +1,16 @@
-//! DS-00015 examples only. No SQL, patient files or production authority.
+//! DS-00015 worked vectors run the production stage decision on synthetic inputs.
 //! Inputs model trusted policy and prior checks. Never accept them from a caller.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::num::NonZeroUsize;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Level {
-    NoNewRisk,
-    Minimal,
-    Medium,
-    High,
-    Prohibited,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Stage {
-    Compute,
-    Deliver,
-}
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Action {
-    CorrectSyntax,
-    CorrectType,
-    Unsupported,
-    Deny,
-    Withhold,
-    NeedEvidence,
-    Review,
-    Execute,
-    Release,
-    Block,
-}
-#[derive(Clone, Copy)]
-enum Preflight {
-    Syntax,
-    UnsupportedOperator,
-    MissingField,
-    HiddenField,
-    TypeMismatch { visible_type: bool },
-}
-
-#[derive(Clone, Copy)]
-enum Use {
-    Definition,
-    ObservedDimension,
-    Sensitive { subgroup: bool },
-    SubjectTarget,
-}
-#[derive(Clone, Copy)]
-enum Check {
-    Pass,
-    Fail,
-    Unknown,
-}
-
+#[path = "../src/gateway/v2/risk.rs"]
+mod risk;
 use Action::*;
 use Level::*;
 use Stage::*;
 use Use::*;
+use risk::*;
 
 // Token stand-ins for complete, protected bindings including exact literals.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -72,12 +26,6 @@ struct Scope {
 struct Approval {
     scope: Scope,
     expires: u64,
-}
-#[derive(Clone, Copy)]
-struct Grant {
-    floor: Level,
-    automatic: Option<Level>,
-    reviewable: bool,
 }
 #[derive(Clone, Copy)]
 struct Assessment {
@@ -96,64 +44,22 @@ fn route(
     approval: Option<Approval>,
     now: u64,
 ) -> (Option<Level>, Action) {
-    let a = match input {
-        Ok(a) => a,
-        Err(error) => {
-            let response = match error {
-                Preflight::Syntax => CorrectSyntax,
-                Preflight::UnsupportedOperator => Unsupported,
-                Preflight::TypeMismatch { visible_type: true } => CorrectType,
-                Preflight::MissingField
-                | Preflight::HiddenField
-                | Preflight::TypeMismatch {
-                    visible_type: false,
-                } => Deny,
-            };
-            return (None, response);
-        }
-    };
-    let floor = match a.operation {
-        Definition => NoNewRisk,
-        ObservedDimension => Minimal,
-        Sensitive { subgroup: false } => Medium,
-        Sensitive { subgroup: true } => High,
-        SubjectTarget => Prohibited,
-    };
-    let floor = floor.max(a.query_floor);
-    if floor == Prohibited || a.confirmed_exposure {
-        return (Some(Prohibited), Block);
+    let facts = input.map(|a| Facts {
+        operation: a.operation,
+        stage: a.scope.stage,
+        grant: a.grant,
+        query_floor: a.query_floor,
+        required_checks: a.required_checks,
+        confirmed_exposure: a.confirmed_exposure,
+    });
+    let decision = decide(facts);
+    if let (Ok(a), Some(p), (level, Review)) = (input, approval, decision)
+        && p.scope == a.scope
+        && now < p.expires
+    {
+        return (level, a.scope.stage.proceed());
     }
-    let stop = if a.scope.stage == Compute {
-        Deny
-    } else {
-        Withhold
-    };
-    let Some(grant) = a.grant else {
-        return (None, stop);
-    };
-    let level = floor.max(grant.floor);
-    if level == Prohibited {
-        return (Some(level), Block);
-    }
-    match a.required_checks {
-        Check::Fail => return (Some(level), stop),
-        Check::Unknown => return (None, NeedEvidence),
-        Check::Pass => {}
-    }
-    let automatic = level <= Medium && grant.automatic.is_some_and(|ceiling| level <= ceiling);
-    let reviewed =
-        grant.reviewable && approval.is_some_and(|p| p.scope == a.scope && now < p.expires);
-    let action = if automatic || reviewed {
-        match a.scope.stage {
-            Compute => Execute,
-            Deliver => Release,
-        }
-    } else if grant.reviewable {
-        Review
-    } else {
-        stop
-    };
-    (Some(level), action)
+    decision
 }
 
 // R02 and R05 on synthetic (tuple, participant) tokens.

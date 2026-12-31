@@ -14,6 +14,9 @@ use std::{
 
 fn bounds() -> Bounds {
     Bounds {
+        max_patient_specific_dimensions: Some(0),
+        max_quasi_identifier_dimensions: Some(0),
+        singleton_action: engine::Singleton::Withhold,
         request_bytes: 65536,
         source_bytes: 1048576,
         source_rows: 100,
@@ -336,3 +339,5 @@ fn output_cap_counts_escape_sequences_and_final_newline() {
     let expired = Instant::now() - std::time::Duration::from_secs(11);
     assert_eq!(b.encode(&value, expired), Err(Failure::Interrupted));
 }
+
+mod rules;
