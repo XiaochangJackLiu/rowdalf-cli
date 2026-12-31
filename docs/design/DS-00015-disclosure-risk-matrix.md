@@ -11,7 +11,7 @@ approval: null
 
 **Draft for owner review.** Can Rowdalf run this question, and can the agent receive this particular answer? Use two decisions. A human can authorize a reviewable action within policy. No one can approve patient-level information into a model.
 
-This proposal applies to the protected agent interface described in the [query specification](DS-00013-query-engine.md "DS-00013"). The [risk catalog](DS-00014-query-result-risks.md "DS-00014") defines Q01–Q10 and R01–R10. The [source register](../disclosure-references.md) maps guidance to those checks. The levels below are Rowdalf's own proposed routing rules. They do not estimate a probability or prove anonymity. The current binary has no five-level review workflow.
+This is the single normative calculation for the proposed workflow. The catalog supplies cases and the guides illustrate configurations. This proposal applies to the protected agent interface described in the [query specification](DS-00013-query-engine.md "DS-00013"). The [risk catalog](DS-00014-query-result-risks.md "DS-00014") defines Q01–Q10 and R01–R10. The [source register](../disclosure-references.md) maps guidance to those checks. The levels below are Rowdalf's own proposed routing rules. They do not estimate a probability or prove anonymity. The current binary has no five-level review workflow.
 
 **Configuration decision.** The organization sets risk classifications and approval requirements within mandatory limits. A source may only tighten them. See [How an organization defines disclosure risk](../defining-risk.md) for the tested example, calibration questions and calculations. A higher grade creates no new authority.
 
@@ -40,7 +40,7 @@ Use the first applicable row. Do not execute a query to diagnose syntax or type 
 | Capability | A well-formed join before support ships | Q02. Unsupported operation. Give a syntax-independent capability message. No privacy grade. |
 | Binding | A hidden or nonexistent column | Identical ordinary denial for both. No diagnostic that confirms existence or type. |
 | Typing | Numeric `1` compared with an authorized, visible text field | Q02. Invalid type. If the type is releasable, explain the expected type without echoing input or probing values. Never silently cast. |
-| Clinical disclosure | A well-typed subject predicate or an unapproved role combination | Q04 or Q06. Deny, or hold only if the exact scope is already eligible for review. Never identify the hidden dependency. |
+| Clinical disclosure | A well-typed subject predicate or an unapproved role combination | Q04 always blocks. Q06 without authority is denied. Only an authorized reviewable scope may be held. Never identify the hidden dependency. |
 | Operational integrity | Audit storage unavailable, interrupted scan or stale source | Stop. Use a safe unavailable response for independent infrastructure errors. Mask data-dependent failures when a distinction would reveal protected information. No human bypass. |
 
 An SQL correction cannot grant authority. A blocked request is not a syntax failure. Clinical uncertainty about what a flag means is a separate knowledge question. It makes a decision unassessable only if that meaning is required by the rule.
@@ -72,6 +72,10 @@ review allowed = central permission AND all applicable source permissions
 ```
 
 An omitted optional restriction inherits the central setting. A missing required input stops the decision. The contributor formula applies only where a rule calls for it. Risk levels, evidence and permissions are separate. No grade can reverse a mandatory failure. Before scanning for visible results, deny the request if even the lowest possible R has no permitted delivery route.
+
+For a subject minimum, let `S(t)` be the set of verified subject keys contributing to tuple `t` after **all** predicates and approved joins, including inherited filters. The check is `size(S(t)) >= k` for every returned tuple. All subjects contributing to a tuple count once, even across repeated visits or events. An empty result needs R05. No minimum is a Rowdalf default or a guarantee. No subject set or count from this check enters the answer.
+
+Apply the [audience and persistence contract](DS-00011-observed-sets.md "DS-00011") to every stage. A local account journal alone cannot establish the release context.
 
 ## Computing the two decisions
 

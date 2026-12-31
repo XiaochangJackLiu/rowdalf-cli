@@ -16,19 +16,25 @@ The owner currently opens PRs through the same account used for review. [GitHub 
 
 ## Find or propose a change
 
-Start with the [document index](docs/index.md). Use [docbokki 0.3.3](https://pypi.org/project/docbokki/0.3.3/) from a full Git clone with CPython 3.13.5 or later in the 3.13 series. The [agent instructions](.agents/skills/docbokki/SKILL.md) and [record reference](.agents/skills/docbokki/references/records.md) come from the [reviewed skill](https://github.com/XiaochangJackLiu/docbokki/tree/27f784009ebac6eed418eb91ae9dba4502dea990fb29821f7aa23c77e86b9ab7/.agents/skills/docbokki) under its [MIT license](.agents/skills/docbokki/LICENSE).
+Start with the [document index](docs/index.md). Use [docbokki 0.4.0](https://pypi.org/project/docbokki/0.4.0/) from a full Git clone with CPython 3.13.5 or later in the 3.13 series. The [agent instructions](.agents/skills/docbokki/SKILL.md) and [record reference](.agents/skills/docbokki/references/records.md) come from the [reviewed skill](https://github.com/XiaochangJackLiu/docbokki/tree/810d3f43e88a927b153c63d8410b5f0a729b83a6a0d306d2a391eeea75a7bb2b/.agents/skills/docbokki) under its [MIT license](.agents/skills/docbokki/LICENSE).
 
 ```sh
-uv tool install --python 3.13 'docbokki==0.3.3'
+uv tool install --python 3.13 'docbokki==0.4.0'
 docbokki --version
 docbokki list
-docbokki show F-00001
+docbokki roadmap R-00001 --json
+docbokki milestone M-00001 --json
+docbokki show F-00023
 ```
+
+Register version 3 requires a planning-aware CLI on each checkout and in CI. Read the draft roadmap by ID until the owner approves a primary plan. Check the revision, local edits and outstanding Feature IDs before reporting progress. A milestone needs explicit owner confirmation for completion.
 
 Use a Feature for an outcome and its acceptance criteria. A short implementation plan can stay in that Feature. When multiple features share a design, create one Design and associate it with each Feature.
 
 | Record | Purpose |
 | --- | --- |
+| Roadmap (`R`) | Priorities for now, next and later |
+| Milestone (`M`) | Goal and the Features required to meet it |
 | Architecture (`A`) | System boundaries and data flow |
 | Feature (`F`) | Observable outcome and acceptance criteria |
 | Design (`DS`) | Implementation of one or more features |

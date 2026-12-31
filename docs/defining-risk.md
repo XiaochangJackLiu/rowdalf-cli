@@ -85,20 +85,7 @@ The source may request tighter rules only. This example allows a human to approv
 
 ## Calculation in order
 
-**Before grading**, resolve an immutable trusted plan and policy. Reject invalid policies, missing grants, forbidden actions and unsupported operations. Identify all relevant roles and contexts before optimization. Include parent restrictions. Check whether the response or a change of status could itself disclose a protected fact.
-
-**Combine restrictions.** Omitted optional source settings inherit the central value. A source cannot introduce a group, lower a floor, raise a ceiling, lower a contributor requirement or restore review. Reject an attempted relaxation at configuration validation. Do not choose whichever rule was listed last.
-
-| Effective value | Calculation for the matched scope |
-| --- | --- |
-| Risk floor or required participant count | Maximum of the applicable settings |
-| Automatic ceiling | Minimum of the applicable settings, capped at 2 |
-| Human review allowed | Every applicable rule must allow it |
-| Prohibitions and mandatory checks | Any prohibition wins. Every required check must pass. |
-
-**Compute the query level Q.** Take the maximum of the mandatory floor, every bound role floor, the query group floor, inherited risk and any applicable context or source floors. Decide whether this level may run. Do not inspect matches to assign Q.
-
-**Compute the result level R.** Retain Q as a lower bound. Take the maximum of Q, the delivery floor and every applicable finding about the full proposed response, including previous releases. A confirmed disclosure is level 4. A policy test can fail without proving disclosure. The test still blocks release.
+Use the [risk calculation and routing rules](design/DS-00015-disclosure-risk-matrix.md#calculation-rules) for both stages. The example below applies those rules to one synthetic policy. Its settings illustrate how an organization can tighten the requirements.
 
 For this synthetic rule, count distinct verified participants per complete projected tuple after all restrictions, before deduplication. Let `n` be the smallest such count. Use the following rule only for a nonempty answer with complete trusted keys. An empty answer requires explicit permission to reveal absence. A missing key means insufficient evidence.
 
@@ -109,8 +96,6 @@ For this synthetic rule, count distinct verified participants per complete proje
 | `n >= high_risk_below` | No increase from this rule. Other findings still apply. |
 
 Both limits must be positive integers. The higher limit must be at least the minimum. The two limits answer different questions. The minimum sets the hard stop. The higher limit sets the end of an extra review range. Equal limits remove that range. Neither determines safety alone. Before enabling these distinctions, check the effect of an observable success, delay or denial across protected variants. If the distinction itself could expose a participant, withhold that class uniformly.
-
-**Route each stage.** Block level 4. Stop on a prohibition, failed check or inadequate evidence. Otherwise proceed at or below the effective ceiling. Above it, require scoped human approval if permitted, or deny the action. Apply [approval binding and final release checks](design/DS-00015-disclosure-risk-matrix.md#human-approval-by-exception) independently at each stage.
 
 ## Worked decisions
 

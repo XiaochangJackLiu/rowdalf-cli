@@ -42,6 +42,8 @@ If the difference between success and refusal would itself reveal a protected fa
 
 Each ID identifies an internal reason and a test case. Do not send IDs, thresholds, affected cells or private diagnostics to the agent. A catalog of examples cannot enumerate every unsafe query. Require positive authorization even when no example below matches.
 
+Q04 governs the protected version 2 route. The [version boundary](DS-00013-query-engine.md "DS-00013") preserves legacy v1 compute-only references under explicit grants. No legacy handle can enter this workflow. A reviewer cannot authorize subject targeting in v2.
+
 ## Query catalog
 
 Decide on the typed plan before evaluating matches. A request includes the intended output mode. Expand references to their full lineage. Inspect field identities and uses before optimization can remove a condition. A request for a protected reference and a request for observed values require different grants.
@@ -51,7 +53,7 @@ Decide on the typed plan before evaluating matches. A request includes the inten
 | Q01 | Boundary · execution outside a bound read | Writes, arbitrary code or a file path in `FROM` | Only compile a single permitted read over authenticated, bound sources. Reject all other syntax and effects. |
 | Q02 | Capability · unsupported or ambiguous plan | Join in the first milestone, unbound name, implicit conversion of `'01'` to a number | Check the supported operator set, exact bindings and literal types. Never silently simplify the request. Hidden and absent fields share a denial. |
 | Q03 | Boundary · patient records or identifiers delivered to the model | Return ADSL rows or distinct `USUBJID` values | Check delivery mode and trusted roles. A protected reference or future internal key use has a separate contract. Distinct identifiers still identify people. |
-| Q04 | Boundary · subject targeting | Filter by a subject identifier and return only `AEDECOD` | Reject direct and inherited subject predicates. An empty response would also answer a question about an individual. |
+| Q04 | Boundary · subject targeting | Filter by a subject identifier and return only `AEDECOD` | Reject direct and inherited subject predicates in every protected v2 mode, including validation and references. An empty response would also answer a question about an individual. |
 | Q05 | Policy · prohibited field use | Project a filter-only flag, order by an unapproved key, compare exact dates or measurements | Require permission for each use of each field. Treat raw verbatim terms, exact dates and measurements as restricted by default. A role suggestion cannot authorize them. |
 | Q06 | Policy · unapproved relationship | Request treatment with sex and age band using two groups that share `SAFFL` | One grant must cover all projected roles, predicates, literal restrictions, ordering and inherited dependencies together. A shared field cannot connect grants. |
 | Q07 | Policy · linkage outside a trusted relationship | Join ADSL and ADAE on only part of the declared key | For future joins, require an approved link, compatible cuts, complete key, cardinality, permitted key uses and resulting relationship. Verify actual integrity separately. |
@@ -76,27 +78,9 @@ Apply these checks privately to the entire proposed response, including what a c
 | R09 | Incomplete or misleading answer | Removing a rare term makes the remaining list appear exhaustive | Require the exact answer to be complete. Truncation, suppression flags and residual totals can also reveal information. Any alternative result needs a separate meaning and review. |
 | R10 | Release state changed or unavailable | Revocation during execution, missing history or failed audit commit | Recheck all revisions, serialize competing decisions for this audience and record the release before sending it. On uncertainty emit no values. Treat interrupted delivery as potentially observed. |
 
-## Computing the decision
+## Applying the catalog
 
-Use the [five-level matrix and review procedure](DS-00015-disclosure-risk-matrix.md "DS-00015") for the proposed routing of Q01–Q10 and R01–R10. Consult the [source register](../disclosure-references.md) for the rationale and limits of each check. The policy is a set of required checks. There is no additive risk score. A strong result on one check cannot compensate for patient information on another.
-
-```text
-check_request(plan, scope, mode)
-    reject unsupported syntax, unbound dependencies and type mismatches
-    deny prohibited uses and any missing or conflicting required grant
-    stop if prerequisites or a safe response policy cannot be established
-    authorize only this plan, output mode and revision set
-
-check_delivery(plan, candidate, scope, history)
-    compute required private evidence for the complete candidate
-    evaluate each applicable result rule and the combined observable outcome
-    if a required check fails, withhold the exact answer
-    if evidence is unknown, withhold and record the uncertainty privately
-    recheck scope and history, then commit audit and release state atomically
-    release only the checked response
-```
-
-For a subject minimum, let `S(t)` be the set of verified subject keys contributing to tuple `t` after **all** predicates and approved joins, including inherited filters. The check is `size(S(t)) >= k` for every returned tuple. All subjects contributing to a tuple count once, even across repeated visits or events. An empty result needs R05. No minimum is a Rowdalf default or a guarantee. No subject set or count from this check enters the answer.
+Use the [risk matrix](DS-00015-disclosure-risk-matrix.md "DS-00015") for calculation, precedence and review. The following cases illustrate why individual controls can fail.
 
 For history, consider two future exact counts over nested cohorts with identical criteria except one known person. Counts of 12 and 11 each pass a minimum of five. Their difference can establish that person's status. For distinct lists, compare what membership changes imply rather than subtracting list lengths. Even identical lists can hide a difference in support. If the deployment cannot establish a safe comparison boundary, disallow that family of releases. Do not promise detection of arbitrary outside knowledge.
 

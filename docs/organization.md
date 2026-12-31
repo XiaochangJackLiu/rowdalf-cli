@@ -12,6 +12,8 @@ Rowdalf has **two configuration scopes**. Global settings apply to every directo
 
 The package library provides reusable content at either scope. There is no project configuration to find or maintain in the study tree. Clinical directories can stay read-only.
 
+The workspace pilot uses the [proposed trusted workspace binding](design/DS-00011-observed-sets.md#authority-on-an-existing-workspace). A per-user configuration cannot establish what several users or related cuts have already disclosed. Withhold observations unless all related routes share a protected decision history. The [risk calculation](design/DS-00015-disclosure-risk-matrix.md) governs the examples in this guide.
+
 ## Who controls what
 
 These are virtual roles. Each describes a responsibility. One authorized person can hold several roles, or an organization can divide them among teams.
@@ -209,4 +211,4 @@ Every change requires a reason, including an evidence-only revision, correction 
 
 ## Implementation and migration
 
-Keep existing workspace configuration intact until a versioned migration is available. The [source architecture](architecture/A-00003-source-architecture.md) describes private storage and identity checks. The [knowledge API](design/DS-00010-knowledge-api.md) specifies update and review behavior. The [Phase 2 plan](plans/phase-2.md#implementation-order) tracks migration and qualification.
+Keep existing workspace configuration intact until a versioned migration is available. The [source architecture](architecture/A-00003-source-architecture.md) describes private storage and identity checks. The [knowledge API](design/DS-00010-knowledge-api.md) specifies update and review behavior. The [Phase 2 plan](plans/phase-2.md#implementation-order) qualifies queries on existing bindings. The [later source milestone](milestones/M-00002-source-knowledge.md) tracks registration and knowledge reuse.

@@ -4,6 +4,8 @@
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
+The draft [priority list](roadmaps/R-00001-development.md) links the [Phase 2 milestone](milestones/M-00001-controlled-queries.md) and the later [source and knowledge milestone](milestones/M-00002-source-knowledge.md). Use `docbokki milestone M-00001 --json` to check which Features still need acceptance. The phase plans below specify dependencies and review gates.
+
 ## Implementation plans
 
 Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase). Use the plans for implementation order and review criteria. Track current progress in the open phase PR.

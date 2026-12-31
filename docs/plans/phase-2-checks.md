@@ -18,6 +18,14 @@ No result below qualifies the [proposed engine operations](../design/DS-00013-qu
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
+## PR review regressions
+
+The [review fix and extended regression](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/5320c76b01ae5eb164ca557ee8533595a7f80d2f4b0610d75491a67091671c9b) passed 60 tests locally on macOS with three specialized suites ignored. Formatting and strict Clippy passed. Fifteen tests exercise the synthetic risk examples only.
+
+- **Policy rollback.** The two new regressions failed before the fix. A rejected older epoch used to return before opening the journal. A healthy journal now records a prepared and completed denial without dispatch. The newer authority survives both failed activation and an unavailable journal, including across workspaces. A broken journal stops ordinary delivery.
+- **Version boundary.** The managed RDS regression permits an explicit v1 subject computation and its refinement only as opaque references. It rejects rows, relabeling a v1 request as version 2, an unrecognized grandparent recipe and reuse after revocation. This does not exercise a working v2 planner. Both directions of handle import and inherited subject targeting in v2 remain required.
+- **Still blocking the pilot.** Record the [approval receipts](../decisions/D-00003-controlled-observations.md), installed role activation, private ADAE contributor checks, shared history including refusals, single-use approval races, recovery and the [independent preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) before model-visible observations.
+
 ## Central policy and one agent
 
 The [organization candidate](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/b007609c78e7590e49b11aaa5c040bc9972f6c849d19c39afb2d6c040975745e) passed the following local checks on Apple Silicon.

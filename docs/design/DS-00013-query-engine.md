@@ -43,7 +43,7 @@ Reject all operations outside the supported set. A saved query or a predefined s
 
 **First milestone.** Accept named columns from one bound source with optional `DISTINCT`, typed equality filters combined with `AND` and ascending `ORDER BY` on selected fields. Resolve names against the authorized schema. Reject implicit casts, wildcards, functions, subqueries, joins and additional statements. A text code such as `'01'` requires a text literal. Neither SQL syntax nor `DISTINCT` authorizes disclosure.
 
-The parser, exact CLI transport and execution backend remain open. The [blind interface evaluation](DS-00012-observed-evaluation.md "DS-00012") is required before qualification. Its pipeline comparator is confined to the experiment.
+Freeze the proposed transport and limits below with the parser and backend comparison before implementation. The [blind interface evaluation](DS-00012-observed-evaluation.md "DS-00012") is required before qualification. Its pipeline comparator is confined to the experiment.
 
 ## Current contract
 
@@ -183,7 +183,7 @@ Two qualifying events for one participant contribute two events and one affected
 
 ### Request size for an agent
 
-An illustrative JSON envelope carries the selected SQL syntax for the visit question. The envelope and version number are proposals.
+The proposed version 2 data envelope carries a single restricted SQL statement on standard input. The CLI does not accept it yet.
 
 ```json
 {"version":2,"command":{"op":"query","sql":"SELECT DISTINCT AVISIT, AVISITN FROM ADLB WHERE PARAMCD = 'ALT' ORDER BY AVISITN, AVISIT","output":"values"}}
@@ -198,6 +198,20 @@ An illustrative JSON envelope carries the selected SQL syntax for the visit ques
 Measured in tokens with `tiktoken 0.12.0` and `o200k_base`. Both full requests use minified JSON with the same version, operation and output setting. Replace the dataset, projection, predicates, distinct and ordering fields with one `sql` field. Use single spaces between SQL words and after commas. For the first row use `SELECT AEDECOD, AESEV FROM ADAE WHERE TRTEMFL = 'Y'`. The SQL variant is hypothetical even for that row.
 
 Compare the first two columns for equivalent requests. Bare SQL omits the envelope and delivery choice. These counts exclude tool definitions, prompts, shell wrappers, responses and retries. Other tokenizers can differ. In the agent assessment, measure total tokens and successful completion per task, including repairs after a rejected query.
+
+### Protocol and references
+
+Use one version 2 public query syntax. Require `version`, `command`, `op` (`query` or `validate`) and `sql`. Permit optional `output` and `result_ref` only. Reject unknown or duplicate keys and mixed version 1 fields. The structured examples describe the internal plan. The blind pipeline adapter targets the same plan and policy in the harness only.
+
+The trusted adapter attaches a durable submission identity outside the JSON as described in the [delivery contract](DS-00011-observed-sets.md "DS-00011"). A request literal, SQL hash or agent-supplied ID cannot establish retry identity.
+
+Use a bound dataset name in `FROM` without a reference. For refinement require both the reserved source `FROM RESULT_REF` and one opaque `result_ref` alongside `sql`. Resolve the server-held recipe, caller, version, current audience, source revision and grants before planning. Never treat the token as SQL or accept client-supplied ancestry. Storage recipe numbers and wire versions are distinct. Existing recipes 1 and 3 both belong to v1. Use a disjoint recipe family for v2 and verify every ancestor. A reference preserves its projection and predicates. Projecting away an input cannot erase a dependency or revive a dropped field.
+
+| Requested route | Required behavior |
+| --- | --- |
+| Managed v1 equality with explicit subject compute authority | Preserve the opaque reference and v1 refinement under current grants. Deny rows for both parent and descendant. The manual trial-design exception cannot expose subject fields. |
+| Protected v2 validation, reference or values | Reject a direct or inherited subject predicate before scanning, even on a narrower projection, an empty selection or an otherwise authorized reference. Recheck all ancestors before optimization. |
+| Either protocol with a foreign or unknown recipe version | Deny before execution. No conversion, implicit retry or fallback. Test both directions and a subject restriction buried in a same-version test recipe. |
 
 ### Request rules
 
@@ -239,7 +253,7 @@ No implicit date parsing, locale conversion, case folding, string-to-number conv
 
 ### Failure and resource limits
 
-Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. Specify and test bounds for predicates, distinct keys, memory, elapsed time and output bytes before enabling the extension.
+Preserve [version 1 errors](../../src/gateway/mod.rs). For SQL use the [validation and disclosure decisions](DS-00015-disclosure-risk-matrix.md "DS-00015") to separate parsing, unsupported operations and safe type feedback from clinical denials. Assess the full query before execution and its proposed reply before delivery. Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. For the synthetic pilot propose hard maxima of 64 KiB input, 32 total nodes, 32 equalities across the expanded plan, 16 projected fields, 16 order keys, 10,000 distinct tuples, 128 MiB working memory, 10 seconds and 1 MiB serialized output. Apply the stricter of these and all workspace limits, including row and source byte budgets. Include private support sets and sort buffers. Test each boundary and one beyond on candidate backends before freezing these choices. Prohibit uncontrolled spill. Treat a data-dependent limit failure as a possible disclosure.
 
 ## Multi-dataset queries
 

@@ -17,9 +17,9 @@ An agent can ask a new read-only question about SDTM or ADaM and refine it using
 ## Acceptance
 
 - Discover distinct clinical dimensions, then use a discovered value to obtain an authorized relationship in a deterministic order. Demonstrate a permitted value missing from the supplied definitions. Keep codes, labels and missing values distinguishable.
-- Reuse the same typed plan for validation and execution across supported interfaces. Preserve version 1 queries and protected references. Never imply that validation confirms a match.
-- Deny unauthorized actions, direct or inherited subject restrictions, unsafe combinations and output that could reveal patient information. Test empty results, repeated calls, policy changes, audit failure and earlier releases.
-- Keep definitions, permissions and observed results separate. Require review of the existing disclosure restrictions before enabling any new visible output.
+- Reuse the same typed plan for validation and execution across supported interfaces. Preserve version 1 compute-only subject references under explicit grants. Reject cross-version references in both directions. Never imply that validation confirms a match.
+- In v2 deny unauthorized actions, direct or inherited subject restrictions in every mode, unsafe combinations and output that could reveal patient information. Test empty results, repeated calls, policy changes, audit failure and earlier releases.
+- Keep definitions, permissions and observed results separate. Require the [successor decision](../../decisions/D-00003-controlled-observations.md "D-00003") and its policy approvals before model-visible observations.
 - Verify usefulness and disclosure independently on held-out synthetic cases. Keep reporting, statistical calculations and arbitrary program execution outside the engine.
 
 - [Authorize clinical query actions and results](../../design/DS-00011-observed-sets.md "DS-00011")

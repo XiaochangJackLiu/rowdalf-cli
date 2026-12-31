@@ -30,6 +30,8 @@ Rowdalf resolves the effective OS identity and the account home. Retain the prin
 
 The CLI enforces the [disclosure policy](../design/DS-00004-disclosure-policy.md "DS-00004") on its own interfaces. It enforces permissions, validates revisions, records decisions and keeps patient-level information out of every model-facing route. The proposed [query design](../design/DS-00011-observed-sets.md "DS-00011") evaluates permitted actions, field combinations and results. No definition, profile or package confers disclosure authority. The SCE or separate execution gateway runs reviewed programs. Shell isolation remains an independent [deployment assessment](../features/F-00005/F-00005-shell-isolation.md "F-00005").
 
+**Shared disclosure history.** Account storage controls local configuration and source identity. The [delivery contract](../design/DS-00011-observed-sets.md "DS-00011") requires one protected, serialized history for everyone able to combine answers. A new account, alias, cut or source registration never resets that history. A deployment that cannot enforce that boundary must withhold observed answers.
+
 ## Request path
 
 1. Resolve the supplied path relative to the caller's working directory or a trusted adapter's fixed base. Accept an absolute path directly. When paths are sensitive, let the adapter bind an approved logical alias without revealing the physical path to the model.

@@ -1,13 +1,26 @@
 ---
 name: docbokki
-description: Register and review Architecture, Features, Designs, Decisions and Terms as Markdown documents in Git. Use when a change needs stable document links, traceable implementation evidence, or exact-version approval.
+description: Register and review linked Markdown records in Git. Use for Architecture, Features, Designs, Decisions, Terms, acceptance evidence and exact-version approval. In planning-enabled projects, inspect Roadmap priorities and Milestone scope and readiness.
 license: MIT
 metadata:
-  version: "0.3.3"
-compatibility: Requires Git with full history and docbokki 0.3.3 on PATH. Use CPython 3.13.5 or later in the 3.13 series.
+  version: "0.4.0"
+compatibility: Requires Git with full history and CPython 3.13.5 or later in the 3.13 series. Use docbokki 0.4.0 for both standard and planning-enabled registers.
 ---
 
-Use the installed `docbokki` console command from the target Git worktree. The commands below are subcommands of `docbokki`. Install the matching CLI by running `uv tool install --python 3.13 .` from the root of the docbokki source checkout, or install its wheel. Confirm the version with `docbokki --version`.
+Run commands from the target Git worktree. In docbokki’s own repository, use `uv run --locked docbokki` in place of `docbokki` throughout this guide.
+
+Install the matching CLI and confirm its version.
+
+```sh
+uv tool install --python 3.13 'docbokki==0.4.0'
+docbokki --version
+```
+
+To install the matching 0.4.0 skill for Codex in a consuming project, run the following from that project’s root.
+
+```sh
+gh skill install XiaochangJackLiu/docbokki docbokki@v0.4.0 --allow-hidden-dirs --agent codex
+```
 
 For a new project, run `docbokki init --dry-run` and then `docbokki init` from the Git worktree root. Open `docs/index.md` for the generated document index and commit the three scaffold files. Existing `records/` registers keep their original paths and receipts. For a CRLF error in an existing register, follow the [LF checkout procedure](references/records.md#lf-checkouts-and-existing-registers). If initialization reports a conflict, inspect the named files before changing anything.
 
@@ -20,8 +33,20 @@ For a new project, run `docbokki init --dry-run` and then `docbokki init` from t
 | Design (DS) | Describe a concrete implementation solution. Every standalone Design lives in the global `design/` directory and links to one or more affected Features. |
 | Decision (D) | Explain why an option was selected, which alternatives were considered and the trade-offs. |
 | Term (T) | Define a canonical project term in its specific context. Link uses of the term to that definition. |
+| Roadmap (R, planning enabled) | Order outcomes under Now, Next and Later. |
+| Milestone (M, planning enabled) | Set a goal and list the Features that count toward it. |
 
 A GitHub pull request links a Feature to code review or delivery. The register stores its URL on the Feature.
+
+## Review a plan
+
+Confirm every checkout and CI uses a CLI that supports register version 3. Enable planning only when the project has chosen to upgrade its register.
+
+1. Read `docbokki roadmap --json` for the selected [Roadmap](references/records.md#roadmaps) and priorities. A plain outcome has no bound Milestone. Use `docbokki list` to find registered Milestones even when the Roadmap has no links to them.
+2. Run `docbokki milestone ID --json` for the [Milestone](references/records.md#milestones). Check `revision` and `dirty` before reporting progress. Follow the member IDs with `docbokki show ID` to verify evidence and approval receipts.
+3. Report outstanding IDs from `outstanding_ids`. When `ready_for_review` is true, report that the goal awaits maintainer review. An empty scope cannot be ready. Only record completion after a maintainer explicitly confirms the goal and reviewed commit.
+
+In docbokki’s own checkout, try `uv run --locked docbokki milestone M-00001 --json` to inspect the 0.4 scope. Use the target project’s own IDs elsewhere.
 
 ## Work with records
 

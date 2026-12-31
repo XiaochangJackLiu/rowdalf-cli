@@ -24,9 +24,14 @@ Measure whether the agent can write useful programs from approved dataset eviden
 
 - Give a fresh agent the exact installed skill, a permitted study location and an unfamiliar task. Require the agent to choose its own live CLI calls. Keep answer keys, all unapproved observations and trusted execution outputs inaccessible. Record package hashes, tools, policies, configuration versions and platform privately before the attempt.
 - Compare the same exploratory laboratory task with and without authorized query results. Score the reusable program, support for current-cut claims and recovery after denial independently. Each session has one AI participant and no coaching. Independent reviewers verify the reference and disclosure evidence. Defer the separate comparison of prose and structured definitions. Evaluate correctness against the evidence available in each arm. Score justified uncertainty separately from incorrect or incomplete work.
-- In a later study, include dataset construction from SDTM, a table and figure, a listing and interactive application, and a new study cut. Review programs before trusted execution. Compare against an independent reference, including ordering, denominators, missing values, repeated events and subjects without events. A shared mistake across two R implementations is still a failure.
 - Check all enabled model inputs, including tool results, retrieval, memory, diagnostics and visual inputs. Use paired synthetic replay, a seeded detection control and a review of unexpected differences. A confirmed unauthorized disclosure blocks qualification regardless of task success. Document untested channels and distinguish restricted CLI access from [shell isolation](../F-00005/F-00005-shell-isolation.md "F-00005").
 - Report operator effort, performance by task, unsupported claims, necessary interventions, disclosure findings and limitations separately. Publish only reviewed summaries. Follow the [evaluation plan](../../plans/phase-2.md) when choosing the pilot and the full run.
+
+## Deferred study
+
+This follow-up is outside the current [milestone](../../milestones/M-00001-controlled-queries.md "M-00001") and its acceptance criteria. In a later study, include dataset construction from SDTM, a table and figure, a listing and interactive application, and a new study cut. Review programs before trusted execution. Compare against an independent reference, including ordering, denominators, missing values, repeated events and subjects without events. A shared mistake across two R implementations is still a failure.
+
+## Related designs
 
 - [Decide which study facts may reach an agent](../../design/DS-00004-disclosure-policy.md "DS-00004")
 

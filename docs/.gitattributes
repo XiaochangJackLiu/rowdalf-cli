@@ -6,3 +6,5 @@ decisions/D-*-*.md text eol=lf
 terms/T-*-*.md text eol=lf
 architecture/A-*-*.md text eol=lf
 design/DS-*-*.md text eol=lf
+roadmaps/R-*-*.md text eol=lf
+milestones/M-*-*.md text eol=lf
