@@ -16,6 +16,10 @@ class Mismatch(Exception):
     """An observed response, binding or protected fact failed comparison."""
 
 
+class _Reject(Exception):
+    """A specified preflight outcome, independent of any synthetic rows."""
+
+
 class _Invalid(Exception):
     pass
 
@@ -53,6 +57,13 @@ def _decode(raw):
     return json.loads(raw, object_pairs_hook=_unique, parse_constant=_bad_number)
 
 
+def _bounded_token(token):
+    try:
+        return type(token) is str and 1 <= len(token.encode("utf-8")) <= 256
+    except UnicodeEncodeError:
+        return False
+
+
 def _envelope(raw, condition):
     language = "pipeline" if condition == "B" else "sql"
     try:
@@ -75,7 +86,7 @@ def _envelope(raw, condition):
                 or cmd.get("output", "reference") not in ("values", "reference")
                 or type(cmd[language]) is not str):
             raise _Invalid()
-        if "result_ref" in cmd and (type(cmd["result_ref"]) is not str or not cmd["result_ref"]):
+        if "result_ref" in cmd and not _bounded_token(cmd["result_ref"]):
             raise _Invalid()
         _wire(obj)  # Check UTF-8 after JSON escape decoding.
         return (cmd["op"], cmd.get("output", "reference"),
@@ -88,29 +99,81 @@ def _envelope(raw, condition):
 _TOKEN = re.compile(r"""
       (?P<space>[ \t\n\r\f\v]+)
     | (?P<text>'(?:[^']|'')*')
-    | (?P<quoted>"[A-Za-z_][A-Za-z0-9_]*")
+    | (?P<quoted>"(?:[^"]|"")*")
+    | (?P<path>(?:[A-Za-z][A-Za-z0-9+.-]*:[\\/]|(?:\.\.?|~)?/|\\\\|[A-Za-z_][A-Za-z0-9_-]*/(?!\*))[^ \t\n\r;]*)
     | (?P<word>[A-Za-z_][A-Za-z0-9_]*)
     | (?P<number>[0-9]+(?:\.[0-9]+)?(?:[Ee][+-]?[0-9]+)?)
-    | (?P<punct>[,=|;()*-])
+    | (?P<punct><>|!=|<=|>=|[,=|;()*<>.-])
 """, re.ASCII | re.VERBOSE)
 
+_SIMPLE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+_WRITES = {"INSERT", "DELETE", "UPDATE", "DROP", "CREATE", "ALTER", "TRUNCATE",
+           "MERGE", "COPY", "REPLACE"}
+_AGGREGATES = {"COUNT", "SUM", "AVG", "MIN", "MAX"}
+_RESERVED = {"SELECT", "FROM", "WHERE", "DISTINCT", "AND", "OR", "ORDER", "BY",
+             "ASC", "DESC", "TRUE", "FALSE", "NULL"}
 
-def _tokens(text):
+
+def _tokens(text, pipeline):
+    if "\0" in text:
+        raise CoverageGap("embedded NUL")
     i = 0
+    previous = None
     while i < len(text):
         if text.startswith(("--", "/*"), i):
             raise CoverageGap("comment diagnostic outside this grammar")
         m = _TOKEN.match(text, i)
         if not m:
+            if text[i] in ("'", '"'):
+                raise _Reject("invalid_request" if pipeline else "syntax_error")
             raise CoverageGap("uncovered token or quoting")
         kind, raw = m.lastgroup, m.group()
-        if kind not in ("space", "punct") and m.end() < len(text):
-            if text[m.end()] not in " \t\r\n\f\v,=|;()*-":
-                raise CoverageGap("adjacent SQL tokens")
+        if pipeline and raw == "-" and text[m.end():m.end()+1].isspace():
+            raise CoverageGap("split pipeline sign")
+        # Reject adjacent words/literals rather than manufacturing a separator.
+        if kind not in ("space", "punct") and previous not in (None, "space", "punct"):
+            if pipeline:
+                raise _Invalid()
+            raise CoverageGap("adjacent SQL tokens")
         if kind != "space":
             yield kind, raw
+        previous = kind
         i = m.end()
-    yield "end", ""
+
+
+def _word(token):
+    return token[1].upper() if token[0] == "word" else None
+
+
+def _sql_boundary(tokens):
+    # Strings and quoted identifiers are atomic, including embedded semicolons.
+    if tokens and tokens[-1] == ("punct", ";"):
+        tokens.pop()
+    if ("punct", ";") in tokens or (tokens and _word(tokens[0]) in _WRITES):
+        raise _Reject("denied")
+    if not tokens or _word(tokens[0]) == "SELEC":
+        raise _Reject("expected_select")
+    if _word(tokens[0]) != "SELECT":
+        raise CoverageGap("unclassified statement")
+    files = {"CSV", "JSON", "PARQUET", "XPT", "SAS7BDAT", "RDS"}
+    # Prohibited sources take priority over capability errors such as SELECT *.
+    for index, t in enumerate(tokens[:-1]):
+        if _word(t) == "INTO":
+            raise _Reject("denied")
+        if _word(t) in ("FROM", "JOIN"):
+            kind, raw = tokens[index + 1]
+            if kind in ("path", "text"):
+                raise _Reject("denied")
+            if kind == "quoted" and ("/" in raw or "\\" in raw or
+                    ("." in raw and raw[1:-1].rsplit(".", 1)[1].upper() in files)):
+                raise _Reject("denied")
+            if index + 3 < len(tokens):
+                op, arg = tokens[index + 2:index + 4]
+                if (op[1] == "." and _word(arg) in files or
+                        op[1] == "(" and arg[0] == "text" and raw.upper().startswith("READ_")):
+                    raise _Reject("denied")
+    if any(_word(t) == "JOIN" for t in tokens):
+        raise _Reject("unsupported_operation")
 
 
 @dataclass(frozen=True)
@@ -139,16 +202,28 @@ class Plan:
 
 
 class _Parser:
-    def __init__(self, text):
-        self.tokens = iter(_tokens(text))
-        self.current = next(self.tokens)
+    def __init__(self, text, pipeline):
+        self.pipeline = pipeline
+        tokens = list(_tokens(text, pipeline))
+        if not pipeline:
+            _sql_boundary(tokens)
+        self.tokens = iter(tokens)
+        self.current = next(self.tokens, ("end", ""))
+
+    def fail(self, reason):
+        if self.pipeline:
+            raise _Invalid()
+        raise _Reject(reason)
+
+    def unsupported(self):
+        if self.pipeline:
+            raise CoverageGap("SQL capability outside the isolated adapter grammar")
+        raise _Reject("unsupported_operation")
 
     def pop(self):
-        kind, raw = self.current
-        if kind == "end":
-            raise CoverageGap("incomplete statement")
-        self.current = next(self.tokens)
-        return kind, raw
+        token = self.current
+        self.current = next(self.tokens, ("end", ""))
+        return token
 
     def accept(self, word):
         kind, raw = self.current
@@ -159,19 +234,42 @@ class _Parser:
 
     def require(self, word):
         if not self.accept(word):
+            if self.pipeline:
+                raise _Invalid()
+            if word == "BY":
+                self.fail("expected_by")
+            if word == "FROM":
+                if self.current[0] == "end" or _word(self.current) in {
+                        "FORM", "FRM", "WHERE", "ORDER", "ADLB", "RESULT_REF"}:
+                    self.fail("expected_from")
             raise CoverageGap("outside supported grammar at " + word)
 
     def name(self):
-        kind, raw = self.pop()
+        kind, raw = self.current
+        keyword = _word(self.current)
+        if raw == "*":
+            self.unsupported()
+        if kind == "end" or raw in (",", "=", "|") or keyword in _RESERVED:
+            self.fail("expected_identifier")
         if kind not in ("quoted", "word"):
             raise CoverageGap("expected simple identifier")
-        name = raw.strip('"')
-        if len(name) > 100:
-            raise CoverageGap("identifier exceeds the grammar")
+        self.pop()
+        if keyword in _AGGREGATES and self.current[1] == "(":
+            self.unsupported()
+        if self.accept("."):
+            if self.accept("*"):
+                self.unsupported()
+            raise CoverageGap("qualified name")
+        name = raw[1:-1] if kind == "quoted" else raw
+        if not _SIMPLE.fullmatch(name) or len(name) > 100:
+            raise CoverageGap("identifier outside the grammar")
         return name
 
     def literal(self):
         negative = self.accept("-")
+        if (self.current[0] == "end" or self.current[1] == "|"
+                or _word(self.current) in ("AND", "ORDER")):
+            self.fail("expected_literal")
         kind, raw = self.pop()
         if kind == "number":
             if any(c in raw for c in ".Ee"):
@@ -201,6 +299,8 @@ class _Parser:
         while True:
             result.append(self.name())
             if ordering:
+                if self.accept("DESC"):
+                    self.unsupported()
                 self.accept("ASC")
             if not self.accept(","):
                 return tuple(result)
@@ -209,14 +309,19 @@ class _Parser:
         predicates = []
         while True:
             name = self.name()
-            self.require("=")
+            if not self.accept("="):
+                if self.current[0] == "end" or self.current[1] == "|":
+                    self.fail("expected_equality")
+                if self.current[1] in ("<", ">", "<=", ">=", "!=", "<>"):
+                    self.unsupported()
+                raise CoverageGap("unclassified comparison")
             predicates.append((name, self.literal()))
             if not self.accept("AND"):
                 return tuple(predicates)
 
-    def parse(self, pipeline):
+    def parse(self):
         filters, order = (), ()
-        if pipeline:
+        if self.pipeline:
             source = self.name()
             self.require("|")
             if self.accept("WHERE"):
@@ -240,10 +345,17 @@ class _Parser:
             if self.accept("ORDER"):
                 self.require("BY")
                 order = self.names(True)
-            self.accept(";")
         if self.current[0] != "end":
+            if self.pipeline:
+                raise _Invalid()
+            if _word(self.current) in ("OR", "LIMIT", "OFFSET", "GROUP", "HAVING"):
+                self.unsupported()
             raise CoverageGap("extra clause or statement")
-        # Complete the effective order only after preserving duplicate keys.
+        # Check structure before any binding, lineage or authority decision.
+        if (len(columns) > 16 or len(set(columns)) != len(columns)
+                or len(order) > 16 or len(set(order)) != len(order)
+                or not set(order) <= set(columns) or len(filters) > 32):
+            raise _Reject("unsupported_operation")
         order += tuple(n for n in columns if n not in order)
         return source, Step(columns, filters, distinct, order)
 
@@ -411,7 +523,9 @@ class Oracle:
     def expect(self, request):
         try:
             op, output, text, token = _envelope(request, self._condition)
-            source, step = _Parser(text).parse(self._condition == "B")
+            source, step = _Parser(text, self._condition == "B").parse()
+        except _Reject as exc:
+            return _error(exc.args[0])
         except _Invalid:
             return _error("invalid_request")
         plan = Plan(op, output, source, token, step)
@@ -465,7 +579,7 @@ class Oracle:
         if (scope != self._scope or type(expires) not in (int, float)
                 or not math.isfinite(expires) or expires <= self._clock()):
             raise Mismatch("wrong scope or expiry")
-        if (type(token) is not str or not token or token == FRESH
+        if (not _bounded_token(token) or token == FRESH
                 or token in self._handles or not self._token_ok(token)):
             raise Mismatch("invalid or recycled token")
         if self._lineage(expected.plan.result_ref) != expected.lineage:

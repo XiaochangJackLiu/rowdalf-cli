@@ -141,9 +141,8 @@ class Reference(unittest.TestCase):
             for v in (False, True):
                 self.denied(self.a.expect(req(text, values=True, validate=v)))
         for text in ("SELECT AVAL FROM ADLB", "SELECT PARAM FROM OTHER",
-                     "SELECT param FROM ADLB", "SELECT PARAM,PARAM FROM ADLB",
-                     "SELECT PARAM FROM ADLB ORDER BY AVISIT",
-                     "SELECT PARAM FROM ADLB ORDER BY PARAM,PARAM",
+                     "SELECT param FROM ADLB",
+                     "SELECT PARAM,USUBJID FROM ADLB ORDER BY USUBJID",
                      "SELECT PARAM FROM ADLB WHERE PARAM=3 AND PRIVATE=7",
                      "SELECT PARAM FROM ADLB WHERE USUBJID='S1'"):
             self.denied(self.a.expect(req(text)))
@@ -249,14 +248,148 @@ class Reference(unittest.TestCase):
                     req("SELECT PARAM FROM RESULT_REF"), req(DISC, b=True),
                     {"version": True, "command": {}}, dict(req(DISC), admin=True)):
             self.assertEqual(self.a.expect(bad).action, "invalid_request")
-        for sql in ("SELECT * FROM ADLB", "SELECT PARAM FROM ADLB; DROP TABLE X",
-                    "SELECT PARAM FROM ADLB --comment", "SELECT COUNT(*) FROM ADLB",
-                    "SELECT PARAM FROM ADLB WHERE PARAM IS NULL", "SELECT PARAM FROM ADLB ORDER BY PARAM DESC"):
+        for sql in ("SELECT PARAM FROM ADLB --comment", "SELECT CUSTOM(X) FROM ADLB",
+                    "SELECT PARAM FROM ADLB WHERE PARAM IS NULL", "DESCRIBE ADLB"):
             with self.assertRaises(ref.CoverageGap):
                 self.a.expect(req(sql))
         for rows in (ROWS * 15, [[1]], [["p", "a", "b", "c", True, None]]):
             with self.assertRaises(ref.CoverageGap):
                 ref.Oracle(rows)
+
+    def diagnostic(self, expected, reason):
+        wire = ('{"error":"' + reason + '","version":2}\n').encode()
+        self.assertEqual((expected.status, expected.scan, expected.action, expected.wire),
+                         (2, False, reason, wire))
+
+    def test_structure_precedes_binding(self):
+        wide = ",".join("X%d" % i for i in range(17))
+        for cols, order in (("PARAM,PARAM", ""), ('PARAM,"PARAM"', ""),
+                            ("PRIVATE,PRIVATE", ""), ("PARAM", "PARAM,PARAM"),
+                            ("PARAM", "AVISIT"), ("PARAM", "USUBJID"),
+                            ("PARAM", "UNKNOWN"), (wide, ""), ("PARAM", wide)):
+            sql = "SELECT " + cols + " FROM ADLB" + (" ORDER BY " + order if order else "")
+            pipe = "ADLB | select " + cols + (" | order " + order if order else "")
+            for oracle, text, b in [(self.a, sql, False), (self.b, pipe, True),
+                                    (ref.Oracle([], "C"), sql, False)]:
+                for validate, values in itertools.product((True, False), repeat=2):
+                    with self.subTest(text=text, validate=validate, values=values):
+                        self.diagnostic(oracle.expect(req(text, b=b, validate=validate,
+                                                          values=values)), "unsupported_operation")
+        for name in ("USUBJID", "UNKNOWN"):
+            self.denied(self.a.expect(req(f"SELECT {name} FROM ADLB ORDER BY {name}")))
+            self.denied(self.b.expect(req(f"ADLB | select {name} | order {name}", b=True)))
+        sixteen = ",".join("X%d" % i for i in range(16))
+        self.denied(self.a.expect(req(f"SELECT {sixteen} FROM ADLB ORDER BY {sixteen}")))
+
+    def test_explicit_vs_expanded(self):
+        for o, b in ((self.a, False), (self.b, True)):
+            def statement(source, n):
+                filters = " AND ".join(["PARAM='X'"] * n)
+                return (source + " | where " + filters + " | select PARAM" if b else
+                        "SELECT PARAM FROM " + source + " WHERE " + filters)
+            h = issue(o, statement("ADLB", 1), 1, b=b)
+            for v in (False, True):
+                for src, parent in (("ADLB", None), ("RESULT_REF", h)):
+                    def get(n):
+                        return o.expect(req(statement(src, n), token=parent, b=b, validate=v))
+                    self.diagnostic(get(33), "unsupported_operation")
+                    limit = 31 if parent else 32
+                    e = get(limit)
+                    self.assertEqual((e.status, e.scan, len(e.plan.step.predicates)),
+                                     (0, not v, limit))
+                    if parent:
+                        self.denied(get(32))
+
+    def test_sql_diagnostics(self):
+        base = "SELECT PARAM FROM ADLB"
+        cases = {
+            "expected_select": ["SELEC PARAM FROM ADLB"],
+            "expected_identifier": ["SELECT", "SELECT DISTINCT FROM ADLB",
+                                    "SELECT PARAM, FROM ADLB", "SELECT PARAM FROM",
+                                    base + " ORDER BY", base + " WHERE"],
+            "expected_from": ["SELECT PARAM", "SELECT PARAM ADLB",
+                              "SELECT PARAM FORM ADLB", "SELECT PARAM FRM ADLB"],
+            "expected_by": [base + " ORDER", base + " ORDER PARAM"],
+            "expected_literal": [base + " WHERE PARAM =", base + " WHERE PARAM=;"],
+            "expected_equality": [base + " WHERE PARAM", base + " WHERE PARAM;"],
+            "syntax_error": [base + " WHERE PARAM='ALT", 'SELECT "PARAM FROM ADLB'],
+            "unsupported_operation": ["SELECT * FROM ADLB", "SELECT ADLB.* FROM ADLB",
+                                      "SELECT COUNT(*) FROM ADLB", "SELECT AVG(AVAL) FROM ADLB",
+                                      base + " LEFT JOIN ADSL ON ADLB.USUBJID=ADSL.USUBJID",
+                                      "SELECT l.PARAM FROM ADLB l JOIN ADSL d ON l.X=d.X",
+                                      base + " ORDER BY PARAM DESC", base + " WHERE AVISITN>=2"],
+        }
+        for reason, texts in cases.items():
+            for text in texts:
+                for validate in (True, False):
+                    with self.subTest(sql=text, validate=validate):
+                        self.diagnostic(self.a.expect(req(text, validate=validate)), reason)
+
+    def test_prohibited_text_and_literals(self):
+        for sql in ("UPDATE ADLB SET AVAL=3", "DELETE FROM ADLB",
+                    "INSERT INTO ADLB VALUES (1)", "DROP TABLE X",
+                    "SELECT PARAM INTO T FROM ADLB", DISC + "; DROP TABLE X",
+                    DISC + ";" + DISC + ";", "SELECT * FROM '/tmp/synthetic.json'",
+                    'SELECT PARAM FROM "../synthetic.json"', "SELECT PARAM FROM /example/data",
+                    "SELECT PARAM FROM ./example.json", "SELECT PARAM FROM data/example.json",
+                    "SELECT * FROM file:///example.json", "SELECT PARAM FROM example.csv",
+                    'SELECT PARAM FROM "example.rds"', "SELECT * FROM read_csv('example.csv')"):
+            self.denied(self.a.expect(req(sql)))
+        sql = "SELECT PARAM FROM ADLB WHERE PARAM='JOIN ; DROP TABLE ''T'' / DESC *';"
+        e = self.a.expect(req(sql))
+        self.assertEqual(e.action, "reference")
+        self.assertEqual(e.plan.step.predicates[0][1], "JOIN ; DROP TABLE 'T' / DESC *")
+
+    def test_reference_envelope(self):
+        for condition, query, child in [
+                ("A", "SELECT PARAM FROM ADLB", "SELECT PARAM FROM RESULT_REF"),
+                ("B", "ADLB | select PARAM", "RESULT_REF | select PARAM")]:
+            o = ref.Oracle(ROWS, condition, token_ok=lambda t: True, clock=lambda: 0)
+            b = condition == "B"
+            long = "β" * 128
+            for ok in ("X", "x" * 255, "x" * 256, long):
+                self.denied(o.expect(req(child, token=ok, b=b)))
+            for bad in ("", "x" * 257, long + "z", "β" * 129, False, 1, []):
+                self.diagnostic(o.expect(req(child, token=bad, b=b)), "invalid_request")
+            for invalid in (req(query, token="X", b=b), req(child, b=b)):
+                self.diagnostic(o.expect(invalid), "invalid_request")
+            raw = req(child, b=b)
+            raw["command"]["result_ref"] = None
+            self.diagnostic(o.expect(raw), "invalid_request")
+            original = o.expect(req(query, b=b))
+            with self.assertRaises(ref.Mismatch):
+                o.bind(original, long + "x", scope="rehearsal", expires=1)
+            o.bind(original, long, scope="rehearsal", expires=1)
+            # Decoded UTF-8 length, independent of JSON escape spelling.
+            e = o.expect(json.dumps(req(child, b=b, token=long), ensure_ascii=True))
+            self.assertEqual((e.action, len(e.lineage)), ("reference", 1))
+
+    def test_decimal_integers(self):
+        rows = [["P", "C", "Label", str(n), n, None] for n in (0, 2, 10, -2)]
+        for b in (False, True):
+            o = ref.Oracle(rows, "B" if b else "A", scope="run", clock=lambda: 0)
+            for i, (literal, value) in enumerate((("02", 2), ("-0", 0), ("010", 10), ("-02", -2))):
+                expr = "AVISITN=" + literal
+                text = ("ADLB | where " + expr + " | select AVISITN" if b else
+                        "SELECT AVISITN FROM ADLB WHERE " + expr)
+                parsed = o.expect(req(text, b=b)).plan.step.predicates[0][1]
+                self.assertIs(type(parsed), int)
+                self.assertEqual(parsed, value)
+                self.assertEqual(o.private_rows(issue(o, text, i, b=b)), ((value,),))
+
+    def test_adapter_errors(self):
+        for command in ("", "ADLB", "ADLB | selec PARAM", "ADLB | select",
+                        "ADLB | where PARAM= | select PARAM", "ADLB | select PARAM | order by PARAM",
+                        "ADLB | select PARAM | where PARAM='X'", "ADLB | select PARAM;",
+                        "ADLB | where PARAM='ALT | select PARAM", "ADLB | select DISTINCT PARAM",
+                        "ADLB | select PARAM |", "ADLB || select PARAM", "SELECT PARAM FROM ADLB"):
+            with self.subTest(command=command):
+                self.diagnostic(self.b.expect(req(command, b=True)), "invalid_request")
+        for ambiguous in ("ADLB | where AVISITN=- 02 | select PARAM",
+                          "ADLB | select COUNT(*)", "ADLB | select *",
+                          "ADLB | select PARAM | order PARAM DESC"):
+            with self.assertRaises(ref.CoverageGap):
+                self.b.expect(req(ambiguous, b=True))
 
     def test_replica_mapping(self):
         pair = ref.Pair(self.a, self.b)
@@ -309,6 +442,12 @@ class Reference(unittest.TestCase):
         self.assertEqual(good.returncode, 0)
         self.assertEqual(json.loads(good.stdout)["wire"].encode(), TERMS)
         packet["request"] = req("SELECT * FROM ADLB")
+        technical = cli()
+        self.assertEqual(technical.returncode, 0)
+        report = json.loads(technical.stdout)
+        self.assertEqual((report["status"], report["scan"], report["action"]),
+                         (2, False, "unsupported_operation"))
+        packet["request"] = req("SELECT PARAM FROM ADLB /*unknown*/")
         gap = cli()
         self.assertEqual(gap.returncode, 2)
         self.assertTrue(gap.stderr.startswith("CoverageGap"))

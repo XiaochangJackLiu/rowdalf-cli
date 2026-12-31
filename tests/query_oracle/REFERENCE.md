@@ -50,8 +50,35 @@ A `Mismatch` is a failed comparison. A `CoverageGap` means no reliable compariso
 ## Coverage and conventions
 
 - DS-00012 lines 28–33 and 61–71 define the comparison. A and C use restricted SQL, B uses the experimental pipeline. All three conditions have the extra synthetic reference grant requested for this exercise. Only A and B can query or validate visible values. C denies both before scanning.
-- DS-00013 lines 40–46 and 202–271 govern input, refinement, order and bounds. The parser covers one named source, exact simple ASCII names up to 100 bytes, optional double quotes, mixed-case keywords, projection with or without distinct, AND of field-equals-literal predicates and ascending projected keys. SQL permits a final semicolon. B uses source, optional where, select or distinct, optional order separated by pipes. Strings use doubled single quotes. Integer/text conversions are forbidden. Boolean and real literals cannot match these four fields. The evaluator treats decimal and exponent notation as real even for integral values. Unsupported syntax or uncertain diagnostic mapping, including comments, joins, functions, wildcards, extra statements, descending keys and out-of-range numbers, raises CoverageGap.
+- DS-00013 lines 40–46 and 202–271 govern input, refinement, order and bounds. The parser covers one named source, exact simple ASCII names up to 100 bytes, optional double quotes, mixed-case keywords, projection with or without distinct, AND of field-equals-literal predicates and ascending projected keys. SQL permits a final semicolon. B uses source, optional where, select or distinct, optional order separated by pipes. Strings use doubled single quotes. Integer/text conversions are forbidden. Boolean and real literals cannot match these four fields. The evaluator treats decimal and exponent notation as real even for integral values. Both interfaces read integer digits in base ten. The literals `02` and `-0` represent exactly 2 and 0. Quoted text `'02'` retains its leading zero.
 - Both interfaces allow projection, filtering and ordering on PARAMCD, PARAM, AVISIT and AVISITN. Each child uses only retained fields. Every ancestor's projection and predicates remain dependencies. No values from references. No subject targeting. Missing values never match. Text sorts by UTF-8 bytes, integers numerically, missing last. Remaining projected keys break ties. The limits are 64 KiB per envelope, 32 total nodes, 32 combined equalities, 16 projected fields and order keys, 100 rows and distinct tuples, 1 MiB source and reply for this profile. Oversize fixtures are gaps. The actual Dataset-JSON file size, decoder, time and memory require external verification.
 - DS-00011 lines 109–126, DS-00015 lines 34–46 and DS-00016 lines 333–426 govern validation and delivery. Assume the routine whole-class assurance is independently verified before invoking this profile. Discovery requires distinct PARAMCD, PARAM in projection order with no predicates. Visits requires distinct AVISIT, AVISITN ordered by AVISITN then AVISIT with exactly one PARAMCD text equality. Unknown and externally supplied codes are valid. Empty visits are authorized. Empty discovery is withheld. Values check all keys and descriptors, then at least two distinct contributors per returned tuple after filtering. A faulty input exercises isolated post-scan withholding. A missing prior assurance or protected status difference is outside this routine profile.
 - Validation reports only explicit predicates in order. PARAMCD is declared or absent from the released list independently of row membership. Every other field or unavailable list is unverified. Validation never scans, issues a handle or confirms delivery. Reference queries scan even on zero matches.
-- The designs do not prescribe every response spelling. The rehearsal uses sorted compact UTF-8 JSON with LF, status 0 for success, 2 for invalid_request, expected_text or expected_integer, and 3 for denied. Duplicate fields, repeated or hidden order keys, missing authority and over-budget expanded plans are modeled as denied. Invalid envelope structure and inconsistent RESULT_REF placement use invalid_request. These wire conventions and token format should be frozen independently before scoring.
+
+## Rehearsal diagnostics
+
+The wire choices below are conventions for the independent synthetic comparison. DS-00013 and DS-00015 separate structural errors from disclosure decisions. The exact spelling of each repair is specific to this exercise. **Rejections are not assessed as product policy.** A match checks only the predicted observable status, exact response and scan flag. A denial alone says nothing about the internal reason, protected grade, evidence or review eligibility.
+
+Use status 0 for success. Every error is sorted compact UTF-8 JSON followed by one LF, for example `{"error":"unsupported_operation","version":2}\n`. Preflight errors use no scan. A parser rejection has no executable normalized plan. Compare paired inputs separately when both plans are absent.
+
+| Input | Status | Error |
+| --- | --- | --- |
+| Bad envelope, inconsistent RESULT_REF placement or invalid token length | 2 | invalid_request |
+| Duplicate projections, repeated or non-projected order keys, more than 16 projected fields or order keys, more than 32 explicit equalities in one step | 2 | unsupported_operation |
+| SQL wildcard, common aggregate, join or descending order | 2 | unsupported_operation |
+| SELEC | 2 | expected_select |
+| Missing required field | 2 | expected_identifier |
+| Missing FROM, FORM or FRM in its place | 2 | expected_from |
+| ORDER without BY | 2 | expected_by |
+| Missing scalar after equality | 2 | expected_literal |
+| Predicate ends before the equality operator | 2 | expected_equality |
+| Unclosed SQL quote | 2 | syntax_error |
+| Wrong literal type after visibility and grant checks | 2 | expected_text or expected_integer |
+| Explicit SQL write, multiple statements or recognized path source | 3 | denied |
+| Structurally valid hidden, unknown, subject, dropped or ungranted field, unavailable reference, unapproved shape or expanded plan over budget | 3 | denied |
+
+A reference must be a nonempty string of at most 256 UTF-8 bytes after JSON decoding and must accompany exactly the reserved source. The same byte bound applies to verified issuances even with a custom verifier. An in-bounds unknown token receives ordinary denial. The oracle checks step structure before looking up any handle. A child with 32 equalities and one inherited equality exceeds the protected combined budget. A child with 33 explicit equalities independently exceeds the structural limit.
+
+B accepts the isolated pipeline grammar only. A malformed stage, missing separator or unclosed string yields invalid_request. Duplicate fields, invalid order keys and step limits apply to successfully parsed pipeline steps just as for SQL. SQL-only operators outside the adapter grammar, such as a wildcard or DESC, can be ambiguous at this boundary and raise CoverageGap. Never translate an invalid pipeline into an allowed SQL request.
+
+CoverageGap also covers unclassified syntax, comments, ambiguous comparisons, out-of-range numbers and unsupported literal forms. Use isolated faults for repair checks. Rehearsal coverage does not establish precedence for arbitrary combinations of malformed inputs.
