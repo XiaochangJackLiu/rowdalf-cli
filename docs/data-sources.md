@@ -1,6 +1,6 @@
 # From a dataset path to a reusable clinical definition
 
-**Design walkthrough · proposed Phase 2 behavior.** The examples use synthetic studies. These commands, TOML keys and JSON shapes are design examples. Current binaries still use workspaces. For runnable commands, follow the [current workspace walkthrough](legacy/organization.md) or the [public preview instructions](../README.md).
+**Longer-term source and knowledge walkthrough.** The [Phase 2 scope review](plans/phase-2.md#design-review) separates these ideas from the first query milestone. The examples use synthetic studies. These commands, TOML keys and JSON shapes are design examples. Current binaries still use workspaces. For runnable commands, follow the [current workspace walkthrough](legacy/organization.md) or the [public preview instructions](../README.md).
 
 ## Start with the clinical question
 

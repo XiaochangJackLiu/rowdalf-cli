@@ -31,7 +31,7 @@
 - [F-00019 Register clinical data sources automatically by path](features/F-00019/F-00019-source-registration.md "F-00019") — planned
 - [F-00020 Reuse versioned clinical knowledge across sources](features/F-00020/F-00020-knowledge-packages.md "F-00020") — planned
 - [F-00021 Query and update clinical knowledge with reasons](features/F-00021/F-00021-knowledge-updates.md "F-00021") — planned
-- [F-00023 Disclose observed study information under explicit policy](features/F-00023/F-00023-observed-disclosure.md "F-00023") — planned
+- [F-00023 Query clinical datasets under disclosure policy](features/F-00023/F-00023-observed-disclosure.md "F-00023") — planned
 
 ## Designs
 
@@ -44,8 +44,8 @@
 - [DS-00007 Apply central rules before autonomous study setup](design/DS-00007-organization-policy.md "DS-00007") — draft
 - [DS-00009 Evaluate one agent from study setup to a clinical draft](design/DS-00009-single-agent-pilot.md "DS-00009") — draft
 - [DS-00010 Resolve, share and update clinical knowledge through the agent API](design/DS-00010-knowledge-api.md "DS-00010") — draft
-- [DS-00011 Release an authorized set of observed codes](design/DS-00011-observed-sets.md "DS-00011") — draft
-- [DS-00012 Test whether observed codes improve a laboratory report](design/DS-00012-observed-evaluation.md "DS-00012") — draft
+- [DS-00011 Authorize clinical query actions and results](design/DS-00011-observed-sets.md "DS-00011") — draft
+- [DS-00012 Evaluate exploratory clinical queries](design/DS-00012-observed-evaluation.md "DS-00012") — draft
 
 ## Decisions
 

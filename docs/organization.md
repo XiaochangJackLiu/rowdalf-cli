@@ -1,6 +1,6 @@
 # Organization configuration
 
-**Proposed Phase 2 design.** This guide describes the configuration model for the planned path-based CLI. For the current development build, use the [three-file workspace walkthrough](legacy/organization.md). The TOML below illustrates the new design and cannot be loaded by the current build.
+**Proposed configuration.** The [Phase 2 review](plans/phase-2.md#design-review) prioritizes query behavior. Package and update examples describe later options. This guide describes the configuration model for the planned path-based CLI. For the current development build, use the [three-file workspace walkthrough](legacy/organization.md). The TOML below illustrates the new design and cannot be loaded by the current build.
 
 Rowdalf has **two configuration scopes**. Global settings apply to every directory the current user queries. Source settings supplement those defaults for one directory. For example, two ADaM cuts can share a treatment order while only the interim cut uses a legacy inclusion code.
 
@@ -55,7 +55,9 @@ A narrower restriction wins. A clinical definition cannot grant visibility or co
 
 ### Who authorizes an observed result?
 
-[Observed information](features/F-00023/F-00023-observed-disclosure.md) needs a separate policy decision. The example above grants none. See the [proposed global policy entry and release checks](design/DS-00011-observed-sets.md#who-can-authorize-the-answer). In the proposed workflow a central policy owner could authorize an agent to ask which approved laboratory codes occur across one delivery of `ADLB`. That permission would cover neither an arm-specific subset nor a new cut. Routine queries within the grant can proceed automatically. A source definition, a shared package or an agent update cannot create or extend the grant.
+The central policy owner authorizes [query actions and result delivery](design/DS-00011-observed-sets.md#who-can-authorize-the-answer). The example above grants no observed delivery. For a laboratory dataset the policy might permit filtering by a parameter code and returning distinct visit labels with their order. The agent chooses the parameter at query time. Authorizing that relationship does not authorize a subject filter, a list of outcomes or arbitrary combinations of fields.
+
+Routine queries within policy run autonomously. Clinical definitions, package updates and source-specific knowledge cannot expand permissions. The exact policy syntax is open.
 
 ## Global clinical knowledge
 

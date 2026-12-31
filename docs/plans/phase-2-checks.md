@@ -1,20 +1,21 @@
 # Phase 2 qualification record
 
-**Workspace baseline tested. Independent assessment and source implementation pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
+**Workspace baseline tested. Flexible query results and independent assessment pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
 
 ## What the evidence covers
 
 The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the workspace walkthrough matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
 
-The [source walkthrough](../data-sources.md) illustrates a proposed interface. The checks below provide a regression baseline only. Add new results here with the exact binary, package set, policy and skill revisions when the corresponding implementation exists.
+No result below qualifies the proposed [query extension](../design/DS-00011-observed-sets.md). Record the candidate, policy, skill, platform and fixture versions for each new check.
 
 | Pending evidence | Required comparison |
 | --- | --- |
-| Source identity and migration | Equivalent paths, concurrent first use, long paths, distinct directories, read-only global policy, revoked access and replacement under the same path |
-| Knowledge resolution | One executable with no package and two pinned versions, nested includes, stale dependencies, override conflicts and isolation of sibling sources |
-| Update integrity | Reported and verified human clarification, mandatory reasons, no-op value with stronger evidence, retry, interrupted transaction, withdrawal and audit linkage |
-| [Observed information](../features/F-00023/F-00023-observed-disclosure.md) | Planned. Verify authorized output, equivalent replies for protected changes, default withholding, combined releases and revocation. Earlier pilot results provide no evidence for this operation. |
-| Independent use | Fresh context after an authorized update, sibling and withdrawn cases, paired disclosure through lookup, search, history, diff and validation |
+| Query behavior | Unfiltered and filtered projections, ordered distinct pairs, missing values, exact text and a new code outside existing declarations |
+| Disclosure | Direct and inherited restrictions, disallowed combinations, differing relationships, empty versus denied, repeated queries, revocation, audit and recovery |
+| Compatibility | Prior workspace behavior, protected references, unchanged definition and validation semantics, supported native formats |
+| Independent use | Unfamiliar clinical task with agent-chosen queries, safe recovery, downstream code review and private execution |
+
+The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
 ## Central policy and one agent
 
@@ -111,9 +112,9 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 ## Independent review handoff
 
-Prioritize the [observed-set evaluation](../design/DS-00012-observed-evaluation.md). Verify the [contract](../design/DS-00011-observed-sets.md) and complete the safety controls before any participant session. Freeze the clinical brief, cases and independent reference privately. Report outcomes by task and permission. The owner reviews evidence before expanding to the [larger evaluation](phase-2.md#blind-evaluation-proposal).
+Use the [exploratory assessment](../design/DS-00012-observed-evaluation.md). Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
 
-The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain useful baseline checks. The existing allowlist excludes the proposed operation. Matching two responses cannot establish that both contained only authorized information. Require an independent expected result for each replica. Test deliberately different approved sets in isolated scripted replay only.
+The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. The existing tool blocks `query`. An evaluation of query behavior needs a revised harness. A guard rejection cannot demonstrate Rowdalf enforcement.
 
 Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Keep observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 

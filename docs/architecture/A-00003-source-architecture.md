@@ -9,7 +9,7 @@ approval: null
 
 # Resolve data sources and clinical knowledge for the current user
 
-**Phase 2 target.** The [workspace architecture](A-00001-workspace-boundaries.md "A-00001") and [query boundary](A-00002-shell-agent-boundary.md "A-00002") describe existing builds. This design changes how the CLI selects and remembers datasets. It preserves the [separation of configuration and disclosure authority](../decisions/D-00002-agent-managed-setup.md "D-00002").
+**Proposed path interface.** The [scope review](../plans/phase-2.md) keeps existing bindings usable while query behavior is being tested. The [workspace architecture](A-00001-workspace-boundaries.md "A-00001") and [query boundary](A-00002-shell-agent-boundary.md "A-00002") describe existing builds. This design changes how the CLI selects and remembers datasets. It preserves the [separation of configuration and disclosure authority](../decisions/D-00002-agent-managed-setup.md "D-00002").
 
 ## Two scopes
 
@@ -28,7 +28,7 @@ The statistical computing environment (SCE) authenticates the user and determine
 
 Rowdalf resolves the effective OS identity and the account home. Retain the principal internally for access checks, handles and audit. Remove hand-entered UID assignments from the new public configuration. Support a centrally provisioned read-only file where the deployment establishes trust. Validate configuration shape, version and consistency. Deny affected operations if required authority is missing or untrustworthy.
 
-The CLI enforces the [disclosure policy](../design/DS-00004-disclosure-policy.md "DS-00004") on its own interfaces. It enforces permissions, validates revisions, records decisions and keeps patient-level information out of every model-facing route. Only the proposed [observed-set operation](../design/DS-00011-observed-sets.md "DS-00011") could disclose authorized membership in a fixed vocabulary. No other route inherits this permission. The SCE or separate execution gateway runs reviewed programs. Shell isolation remains an independent [deployment assessment](../features/F-00005/F-00005-shell-isolation.md "F-00005").
+The CLI enforces the [disclosure policy](../design/DS-00004-disclosure-policy.md "DS-00004") on its own interfaces. It enforces permissions, validates revisions, records decisions and keeps patient-level information out of every model-facing route. The proposed [query design](../design/DS-00011-observed-sets.md "DS-00011") evaluates permitted actions, field combinations and results. No definition, profile or package confers disclosure authority. The SCE or separate execution gateway runs reviewed programs. Shell isolation remains an independent [deployment assessment](../features/F-00005/F-00005-shell-isolation.md "F-00005").
 
 ## Request path
 

@@ -7,83 +7,80 @@ state: draft
 approval: null
 ---
 
-# Release an authorized set of observed codes
+# Authorize clinical query actions and results
 
-**Proposed Phase 2 extension.** Let an agent ask which approved codes occur in one delivery without seeing records. The [current disclosure policy](DS-00004-disclosure-policy.md "DS-00004") excludes observed lists. Its rules continue to govern existing operations. This proposal needs review before enabling a new operation. The examples are illustrative and unsupported by current builds.
+**Proposed behavior.** An agent chooses fields, filters and order from the authorized schema. A policy owner controls which operations and combinations can produce model-visible results. The agent should be able to discover a new code, then ask a new question using it. No new operation is available in the current build.
 
-## One question about a delivery
+## One query interface
 
-A programmer needs a laboratory report menu. The specification lists four tests. Two appear in this delivery. The menu must also retain one mandatory section even if empty. The agent needs three distinct pieces of evidence.
+An agent preparing a laboratory report needs to find tests in a delivery and arrange visits for one test. SQL illustrates the questions. The product does not require a SQL parser.
 
-| Question | Authority | Example answer |
-| --- | --- | --- |
-| Which tests are defined and in what order? | Released version of the study specification | `ALT`, `AST`, `BILI`, `ALP` |
-| Which of those codes occur anywhere in this delivery? | Explicit permission to observe this set | `ALT`, `AST` |
-| Which sections must appear? | Approved table shell | Always include `BILI`. Include other listed tests when present. |
-
-The agent can draft the ordered menu `ALT`, `AST`, `BILI`. It cannot conclude that a particular subject had a test, that any result is nonmissing or that the analysis population has data for each section. A shell that depends on eligibility after filtering needs trusted downstream evaluation.
-
-## Who can authorize the answer?
-
-Use the [source architecture](../architecture/A-00003-source-architecture.md "A-00003"). A trusted policy owner may authorize the **complete presence or absence of every code in a fixed vocabulary** for a defined audience and delivery. No agent edits and no per-query confirmation are needed within an active grant. Clinical packages can supply a vocabulary. They cannot authorize its observed membership.
-
-Illustrative entry in the user's centrally maintained `~/.rowdalf/config.toml`, in addition to the normal visibility, computation and definition permissions.
-
-```toml
-[[observed_set]]
-audience = "lab-programming"
-source = "/studies/synthetic/interim/adam"
-delivery = "interim-1"
-field = "ADLB.PARAMCD"
-vocabulary = "lab-report@1"
+```sql
+SELECT DISTINCT PARAMCD, PARAM
+FROM ADLB
+ORDER BY PARAMCD, PARAM
 ```
 
-- The deployment authenticates the caller and binds the audience. The trusted activation process binds the source and delivery to one verified, immutable dataset revision. Bind the vocabulary to its reviewed contents and order. Never let a caller choose the audience, revision, universe or delivery by changing request arguments. File names and labels alone establish no authority.
-- Require visibility of the field, computation on the field and disclosure of the exact vocabulary. Require the additional observed grant even with all three. A narrower source policy or explicit prohibition wins. Reject ambiguous or conflicting grants. Never union two lists to create a broader one. Reuse, inheritance, source registration and agent knowledge edits cannot create a grant.
-- Assess all possible outputs, including the empty list, absences implied by omissions, sensitive codes, small cohorts and prior or overlapping releases. If adding one subject could reveal that person's test through a comparison, do not authorize the comparison. Do not use the current patients' values or a frequency threshold to decide whether to show the operation, suppress one member or trigger a visible refusal.
-- For the first implementation, restrict approval to one delivery and one fixed vocabulary for the same audience and study field. Reject additional scopes until their combined effect has been reviewed. Require a trusted record of previous releases across aliases, sessions and users sharing that audience. When the deployment cannot establish that history or bound the audience, withhold this capability. Revocation cannot retract an answer already seen.
+After learning a parameter code, the agent can use it in a second request.
 
-This review is a condition of activation. It cannot establish that an arbitrary study is safe by inspecting a variable name. A field that is routine in one study could identify an intervention in another. No clinical field is globally safe by default.
-
-## Query and response
-
-```sh
-rowdalf observe ../interim/adam ADLB.PARAMCD
+```sql
+SELECT DISTINCT AVISIT, AVISITN
+FROM ADLB
+WHERE PARAMCD = 'ALT'
+ORDER BY AVISITN, AVISIT
 ```
+
+A proposed structured spelling of the second request follows. An unfiltered query uses an empty predicate list. The caller selects a permitted source through the existing binding or the [path interface](../architecture/A-00003-source-architecture.md "A-00003"). The values and field names are synthetic.
 
 ```json
 {
-  "version": 1,
-  "command": {"op": "observe", "source": "../interim/adam", "variable": "ADLB.PARAMCD"}
-}
-```
-
-```json
-{
-  "version": 1,
-  "result": {
-    "kind": "observed_set",
-    "variable": "ADLB.PARAMCD",
-    "scope": "whole_dataset",
-    "delivery": "interim-1",
-    "vocabulary": "lab-report@1",
-    "present": ["ALT", "AST"]
+  "version": 2,
+  "command": {
+    "op": "query",
+    "dataset": "ADLB",
+    "columns": ["AVISIT", "AVISITN"],
+    "where": [{"column": "PARAMCD", "equals": "ALT"}],
+    "distinct": true,
+    "order_by": ["AVISITN", "AVISIT"],
+    "output": "values"
   }
 }
 ```
 
-Expose only reviewed, audience-safe labels for the delivery and vocabulary. A successful `present: []` means no approved code occurs. Denial communicates no presence or absence. A code outside the vocabulary has no observable effect. Never describe the list as every value in the file.
+Prefer extending the existing typed request model first. A future SQL subset or other language must produce the same plan and decisions. Never send arbitrary SQL to the registry database. Reject writes, external reads, functions and unsupported syntax. Keep version 1 behavior unchanged.
 
-## Decision and failure behavior
+## Initial operations
 
-1. Route the CLI and JSON through one operation. Accept exactly one source and one field. Reject extra selectors before access, including filters, handles, individual code probes, groupings, joins and requested sort orders. No automatic fallback from `lookup`, `explain` or `validate`.
-2. Resolve policy and current bindings before scanning. A missing grant, unknown field, revoked permission, unresolved history or stale binding returns the same ordinary denial, exit 3. Malformed syntax uses the existing invalid request path, exit 2, independent of the data.
-3. Read the complete authorized field locally. Start with supported text columns. Use exact decoded text matching and the approved vocabulary order. Preserve leading zeros and case. Ignore missing entries, duplicates and unlisted text. Ignore unused factor levels and labels. Emit canonical strings from the approved list only. Keep observed frequencies, patient links, private exceptions and all unreviewed text off model paths.
-4. Never emit partial results. Verify complete scans on valid, bounded inputs before activation. If reads fail or limits are exceeded, withhold the result, record details privately and investigate any input-dependent difference. Do not qualify a route where private changes alter errors, availability or polling behavior.
-5. Recheck identity, source, grant, vocabulary, release history and policy under the delivery lock. Serialize conflicting approvals. Record the authorized scope and decision durably before release. On interrupted delivery assume possible exposure. No stale cache, prior handle, alias, history or audit view can restore revoked access. Never import the result into clinical knowledge.
+- Read one bound dataset. Select named fields with zero or more typed equality conditions combined with AND. Filter before projection. Compare exact decoded values and preserve text such as `"01"`. Never infer presence by consulting a declared list.
+- For visible results, remove duplicates on the complete projected tuple. Sort only by projected fields, using numeric order for numbers and deterministic text order for strings. Break ties with the remaining projected fields. Never order by frequency or source position. A missing cell cannot match an equality literal. Represent missing selected values explicitly, sort them last and deduplicate them consistently. If disclosing missingness is unsafe, withhold that class of results.
+- Preserve the default [query handle](../terms/T-00001-query-handle.md#definition "T-00001") for permitted computation. Request visible values explicitly. Review grouping and counts separately. No user-defined expressions, joins or rendered clinical reports are required for the first demonstration.
 
-## Review before implementation
+## Who can authorize the answer?
 
-Agree on the whole-dataset scope, who vouches for the audience and prior releases, and how a delivery is pinned. Test the [current disclosure contract](DS-00004-disclosure-policy.md "DS-00004") on every unchanged route. Run the independent evaluation only on a build with this operation and a matching skill. A successful programming task cannot override a privacy failure.
+Use global rules with source restrictions. Authorize the operations on fields individually **and** the relationship they disclose together. A deployment can assign clinical roles through trusted configuration. An ambiguous role cannot create authority. A source owner can narrow access. Templates, definitions and agent proposals cannot grant it.
 
-- [Disclose observed study information under explicit policy](../features/F-00023/F-00023-observed-disclosure.md "F-00023")
+| Policy question | Illustrative decision for a synthetic source |
+| --- | --- |
+| Which data may be read? | Only the current approved delivery of ADLB, for the authenticated audience. |
+| What may the agent do? | Select eligible coded dimensions, use a parameter code as an equality filter, request distinct tuples and order by selected fields. |
+| Which relationships may reach the model? | Permit parameter codes with reviewed parameter labels, and authorized visit labels with their numbers by parameter. Permit narrower projections only when their meaning is also authorized. |
+| What must stay private? | Subject identifiers, clinical results, verbatim text, subject filters, and subsets or combinations outside those rules. Deny unknown combinations. |
+
+The policy can cover a class of questions without naming each parameter, visit, literal or query string. The agent may choose any eligible parameter. A code list can constrain a field when needed. A trusted source contract must establish that its contents are suitable for the requested use. A column name, a small result or a code-like string alone cannot establish that. Withhold unverified labels even when their paired codes are permitted.
+
+## Check both the request and the answer
+
+1. **Before execution**, bind caller, source revision and policy. Validate names, types, actions, filters, ordering, outputs and their combination. Expand inherited predicates from handles. Reject a subject filter even if the final projection omits the identifier. Keep validation independent of whether records match.
+2. **During execution**, use the native reader locally with bounded resources. Compute only the authorized plan. Do not sample, truncate or silently drop unapproved values to produce an apparently complete answer.
+3. **Before delivery**, evaluate the full result and its implications under the effective policy. Presence, absence, cardinality, relationships, implied filters and differences from prior answers can all disclose information. Consider earlier releases to the same audience across aliases, users, restarts and cuts. When the risk cannot be bounded, deny the affected class of queries. A data-dependent refusal can also reveal a fact. Never rely on `DISTINCT` or a minimum count alone.
+4. **At delivery**, recheck freshness, revocation and required history. Coordinate competing releases and commit audit evidence before output. Return only authorized tuples with their fields and permitted scope. An empty success reveals absence and requires authorization. Denial reveals no match status, partial answer or hidden reason. Treat interrupted delivery as possible disclosure.
+
+The [authority decision](../decisions/D-00002-agent-managed-setup.md "D-00002") and [active disclosure policy](DS-00004-disclosure-policy.md "DS-00004") currently withhold observations. Review changes to both before enabling visible query results. Keep existing knowledge, validation and reference behavior separate. A query result cannot become an approved clinical definition.
+
+## Review cases
+
+- A new permitted parameter appears without a package change. The first query may disclose it. A follow-up for that parameter may disclose the authorized visit mapping. Neither result establishes the correct analysis population.
+- A subject restriction inherited through a handle, a hidden sort key or an unauthorized pair must fail even when the individual projected fields are visible.
+- A single added participant could explain a change between two deliveries. Withhold the comparison if policy cannot safely authorize both answers. Never signal which participant or code prompted the restriction.
+
+- [Query clinical datasets under disclosure policy](../features/F-00023/F-00023-observed-disclosure.md "F-00023")

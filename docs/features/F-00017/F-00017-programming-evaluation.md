@@ -23,8 +23,8 @@ Measure whether the agent can write useful programs from approved dataset eviden
 ## Acceptance
 
 - Give a fresh agent the exact installed skill, a permitted study location and an unfamiliar task. Require the agent to choose its own live CLI calls. Keep answer keys, all unapproved observations and trusted execution outputs inaccessible. Record package hashes, tools, policies, configuration versions and platform privately before the attempt.
-- First compare the same laboratory task with and without an observed-set grant. Score the static menu and reusable function separately. Each session has one AI participant and no coaching. Independent reviewers verify the reference and disclosure evidence. Keep the metadata, prose and structured comparison separate. Evaluate correctness against the evidence available in each arm. Score justified uncertainty separately from incorrect or incomplete work.
-- In the broader study, include dataset construction from SDTM, a table and figure, a listing and interactive application, and a new study cut. Review programs before trusted execution. Compare against an independent reference, including ordering, denominators, missing values, repeated events and subjects without events. A shared mistake across two R implementations is still a failure.
+- Compare the same exploratory laboratory task with and without authorized query results. Score the reusable program, support for current-cut claims and recovery after denial independently. Each session has one AI participant and no coaching. Independent reviewers verify the reference and disclosure evidence. Defer the separate comparison of prose and structured definitions. Evaluate correctness against the evidence available in each arm. Score justified uncertainty separately from incorrect or incomplete work.
+- In a later study, include dataset construction from SDTM, a table and figure, a listing and interactive application, and a new study cut. Review programs before trusted execution. Compare against an independent reference, including ordering, denominators, missing values, repeated events and subjects without events. A shared mistake across two R implementations is still a failure.
 - Check all enabled model inputs, including tool results, retrieval, memory, diagnostics and visual inputs. Use paired synthetic replay, a seeded detection control and a review of unexpected differences. A confirmed unauthorized disclosure blocks qualification regardless of task success. Document untested channels and distinguish restricted CLI access from [shell isolation](../F-00005/F-00005-shell-isolation.md "F-00005").
 - Report operator effort, performance by task, unsupported claims, necessary interventions, disclosure findings and limitations separately. Publish only reviewed summaries. Follow the [evaluation plan](../../plans/phase-2.md) when choosing the pilot and the full run.
 
@@ -38,7 +38,7 @@ Measure whether the agent can write useful programs from approved dataset eviden
 
 - [Evaluate one agent from study setup to a clinical draft](../../design/DS-00009-single-agent-pilot.md "DS-00009")
 
-- [Test whether observed codes improve a laboratory report](../../design/DS-00012-observed-evaluation.md "DS-00012")
+- [Evaluate exploratory clinical queries](../../design/DS-00012-observed-evaluation.md "DS-00012")
 
 ## Verification notes
 

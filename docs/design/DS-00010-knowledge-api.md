@@ -9,7 +9,7 @@ approval: null
 
 # Resolve, share and update clinical knowledge through the agent API
 
-**Proposed Phase 2 contract.** Use the [source architecture](../architecture/A-00003-source-architecture.md "A-00003") for identity and policy. This interface is separate from querying patient datasets. A knowledge update changes the interpretation available to future sessions. It cannot modify the study data or expand authorization.
+**Deferred proposal.** The [scope review](../plans/phase-2.md) keeps definition lookup available while separating package management and knowledge writes from the first query milestone. Use the [source architecture](../architecture/A-00003-source-architecture.md "A-00003") for identity and policy. This interface is separate from querying patient datasets. A knowledge update changes the interpretation available to future sessions. It cannot modify the study data or expand authorization.
 
 ## Operations
 

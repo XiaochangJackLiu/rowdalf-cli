@@ -2,18 +2,17 @@
 
 **Product definition · 31 December 2026**
 
-Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clinical knowledge needed to use them. A core capability is answering questions about what occurs in a study cut when policy authorizes the specific non-patient-level information. A programmer gives one AI agent a task and the locations of the relevant datasets. The agent can investigate their structure, validate selections, ask for a missing definition and preserve an authorized clarification for a later session.
+Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a question, runs a permitted query and uses the answer to decide what to ask next. Clinical policy governs what the agent can compute and what may reach a model. The [Phase 2 design](design/DS-00011-observed-sets.md) describes SQL-like operations. The language is still open.
 
-| Capability | Question the agent can ask |
+| Question | Evidence |
 | --- | --- |
-| Governed data queries | Can I use these fields in a filter and projection? |
-| [Policy-controlled observations](features/F-00023/F-00023-observed-disclosure.md) | Which laboratory parameter codes occur in this delivery, within the scope I may see? |
-| Clinical knowledge | What does this code mean here, who established it and what remains uncertain? |
-| Governance | Which evidence may I use and disclose for this source under the current policy? |
+| Which fields can I use? | Authorized physical metadata and query validation |
+| Which tests occur in this delivery, and which visits go with a selected test? | Distinct projections, filtering and ordering under [query policy](features/F-00023/F-00023-observed-disclosure.md), proposed for Phase 2 |
+| Does the study require the test even if it is absent? | A released study definition, approved specification or human clarification |
 
 **No patient-level data may enter any model used by the agent.** This applies before the first model call, including local models, subagents, embeddings, retrieval ranking, code review and vision. A clean final answer cannot undo a disclosure in a tool response.
 
-**Implementation status.** [Phase 1](plans/phase-1-checks.md) tested workspace queries and validation. The [Phase 2 development build](legacy/organization.md) also supports managed setup and semantic lookup. The [path and knowledge walkthrough](data-sources.md) describes the next design. Policy-controlled disclosure of observed sets, automatic source registration, reusable packages and persistent agent updates are planned. [Independent qualification](plans/phase-2-checks.md) remains open.
+**Implementation status.** The [current development build](legacy/organization.md) provides managed setup, definition lookup and equality queries by reference. Visible distinct tuples and filtered mappings are proposed. The [scope review](plans/phase-2.md#design-review) separates this work from the longer-term source and knowledge proposals.
 
 ## Product commitments
 
@@ -25,13 +24,13 @@ Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clini
 
 ## One agent from setup to programming
 
-> Set up this study and draft a table of treatment-emergent adverse events by actual treatment for the safety population.
+> Configure a laboratory report with the appropriate visit choices for each test.
 
-1. **Set up the study.** The programmer supplies the permitted SDTM and ADaM locations. The agent identifies the files needed for the task. An authorized first request registers each source without a project file, workspace enrollment or human setup step.
-2. **Find the evidence.** The agent checks the approved statistical analysis plan (SAP) for the population and denominator. It asks Rowdalf which relevant fields and definitions are available. The order can vary. A study in progress may have no Define-XML.
-3. **Resolve uncertainty.** A visible `ADSL.SAFFL` is a candidate. An approved mapping may establish its affirmative code. Neither fact proves the flag implements a particular exclusion in the SAP. If the mapping or derivation is unclear, consult the approved specification or ask the study team which rule applies. Continue independent work with the choice left explicit.
-4. **Remember the answer.** When a programmer confirms a definition, record a source-specific knowledge update with its reason and evidence. Check its authority before relying on it. A later agent can retrieve the authorized definition and its provenance.
-5. **Draft and check the program.** Use Rowdalf to validate supported selections. The agent writes the program against permitted definitions. A separately authorized environment runs it on protected data. Keep populated results, logs and previews out of model inputs.
+1. Inspect the authorized schema. The task can start without Define-XML or an approved value list.
+2. Query distinct parameter codes and labels if permitted. Choose a returned code and request its visit names and numbers in order. A label may have stricter rules than a code.
+3. Check what the report requires. An observed visit does not establish the planned schedule. Keep mandatory sections even when empty.
+4. When delivery is denied, continue with permitted evidence. Write a program that resolves the mapping during trusted execution where the task allows it. Ask only for missing decisions that affect the draft.
+5. Keep populated reports, subject records, private logs and previews out of model inputs. The agent cannot widen its own permissions.
 
 ### Two common assignments
 
@@ -41,6 +40,8 @@ Rowdalf is a local CLI for reading SDTM and ADaM datasets and managing the clini
 | Produce tables, listings, figures or a `teal` app | Approved analysis and display requirements, field roles, declared categories, ordering and links | Actual counts, populated listings, individual points, reactive state, unreleased filter choices, exports and screenshots |
 
 ## What automatic setup means
+
+**Target workflow.** Existing workspace bindings can exercise the query design before path-based registration ships.
 
 A [data source](terms/T-00002-data-source.md#definition) is a directory containing clinical datasets. A study can span many directories, and one analysis can use several studies. Inputs can be beside the program, beneath it or elsewhere. Every source operation accepts a path. Rowdalf keeps the canonical absolute path and a generated UUID privately. The user never needs a UUID or a specially named project folder.
 
@@ -53,13 +54,7 @@ Automatic registration records use. Access still depends on the SCE and the curr
 
 ## Clinical knowledge across sessions
 
-The CLI implements readers, a generic rules engine, disclosure checks and auditing. Users or teams maintain CDISC conventions, organization standards and study definitions as **optional, independently versioned knowledge packages**. Ordinary updates to supported clinical rules should require no Rust release. Without selected knowledge, authorized physical inspection and queries remain useful. Avoid assigning clinical meaning solely because a variable name is familiar.
-
-A source can include an approved study package, which can in turn include an exact version of a standards package. Two directories can share a package while keeping separate local clarifications. Reuse between sources takes a reviewed snapshot. Later edits in one source have no implicit effect on the other.
-
-The [knowledge API](design/DS-00010-knowledge-api.md) lets the agent find, explain, propose, validate, update and compare definitions. Record a reason for every change, even a new citation confirming the same value. A human clarification is a knowledge update. An agent's assertion that a person confirmed something is a report until independently verified. Policy governs both automatic application and what may reach a model.
-
-Knowledge history explains why a definition changed. The audit journal records who attempted an operation and the authorization decision. A private event identifier links the two. Access to history, reasons and earlier values remains subject to current disclosure limits.
+Existing semantic lookup helps interpret the data. External standards, reusable packages and source-specific clarifications are optional. The [knowledge API](design/DS-00010-knowledge-api.md) and [source walkthrough](data-sources.md) preserve the longer-term design. They are proposed for later work. No clinical rule can grant access. An observed result cannot enter the definition catalog automatically.
 
 ## What Rowdalf can establish
 
@@ -92,7 +87,7 @@ The reporting instructions determine whether empty categories must appear. Choos
 | Path | Example | Agent behavior |
 | --- | --- | --- |
 | Approved declaration | The study design explicitly releases the exact control string and treatment order. | Use those strings verbatim and cite the applicable revision. Never imply that any subject received a treatment. |
-| Authorized observation (planned) | An approved query returns the laboratory parameter codes present in the current cut within a specified list. | Use them to select report sections when the shell permits it. Cite the cut and scope. Never infer that an omitted code is invalid. |
+| Authorized observation (planned) | An authorized query discovers actual parameter codes and visit mappings for the delivery. | Use them to select report sections when the shell permits it. Cite the cut and scope. Never infer that an omitted code is invalid. |
 | Resolve during execution | Visit order comes from an approved `AVISIT` to `AVISITN` mapping, or the shell ranks preferred terms by incidence within each class. | Write the ordering algorithm. Let trusted code resolve values and check consistency. Keep realized levels, ranks and counts private. |
 | Request clarification | There is no approved control mapping or the specification conflicts with the shell. | Leave the parameter open and ask which reference applies. Never infer the control from frequency or position. |
 
@@ -102,7 +97,7 @@ When only `MILD` occurs, a fixed table may still require rows for `MODERATE` and
 
 | Owner | Responsibility |
 | --- | --- |
-| Agent | Choose permitted sources, query and update clinical knowledge through the API, cite evidence, ask focused questions and draft downstream code. |
+| Agent | Choose permitted sources, consult approved definitions, cite evidence, ask focused questions and draft downstream code. |
 | Rowdalf | Register directories, read clinical files, resolve definitions, release authorized observations, enforce policy and audit decisions. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
 | Study team and policy owner | Establish the permitted scope, resolve clinical ambiguity and authorize exceptional disclosures. Agent requests cannot grant new authority. |
 | Deployment owner and future access and execution gateway | Restrict direct access to files, credentials, processes and real execution output. Govern access to approved documents and runtime feedback. The separate gateway is outside this repository. |
@@ -114,6 +109,4 @@ On a shared machine, a shell able to open the original files can bypass the CLI.
 
 ## How to judge success
 
-First test whether a [scoped observation](design/DS-00011-observed-sets.md) helps an agent [configure a laboratory report](design/DS-00012-observed-evaluation.md). Check whether a reusable program can solve the runtime task without any disclosure.
-
-Give a fresh agent authorized source locations and an unfamiliar reporting task. Can the agent prepare a correct program, cite the basis for each clinical choice and stop at an unresolved decision without seeing a record? Verify the program independently in a trusted environment. Evaluate usefulness and disclosure separately. A correct table cannot compensate for patient information reaching a model.
+Give a fresh agent an unfamiliar [reporting task](design/DS-00012-observed-evaluation.md). Can it discover relationships, handle refusals and write a correct program without exposing patient-level facts? Check the first draft privately. Record which answers improved the work and which could have stayed inside downstream execution. Evaluate disclosure separately from task success.
