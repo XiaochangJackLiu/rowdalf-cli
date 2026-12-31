@@ -548,13 +548,36 @@ fn v1_subject_compute_is_reference_only_even_after_refinement() {
     s.call(parent, 3);
     let mut child = json!({"op":"query","result_ref":handle,
         "equals":{"column":"SAFFL","value":"Y"},"columns":["SAFFL"]});
-    reference(child.clone());
+    let child_handle = reference(child.clone());
     child["output"] = json!("rows");
     s.call(child.clone(), 3);
     child["output"] = json!("reference");
     // Relabelling a v1 refinement must never select a different policy.
     let relabelled = json!({"version":2,"command":child}).to_string();
     s.send(Interface::Data, relabelled.as_bytes(), 2);
+
+    // Storage versions 1 (root) and 3 (linked) both belong to protocol v1.
+    // A known child recipe must not hide a foreign version in its ancestry.
+    let mut grandchild = child.clone();
+    grandchild["result_ref"] = json!(child_handle);
+    reference(grandchild.clone());
+    let db = rusqlite::Connection::open(s.workspace().join("state/registry.sqlite3")).unwrap();
+    let set_root_version = |version: i64| {
+        let key = super::super::hash(handle.as_bytes());
+        assert_eq!(
+            db.execute(
+                "UPDATE handles SET recipe_version=? WHERE key=?",
+                rusqlite::params![version, key],
+            )
+            .unwrap(),
+            1
+        );
+    };
+    set_root_version(99);
+    s.call(child.clone(), 3);
+    s.call(grandchild.clone(), 3);
+    set_root_version(1);
+    reference(grandchild);
     s.policy(3, GRANTS);
     s.apply(2, 3, PROPOSAL, 0);
     s.call(child, 3);
