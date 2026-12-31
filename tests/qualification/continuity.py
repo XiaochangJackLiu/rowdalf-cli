@@ -1,17 +1,66 @@
 """One authenticated audience and a single admitted cut, even on competing requests."""
 from concurrent.futures import ThreadPoolExecutor
+import fcntl
+import json
 from pathlib import Path
 import sys
 from threading import Event
 import unittest
+import uuid
 from unittest.mock import patch
 
 from controls import BOOK, DENIAL, REVIEW, SUCCESS, VISITS, scans
-from driver import Audience, Blocked
+from driver import Audience, Blocked, write_secure
 from install import sha
 
 
 class Continuity(unittest.TestCase):
+    def test_mutating_the_original_ticket_after_freeze_cannot_change_signed_claims(self):
+        with Audience(WORK) as a:
+            a.enroll()
+            ticket = a.ticket(VISITS)
+            persisted = ticket.copy()
+            original = a._invoke
+
+            def change_after_check(*args):
+                ticket["conversation"] = "late-replacement"
+                return original(*args)
+
+            with patch.object(a, "_invoke", change_after_check):
+                self.assertEqual(a.worker(VISITS, ticket), SUCCESS)
+            self.assertEqual(a.records()[-2]["Reserve"]["ticket"], persisted)
+            self.assertRaises(Blocked, a.worker, VISITS, ticket)
+
+    def test_identical_retry_cannot_see_ticket_before_deadline(self):
+        with Audience(WORK) as a:
+            a.enroll()
+            key = str(uuid.uuid4())
+            published, retrying = Event(), Event()
+
+            def overlap(path, *args, **kwargs):
+                write_secure(path, *args, **kwargs)
+                if path.name == key:
+                    with a.fence.open("a") as reader:
+                        self.assertRaises(BlockingIOError, fcntl.flock, reader,
+                                          fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    published.set()
+                    self.assertTrue(retrying.wait(timeout=5))
+
+            def retry():
+                self.assertTrue(published.wait(timeout=5))
+                retrying.set()
+                ticket = a.ticket(VISITS, key)
+                self.assertTrue(a.live(ticket))
+                return ticket
+
+            with patch("driver.write_secure", overlap), ThreadPoolExecutor(2) as pool:
+                initial = pool.submit(a.ticket, VISITS, key)
+                repeated = pool.submit(retry)
+                self.assertEqual(initial.result(), repeated.result())
+            self.assertEqual(a.worker(VISITS, repeated.result()), SUCCESS)
+            self.assertEqual(a.worker(VISITS, initial.result()), DENIAL)
+            self.assertEqual(scans(a), 1)
+
     def test_one_history_across_signed_principals_aliases_and_cuts(self):
         # These are simulated authenticated identities under one supervisor.
         # The second principal is outside the binding. No new release or
@@ -33,7 +82,7 @@ class Continuity(unittest.TestCase):
                 original = a._invoke
 
                 def overlap(parent, child, call, *extra):
-                    heads.append(call["head"])
+                    heads.append(json.loads(call)["head"])
                     if len(heads) == 1:
                         entered.set()
                         self.assertTrue(competing.wait(timeout=5))

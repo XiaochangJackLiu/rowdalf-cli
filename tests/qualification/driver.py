@@ -173,6 +173,11 @@ class Audience:
         self.authority, self.snapshot = msg["authority"], msg["snapshot"]
 
     def ticket(self, data, submission=None, *, conversation="test-session", test_claims=None):
+        with self.fence.open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return self._publish(data, submission, conversation, test_claims)
+
+    def _publish(self, data, submission, conversation, test_claims):
         key = str(uuid.UUID(submission)) if submission is not None else str(uuid.uuid4())
         ticket = dict(submission=key, caller=self.binding["principal"],
                       recipient=self.recipient, until=int(time.time()) + 120,
@@ -224,9 +229,12 @@ class Audience:
                 raise Blocked("installation suspended or dispatch unresolved")
             if ticket is not None:
                 path = self.external / str(uuid.UUID(ticket["submission"]))
-                if (not path.is_file() or path.read_bytes() != encode(ticket).encode()
-                        or data is None or ticket["request"] != sha(data.encode())):
+                saved = path.read_bytes() if path.is_file() else None
+                if saved != encode(ticket).encode():
                     raise Blocked("dispatch differs from persisted ticket")
+                ticket = json.loads(saved)
+                if data is None or ticket["request"] != sha(data.encode()):
+                    raise Blocked("payload differs from persisted request")
             self.trace = []
             self.summaries = []
             self.injected_stop = None
@@ -242,19 +250,23 @@ class Audience:
                 call["deployment"] = dict(self.deployment, binding=dict(self.binding, **test_binding))
             # Persist before starting the worker. An uncertain exit, including
             # a lost suspension request, cannot be erased by a local restore.
-            pending = dict(previous=self.head, call=sha(encode(call).encode()))
+            frozen = encode(call).encode()
+            pending = dict(previous=self.head, call=sha(frozen))
             write_secure(self.interlock, encode(pending).encode())
             parent, child = socket.socketpair()
             with parent, child:
-                result = self._invoke(parent, child, call, fault, finding or CLEAN)
+                result = self._invoke(parent, child, frozen, fault, dict(finding or CLEAN))
             if not self.suspended.exists():
                 write_secure(self.interlock, encode(dict(ready=self.head)).encode())
             return result
 
-    def _invoke(self, parent, child, call, fault, finding):
+    def _invoke(self, parent, child, frozen_call, fault, finding):
         # The controller sees the complete worker stream. It refuses stray bytes
         # and keeps diagnostic channels away from any simulated recipient.
         started = time.monotonic()
+        call = json.loads(frozen_call)
+        if sha(frozen_call) != json.loads(self.interlock.read_bytes())["call"]:
+            raise Blocked("dispatch no longer matches outstanding operation")
         deadline = started + 10
         result = None
         frozen = None
@@ -363,6 +375,8 @@ class Audience:
                             raise AssertionError("unknown protected operation")
                         key = self.reviewer if fault == "wrong_key" else self.supervisor
                         signed = proof(key, line, answer)
+                        if action == "open":
+                            assert signed["payload"].encode() == frozen_call
                         wire = encode(signed).encode() + b"\n"
                         if action == "open":
                             session = sha(line + wire)
