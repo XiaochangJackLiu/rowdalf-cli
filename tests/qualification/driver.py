@@ -216,7 +216,7 @@ class Audience:
         return self.worker(data, self.ticket(data), **options)
 
     def worker(self, data, ticket, *, review=None, interrupt=False, finding=None, fault=None,
-               operation=None):
+               operation=None, test_binding=None):
         with self.fence.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if (self.suspended.exists() or not self.interlock.is_file()
@@ -236,6 +236,10 @@ class Audience:
             call = dict(operation=operation, deployment=self.deployment,
                         head=self.head, ticket=ticket, request=data, review=review,
                         interrupt=interrupt)
+            if test_binding:
+                assert data is not None and test_binding.keys() <= {
+                    "workspace", "principal", "cut", "family", "epoch", "audience"}
+                call["deployment"] = dict(self.deployment, binding=dict(self.binding, **test_binding))
             # Persist before starting the worker. An uncertain exit, including
             # a lost suspension request, cannot be erased by a local restore.
             pending = dict(previous=self.head, call=sha(encode(call).encode()))
@@ -256,7 +260,8 @@ class Audience:
         frozen = None
         session = ""
         nonces = set()
-        with subprocess.Popen([self.binary, "--workspace", WORKSPACE], stdin=child,
+        workspace = call["deployment"]["binding"]["workspace"]
+        with subprocess.Popen([self.binary, "--workspace", workspace], stdin=child,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               cwd=self.work / "installed", env={"LANG": "C"}) as proc:
             child.close()
@@ -306,7 +311,7 @@ class Audience:
                         self.trace.append(command.get("phase", action))
                         if action == "open":
                             assert command["binary"] == self.binary_hash
-                            assert command["workspace"] == WORKSPACE
+                            assert command["workspace"] == workspace
                             assert not event["session"] and len(nonces) == 1
                             answer = call
                         elif action == "suspend":
