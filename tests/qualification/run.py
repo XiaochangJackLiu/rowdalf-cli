@@ -31,6 +31,7 @@ if __name__ == "__main__":
         if args.hosted_preview:
             run("tests/qualification/legacy.py", work, args.hosted_preview.resolve())
         run("tests/qualification/controls.py", work, "-v")
+        run("tests/qualification/limits.py", work, "-v")
         run("tests/qualification/continuity.py", work, "-v")
         run("tests/qualification/check_paired.py", work, "-v")
         run("tests/qualification/tutorial.py", work, "-v")

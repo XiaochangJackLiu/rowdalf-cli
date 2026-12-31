@@ -51,6 +51,17 @@ def generate(out, native=True):
         target = folder / "adlb.json"
         target.write_text(json.dumps(dict(base, rows=rows, records=len(rows))))
         paths.append(target)
+    # Native reader boundary, separate from the tiny blinded-practice inputs.
+    # Every tuple has two distinct synthetic contributors. The last tuple
+    # changes only the size limit, never the support requirement.
+    for count in (10000, 10001):
+        folder = out / f"bounds_{count}"
+        folder.mkdir()
+        rows = [[owner, f"P{i:05}", "Test", "V", 1, None]
+                for i in reversed(range(count)) for owner in ("A", "B")]
+        payload = json.dumps(dict(base, rows=rows, records=len(rows)), separators=(",", ":"))
+        assert len(payload.encode()) <= 1 << 20
+        (folder / "adlb.json").write_text(payload)
     # A new, schema-bound analysis flag. The private-domain pair differs
     # only in the final cell. Reading just a prefix would accept both.
     for variant, kind, flags in (
