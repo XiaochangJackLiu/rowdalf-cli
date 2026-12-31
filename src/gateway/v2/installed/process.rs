@@ -8,6 +8,9 @@ pub(super) fn start() -> Result<()> {
 }
 
 pub(super) fn restrict(limit: usize) -> Result<()> {
+    if limit == 0 || limit > 128 << 20 {
+        return Err(Failure::Limit);
+    }
     memory(limit)?;
     // On Linux, enforce the budget before native libraries and allocators
     // can grow the address space. Recheck the effective soft and hard caps.
@@ -25,4 +28,50 @@ pub(super) fn restrict(limit: usize) -> Result<()> {
         }
     }
     Ok(())
+}
+
+// Lowering a Linux limit cannot remove an existing mapping. Check actual
+// use before native decoding. These measurements stay on the supervisor's
+// enrollment channel. There is no process-wide cap claim for macOS.
+pub(super) fn before_decode(limit: usize) -> Result<serde_json::Value> {
+    let peak = super::peak_bytes()?;
+    if peak > limit {
+        return Err(Failure::Limit);
+    }
+    #[cfg(target_os = "linux")]
+    {
+        use nix::sys::resource::getrlimit;
+
+        let (soft, hard) = getrlimit(Resource::RLIMIT_AS).map_err(|_| Failure::Unavailable)?;
+        let status = std::fs::read_to_string("/proc/self/status")?;
+        let mapped = status
+            .lines()
+            .find_map(|line| line.strip_prefix("VmSize:"))
+            .and_then(|size| size.trim().strip_suffix(" kB"))
+            .and_then(|size| size.trim().parse::<u64>().ok())
+            .and_then(|kb| kb.checked_mul(1024))
+            .ok_or(Failure::Unavailable)?;
+        if mapped == 0 || mapped > soft || soft != hard || hard > limit as u64 {
+            return Err(Failure::Limit);
+        }
+        Ok(serde_json::json!({"peak":peak, "mapped":mapped, "cap":hard}))
+    }
+    #[cfg(target_os = "macos")]
+    Ok(serde_json::json!({"peak":peak, "mapped":null, "cap":null}))
+}
+
+// Signed first-row negative control only. With existing mappings a request
+// for the entire address budget must fail, even if ordinary queries fit.
+// The controller distinguishes a missed probe from the expected interruption.
+pub(super) fn interrupt(limit: usize) -> Result<()> {
+    memory(limit)?;
+    #[cfg(target_os = "linux")]
+    {
+        let mut allocation = Vec::<u8>::new();
+        if allocation.try_reserve_exact(limit).is_ok() {
+            std::hint::black_box(allocation);
+            return Err(Failure::Unavailable);
+        }
+    }
+    Err(Failure::Interrupted)
 }

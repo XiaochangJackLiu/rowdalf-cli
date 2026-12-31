@@ -125,6 +125,7 @@ class Audience:
                               review_available=False, computation=CLEAN.copy(), combined=CLEAN.copy())
         self.deployment = dict(
             uid=uid, root=str(self.root), enrollment=self.enrollment,
+            working_bytes=query["limits"]["working_bytes"],
             inventory=sha(b"rowdalf-v2/empty-synthetic-inventory"),
             config=digest(self.root / "config.toml"),
             organization=digest(self.root / "organization.toml"),
@@ -173,6 +174,9 @@ class Audience:
         assert self.authority is None and self.head["revision"] == 0
         msg = self.worker(None, None)
         assert msg["head"] == self.head
+        self.resources = msg["resources"]
+        assert set(self.resources) == {"peak", "mapped", "cap"}
+        assert 0 < self.resources["peak"] <= self.deployment["working_bytes"]
         self.authority, self.snapshot = msg["authority"], msg["snapshot"]
 
     def ticket(self, data, submission=None, *, conversation="test-session", test_claims=None):

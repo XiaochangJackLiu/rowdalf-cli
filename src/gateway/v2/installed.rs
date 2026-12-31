@@ -64,16 +64,20 @@ fn fingerprint(path: &Path, limit: u64) -> Result<String> {
     Ok(format!("{:x}", h.finalize()))
 }
 
-fn memory(limit: usize) -> Result<()> {
+fn peak_bytes() -> Result<usize> {
     let peak = getrusage(UsageWho::RUSAGE_SELF)
         .map_err(|_| Failure::Unavailable)?
         .max_rss();
     let unit = if cfg!(target_os = "linux") { 1024 } else { 1 };
-    let bytes = usize::try_from(peak)
+    usize::try_from(peak)
         .ok()
         .and_then(|n| n.checked_mul(unit))
-        .ok_or(Failure::Unavailable)?;
-    if bytes == 0 || bytes > limit {
+        .filter(|n| *n > 0)
+        .ok_or(Failure::Unavailable)
+}
+
+fn memory(limit: usize) -> Result<()> {
+    if peak_bytes()? > limit {
         return Err(Failure::Limit);
     }
     Ok(())
@@ -83,6 +87,7 @@ fn memory(limit: usize) -> Result<()> {
 #[serde(deny_unknown_fields)]
 struct Deployment {
     uid: u32,
+    working_bytes: usize,
     root: PathBuf,
     enrollment: String,
     inventory: String,
@@ -292,7 +297,7 @@ impl Session for Live<'_> {
     }
     fn row_monitor(&self) -> fn(usize) -> Result<()> {
         if self.interrupt {
-            |_| Err(Failure::Interrupted)
+            process::interrupt
         } else {
             memory
         }
@@ -383,6 +388,9 @@ fn run(args: &[OsString]) -> Result<()> {
     let call: Dispatch =
         channel.exchange(json!({"action":"open","binary":binary,"workspace":workspace}))?;
     let d = &call.deployment;
+    // The signed budget applies even while opening prior history. Bind it to
+    // the managed policy below before decoding any clinical member.
+    process::restrict(d.working_bytes)?;
     let uid = d.identity(workspace)?;
     let root = &d.root;
     let state = root.join("state");
@@ -461,7 +469,10 @@ fn bound(
         .and_then(|v| v.ok_or(Failure::Denied));
     let mut guard = fence(channel, current)?;
     let (bound, working_bytes) = guard.worker_limits()?;
-    process::restrict(working_bytes)?;
+    if working_bytes != d.working_bytes {
+        return Err(Failure::Denied);
+    }
+    let resources = process::before_decode(working_bytes)?;
     fence(channel, d.check(uid, bound))?;
     if matches!(call.operation, Operation::Enroll) {
         if log.head().revision != 0
@@ -543,7 +554,7 @@ fn bound(
             format!(
                 "{}\n",
                 json!({"action":"enrolled","authority":snapshot.authority,
-            "snapshot":cut,"head":log.head()})
+            "snapshot":cut,"head":log.head(),"resources":resources})
             )
             .as_bytes(),
         );

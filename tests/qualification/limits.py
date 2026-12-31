@@ -146,6 +146,8 @@ class InstalledLimits(unittest.TestCase):
         ceiling = 64 << 20
         with Audience(WORK, policy=limits(working_bytes=ceiling)) as a:
             a.enroll()
+            self.assertTrue(0 < a.resources["mapped"] <= a.resources["cap"] <= ceiling)
+            print("Before native decoding, bytes", a.resources, flush=True)
             start = subprocess.Popen
             workers, checked = [], []
 
@@ -164,6 +166,21 @@ class InstalledLimits(unittest.TestCase):
             with patch("driver.subprocess.Popen", capture):
                 self.assertEqual(a.ask(VISITS, fault=verify), SUCCESS)
             self.assertEqual(checked, ["compute"])
+            # The signed interruption probe must encounter a real allocator
+            # refusal under the Linux cap at the first row, never a release.
+            ticket = a.ticket(VISITS)
+            self.assertEqual(a.worker(VISITS, ticket, interrupt=True), (3, DENIED))
+            history = a.records()
+            self.assertIn("Reserve", history[-2])
+            terminal = history[-1]["Finish"]
+            self.assertEqual(terminal["outcome"], dict(Failed=dict(reason="interrupted")))
+            self.assertTrue(terminal["receipt"]["scan_started"])
+            self.assertFalse(terminal["receipt"]["complete"])
+            self.assertNotIn("assess", a.trace)
+            self.assertEqual(a.worker(VISITS, ticket), (3, DENIED))
+            self.assertNotIn("compute", a.trace)
+            self.assertEqual(a.ask(VISITS), SUCCESS)
+            self.assertEqual(a.records()[:len(history)], history)
 
     def test_supervisor_stops_an_unresponsive_worker(self):
         with Audience(WORK) as a:
