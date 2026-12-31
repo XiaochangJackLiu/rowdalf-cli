@@ -29,6 +29,7 @@ def generate(out, native=True):
     base = json.loads((FIXTURES / "query/adlb.json").read_bytes())
     assert [c["name"] for c in base["columns"]] == cases["ADLB_columns"]
     paths = []
+    lessons = []
     # Two public versions of a worked example, each with a protected twin.
     # Both versions have the same *individual* parameter and visit lists.
     # Only the associations differ. Neither is a held-out assignment.
@@ -43,6 +44,7 @@ def generate(out, native=True):
             folder = out / variant
             folder.mkdir()
             (folder / "adlb.json").write_text(json.dumps(dict(base, rows=cells, records=len(cells))))
+            lessons.append(folder / "adlb.json")
     for variant, rows in cases["ADLB"].items():
         folder = out / variant
         folder.mkdir()
@@ -84,7 +86,7 @@ def generate(out, native=True):
     if native:
         subprocess.run([sys.executable, "-B", FIXTURES / "synthetic-sas/generate.py",
                         os.environ["READSTAT_WRITER"], *paths], check=True)
-        subprocess.run(["node", FIXTURES / "query/generate-rds.cjs", *paths], check=True)
+        subprocess.run(["node", FIXTURES / "query/generate-rds.cjs", *paths, *lessons], check=True)
     return list(out.glob("*/*"))
 
 

@@ -34,6 +34,8 @@ if __name__ == "__main__":
         run("tests/qualification/continuity.py", work, "-v")
         run("tests/qualification/check_paired.py", work, "-v")
         run("tests/qualification/tutorial.py", work, "-v")
+        if not args.json_only:
+            subprocess.run(["node", "tests/qualification/check-program.cjs", work], cwd=ROOT, check=True)
         run("tests/qualification/ancestors.py", work)
         run("tests/qualification/compare.py", work, *formats)
         run("tests/qualification/sequences.py", work, *formats)
