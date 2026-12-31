@@ -1,5 +1,7 @@
 """Local report controls. No signing material, study inputs or external service."""
+import io
 import json
+import os
 from pathlib import Path
 import stat
 import subprocess
@@ -7,7 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from evidence import ROOT, installation, report, timing
+from check_paired import CoverageGap, Mismatch, PairedResult
+from evidence import REFERENCES, ROOT, failures, installation, report, timing
 from install import digest
 
 
@@ -15,6 +18,9 @@ class Records(unittest.TestCase):
     def setUp(self):
         self.base = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         self.path = self.base / "checks.jsonl"
+        self.files = {"tests/query_oracle/" + name: ("c"*64, 0, i, 1) for i, name in enumerate(REFERENCES)}
+        self.files["tests/qualification/run.py"] = ("d"*64, 0, 100, 1)
+        self.pin = self.enterContext(patch("evidence.source_pin", return_value=("a"*40, True, self.files)))
 
     def read(self):
         self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
@@ -35,6 +41,22 @@ class Records(unittest.TestCase):
         self.assertEqual(result[2]["representation"], "json")
         self.assertEqual(result[2]["suite"], "compare")
         self.assertGreaterEqual(result[2]["elapsed_ns"], 0)
+
+    def test_unexpected_gap_and_mismatch_remain_distinct(self):
+        for exceptions, labels in (((CoverageGap,), ["reference_gap"]), ((Mismatch,), ["discrepancy"]),
+                                   ((CoverageGap, Mismatch), ["reference_gap", "discrepancy"]),
+                                   ((RuntimeError,), ["unresolved"])):
+            class Injected(unittest.TestCase):
+                def runTest(self):
+                    for error in exceptions:
+                        with self.subTest(error=error):
+                            raise error("PRIVATE_SEED")
+
+            result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=PairedResult).run(Injected())
+            error = subprocess.CalledProcessError(result.exit_code(), ["PRIVATE_SEED"])
+            self.assertEqual(failures("check_paired", error), labels)
+            self.assertEqual(failures("installation", error), ["unresolved"])
+            self.assertNotIn("PRIVATE_SEED", json.dumps(labels))
 
     def test_completion_is_explicit_and_interruptions_do_not_pass(self):
         with report(self.path) as record:
@@ -97,6 +119,60 @@ class Records(unittest.TestCase):
             for text in ('{"PRIVATE_SEED":[0,1]}', '{"pilot.routine.ALT":[0,1],"pilot.routine.ALT":[0,1]}'):
                 path.write_text(text)
                 self.assertRaises(ValueError, timing, self.base, "compare", "json")
+
+    def test_post_creation_changes_cannot_complete(self):
+        for fault in ("unlink", "file", "parent", "folder_mode", "mode", "link", "contents"):
+            with self.subTest(fault=fault):
+                folder = self.base / fault
+                folder.mkdir(mode=0o700)
+                path = folder / "record"
+                with self.assertRaises((ValueError, OSError)), report(path) as record:
+                    with record.step("compare"):
+                        if fault == "unlink":
+                            path.unlink()
+                        elif fault == "file":
+                            path.rename(folder / "saved")
+                            path.write_bytes(b"")
+                        elif fault == "parent":
+                            folder.rename(self.base / "moved")
+                            folder.mkdir(mode=0o700)
+                        elif fault == "folder_mode":
+                            folder.chmod(0o755)
+                        elif fault == "mode":
+                            path.chmod(0o644)
+                        elif fault == "link":
+                            os.link(path, folder / "other")
+                        else:
+                            raw = path.read_bytes()
+                            path.write_bytes(raw.replace(b"begin", b"other"))
+                if path.exists():
+                    self.assertNotIn(b"completed", path.read_bytes())
+
+    def test_changed_source_or_unrelated_build_never_completes(self):
+        for fault in ("oracle", "runner", "restored", "commit", "dirty", "other_build", "other_state"):
+            with self.subTest(fault=fault):
+                self.path = self.base / (fault + ".jsonl")
+                pin = "a"*40, True, self.files
+                self.pin.return_value = pin
+                with self.assertRaises(ValueError), report(self.path) as record:
+                    record.start("full", False)
+                    with record.step("install") as data:
+                        data["candidate"] = dict(revision="b"*40 if fault == "other_build" else pin[0],
+                                                 clean=fault != "other_state")
+                    with record.step("compare", "json"):
+                        if fault in ("runner", "oracle", "restored"):
+                            filename = ("tests/qualification/run.py" if fault == "runner"
+                                        else "tests/query_oracle/reference.py")
+                            new = dict(self.files)
+                            value, dev, ino, changed = new[filename]
+                            new[filename] = (value if fault == "restored" else "b"*64, dev, ino, changed+1)
+                            self.pin.return_value = pin[0], True, new
+                        else:
+                            self.pin.return_value = ("b"*40 if fault == "commit" else pin[0],
+                                                     fault != "dirty", self.files)
+                events = [line["event"] for line in self.read()]
+                self.assertEqual(events[-2:], ["failed", "stopped"])
+                self.assertNotIn("completed", events)
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ The short run tests all five checked-in ADLB representations and generates varia
 
 ## Keep a private record
 
-For an assessment run add `--evidence` with a new filename inside an operator-owned directory outside the checkout. The directory must exclude group and other access. For example, after preparing the fixture writers, run
+For an assessment run use a clean, dedicated Git checkout. Add `--evidence` with a new filename inside an operator-owned directory outside the checkout. The directory must exclude group and other access. For example, after preparing the fixture writers, run
 
 ```sh
 umask 077
@@ -19,11 +19,13 @@ record_dir=$(mktemp -d "${TMPDIR:-/tmp}/rowdalf-record.XXXXXXXX")
 python3.13 -B tests/qualification/run.py --evidence "$record_dir/checks.jsonl"
 ```
 
-Move the record to protected, durable custody before the temporary area expires. [The exporter](evidence.py) creates a mode 0600 file once, syncs each line and refuses replacement. The first line identifies the mode, revision, platform and reference digests. Each stage records its name, representation where applicable, outcome and duration. Installation records the verified executable, skill, syntax materials and manifest digests. The runner verifies them again at the end.
+Move the record to protected, durable custody before the temporary area expires. [The exporter](evidence.py) creates a mode 0600 file once and syncs each line. It checks the directory, file identity, link count, permissions and prior bytes around writes. It cannot protect the file after exit or against a privileged writer. Check both the exit status and the retained record.
+
+The first line identifies the mode, revision, platform, tracked content and reference digests. The runner rechecks the revision, checkout status, content and local file identity around each stage and at completion. Each stage records its name, representation where applicable, outcome and duration. Installation records the verified executable, skill, syntax materials and manifest digests. The installation revision must agree with the run. The runner verifies the same installation at the end.
 
 The `compare` samples are SQL then pipeline milliseconds for each public case. The `sequences` samples cover the named questions only, excluding validation, restart, malformed input and the final control. Compare corresponding entries separately. Preserve the failed suite, format and exit status on a discrepancy. An interrupted file, a `stopped` event or a missing final `completed` means the run cannot pass. Investigate privately and retain the original before any fresh run. Never fill gaps from a retry.
 
-The [export checks](check_evidence.py) cover private permissions, interruption, failure, substitution and malformed timings. The report deliberately omits raw failures, command lines, paths, transcripts, authority keys, results and ledgers. It records engineering evidence only. It cannot replace independently preserved deployment, safety or participant records. Never attach private records to a public issue, PR or artifact.
+The [export checks](check_evidence.py) cover permissions, interruption, failure, substitution and malformed timings. Unexpected typed failures in the paired and tutorial suites record `reference_gap`, `discrepancy` or both. Keep unclassified failures `unresolved` until investigated. The report omits raw failures, command lines, paths, transcripts, authority keys, results and ledgers. It records engineering evidence only. It cannot replace independently preserved deployment, safety or participant records. Never attach private records to a public issue, PR or artifact.
 
 ## What runs
 

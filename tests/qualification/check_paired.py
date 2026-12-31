@@ -11,6 +11,41 @@ from driver import Blocked, DENIED
 from fence import BoundaryLost
 from paired import CoverageGap, Mismatch, Paired
 
+
+class PairedResult(unittest.TextTestResult):
+    """Preserve typed failures without copying a trace into the report."""
+    gaps = False
+    mismatches = False
+
+    def remember(self, err):
+        if err is not None:
+            self.gaps |= isinstance(err[1], CoverageGap)
+            self.mismatches |= isinstance(err[1], Mismatch)
+
+    def addError(self, test, err):
+        self.remember(err)
+        super().addError(test, err)
+
+    def addSubTest(self, test, subtest, err):
+        self.remember(err)
+        super().addSubTest(test, subtest, err)
+
+    def exit_code(self):
+        if self.wasSuccessful():
+            return 0
+        if self.gaps or self.mismatches:
+            return 80 + int(self.gaps) + 2 * int(self.mismatches)
+        return 1
+
+
+def paired_main():
+    class Runner(unittest.TextTestRunner):
+        resultclass = PairedResult
+
+    result = unittest.main(testRunner=Runner, exit=False).result
+    raise SystemExit(result.exit_code())
+
+
 DISCOVER = ("SELECT DISTINCT PARAMCD, PARAM FROM ADLB",
             "ADLB | distinct PARAMCD, PARAM")
 
@@ -506,4 +541,4 @@ class Rehearsal(unittest.TestCase):
 
 if __name__ == "__main__":
     WORK = Path(sys.argv.pop(1)).resolve()
-    unittest.main()
+    paired_main()

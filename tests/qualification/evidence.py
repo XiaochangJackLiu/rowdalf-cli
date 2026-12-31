@@ -6,11 +6,12 @@ import math
 import os
 import platform
 import re
+import stat
 import subprocess
 import time
 
 from fixtures import FORMATS, ROOT, oracle
-from install import digest
+from install import digest, sha
 
 
 REFERENCES = ("oracle.py", "adae.py", "reference.py", "pilot_assessments.py", "adae_assessments.py")
@@ -19,6 +20,16 @@ REFERENCES = ("oracle.py", "adae.py", "reference.py", "pilot_assessments.py", "a
 def require(value):
     if not value:
         raise ValueError("invalid rehearsal evidence")
+
+
+def failures(suite, exc):
+    if isinstance(exc, KeyboardInterrupt):
+        return ["interrupted"]
+    if isinstance(exc, subprocess.CalledProcessError) and suite in ("check_paired", "tutorial", "worked_example"):
+        if exc.returncode in (81, 82, 83):
+            flags = exc.returncode - 80
+            return [kind for mask, kind in ((1, "reference_gap"), (2, "discrepancy")) if flags & mask]
+    return ["unresolved"]
 
 
 def distinct(items):
@@ -40,6 +51,23 @@ def installation(work):
         require(digest(work / "installed" / path) == value)
     return dict(revision=m["revision"], clean=m["clean"], release=m["release"],
                 files=files, synthetic_inputs=len(m["inputs"]), manifest_sha256=digest(source))
+
+
+def source_pin():
+    # Record content and local identity separately. Restoring the original
+    # bytes after changing a file must not hide a witnessed replacement.
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=ROOT)
+
+    revision = git("rev-parse", "HEAD").decode().strip()
+    require(re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", revision))
+    state = {}
+    for name in git("ls-files", "-z").decode().rstrip("\0").split("\0"):
+        path = ROOT / name
+        info = path.lstat()
+        require(stat.S_ISREG(info.st_mode))
+        state[name] = (digest(path), info.st_dev, info.st_ino, info.st_ctime_ns)
+    return revision, not git("status", "--porcelain"), state
 
 
 def timing(work, suite, fmt):
@@ -71,7 +99,9 @@ def timing(work, suite, fmt):
 def report(path):
     """Create one private append-only stream per attempt. No overwrite or resume."""
     if path is None:
-        yield Evidence(None)
+        record = Evidence()
+        yield record
+        record.verify()
         return
     folder = path.parent.resolve(strict=True)
     require(not folder.is_relative_to(ROOT) and path.name not in ("", ".", ".."))
@@ -79,13 +109,14 @@ def report(path):
     try:
         info = os.fstat(fd)
         require(info.st_uid == os.geteuid() and not info.st_mode & 0o077)
-        out = os.open(path.name, os.O_CREAT | os.O_EXCL | os.O_APPEND | os.O_WRONLY | os.O_NOFOLLOW,
+        out = os.open(path.name, os.O_CREAT | os.O_EXCL | os.O_APPEND | os.O_RDWR | os.O_NOFOLLOW,
                       0o600, dir_fd=fd)
-        with os.fdopen(out, "wb") as stream:
+        with os.fdopen(out, "ab+") as stream:
             os.fsync(fd)
-            record = Evidence(stream)
+            record = Evidence(stream, path.absolute(), fd)
             try:
                 yield record
+                record.verify()
             except BaseException:
                 record.write("stopped")
                 raise
@@ -95,25 +126,49 @@ def report(path):
 
 
 class Evidence:
-    def __init__(self, stream):
+    def __init__(self, stream=None, path=None, directory=None):
         self.stream = stream
+        self.path = path
+        self.directory = directory
+        self.prefix = bytearray()
+        self.source = None
+
+    def verify(self):
+        if self.source is not None:
+            require(source_pin() == self.source)
+
+    def check_destination(self):
+        folder = os.fstat(self.directory)
+        file = os.fstat(self.stream.fileno())
+        require(os.path.samestat(folder, self.path.parent.stat()))
+        require(os.path.samestat(file, self.path.lstat()))
+        require(folder.st_uid == file.st_uid == os.geteuid())
+        require(not folder.st_mode & 0o077 and stat.S_IMODE(file.st_mode) == 0o600)
+        require(stat.S_ISREG(file.st_mode) and file.st_nlink == 1 and file.st_size == len(self.prefix))
+        require(os.pread(self.stream.fileno(), file.st_size, 0) == self.prefix)
 
     def write(self, event, **fields):
         if self.stream is None:
             return
+        self.check_destination()
         row = dict(event=event, utc=datetime.now(timezone.utc).isoformat(), **fields)
-        self.stream.write((json.dumps(row, allow_nan=False, sort_keys=True) + "\n").encode())
+        raw = (json.dumps(row, allow_nan=False, sort_keys=True) + "\n").encode()
+        require(self.stream.write(raw) == len(raw))
         self.stream.flush()
         os.fsync(self.stream.fileno())
+        self.prefix.extend(raw)
+        self.check_destination()
 
     def start(self, mode, hosted):
         require(mode in ("tutorial", "json", "full") and type(hosted) is bool)
-        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        require(re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", revision))
+        self.source = source_pin()
+        revision, clean, files = self.source
+        require(clean or self.stream is None)
+        content = {k: v[0] for k, v in files.items()}
         self.write("started", version=1, scope="public-synthetic-only", mode=mode, hosted_preview=hosted,
-                   revision=revision,
+                   revision=revision, clean=clean, tracked_sha256=sha(json.dumps(content, sort_keys=True).encode()),
                    system=platform.system(), arch=platform.machine(), python=platform.python_version(),
-                   reference={name: digest(ROOT / "tests/query_oracle" / name) for name in REFERENCES})
+                   reference={name: content["tests/query_oracle/" + name] for name in REFERENCES})
 
     @contextmanager
     def step(self, name, fmt=None):
@@ -122,10 +177,16 @@ class Evidence:
         start = time.monotonic_ns()
         extra = {}
         try:
+            self.verify()
             yield extra
+            self.verify()
+            if self.source is not None and name == "install":
+                candidate = extra["candidate"]
+                require((candidate["revision"], candidate["clean"]) == self.source[:2])
         except BaseException as exc:
             # Never serialize exceptions, commands, environment or a child log.
             self.write("failed", suite=name, representation=fmt, elapsed_ns=time.monotonic_ns() - start,
+                       findings=failures(name, exc),
                        exit_code=exc.returncode if isinstance(exc, subprocess.CalledProcessError) else None)
             raise
         self.write("passed", suite=name, representation=fmt, elapsed_ns=time.monotonic_ns() - start, **extra)

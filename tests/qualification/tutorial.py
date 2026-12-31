@@ -9,7 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from check_paired import DISCOVER, request, visits
+from check_paired import DISCOVER, paired_main, request, visits
 from driver import Blocked, DENIED, encode
 from exploration import provision
 from fence import BoundaryLost, history
@@ -388,4 +388,4 @@ class Tutorial(unittest.TestCase):
 
 if __name__ == "__main__":
     WORK = Path(sys.argv.pop(1)).resolve()
-    unittest.main()
+    paired_main()
