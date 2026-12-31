@@ -307,6 +307,9 @@ class Audience:
                             result = event
                             continue
                         if event.get("action") in ("response", "evaluator_only"):
+                            # Enrollment can never emit a query payload, even
+                            # when it ends in a refusal or is interrupted.
+                            assert call["operation"] != "enroll"
                             if event["action"] == "evaluator_only":
                                 if isinstance(call["operation"], dict):
                                     assert set(call["operation"]) == {"exercise_ancestor"}

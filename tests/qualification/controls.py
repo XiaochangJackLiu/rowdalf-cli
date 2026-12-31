@@ -75,6 +75,56 @@ class Controls(unittest.TestCase):
             self.assertRaises(Blocked, study.enroll)
             self.assertEqual(study.head["revision"], 0)
 
+    def test_binding_mismatch_after_registration_blocks_enrollment_and_restore(self):
+        # These are fresh controls, never restorations of historical incidents.
+        inputs = json.loads((WORK / "manifest.json").read_bytes())["inputs"]
+        for suffix in ("json", "sas7bdat"):
+            # Short installations include only the checked-in native examples.
+            variant = "missing_aval" if f"missing_aval/adlb.{suffix}" in inputs else "public_adlb"
+            for fault in (None, "lost_suspension", "lost_suspension_request"):
+                with self.subTest(format=suffix, fault=fault), Audience(WORK, variant, suffix) as a:
+                    backup = a.base / "prior"
+                    shutil.copytree(a.root, backup)
+                    before = a.head
+                    ready = a.interlock.read_bytes()
+                    # A stale signed cut passes file checks and managed
+                    # initialization. Snapshot binding must then suspend.
+                    a.deployment["binding"] = dict(a.binding, cut="stale-cut")
+                    self.assertRaises(Blocked, a.worker, None, None, fault=fault)
+                    self.assertEqual(a.trace, ["open", "suspend"])
+                    self.assertTrue((a.root / "state/suspended").is_file())
+                    self.assertEqual(a.suspended.is_file(), fault != "lost_suspension_request")
+                    self.assertEqual(json.loads(a.interlock.read_bytes())["previous"], before)
+                    self.assertEqual(a.head, before)
+                    self.assertEqual(before["revision"], 0)
+                    self.assertEqual(a.records(), [])
+                    self.assertFalse(a.summaries)
+                    registry = a.workspace / "state/registry.sqlite3"
+                    with contextlib.closing(sqlite3.connect(registry.as_uri() + "?mode=ro", uri=True)) as db:
+                        self.assertEqual(db.execute("SELECT revision FROM activations").fetchall(), [(1,)])
+                        self.assertEqual(db.execute("SELECT dataset, revision FROM history").fetchall(),
+                                         [("ADLB", 1)])
+                        for table in ("handles", "sessions", "lineage", "tasks"):
+                            self.assertIsNone(db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone())
+
+                    # Correcting the binding and reconnecting cannot clear a
+                    # pending dispatch. Restore one side at a time, never both.
+                    a.deployment["binding"] = a.binding
+                    a.connect()
+                    self.assertRaisesRegex(Blocked, "dispatch unresolved", a.enroll)
+                    if fault == "lost_suspension_request":
+                        a.root.rename(a.base / "failed-account")
+                        backup.rename(a.root)
+                        self.assertRaisesRegex(Blocked, "dispatch unresolved", a.enroll)
+                    else:
+                        a.suspended.rename(a.base / "saved-suspension")
+                        write_secure(a.interlock, ready)
+                        self.assertRaises(Blocked, a.enroll)
+                        self.assertEqual(a.trace, ["open"])
+                        self.assertEqual(a.records(), [])
+                    self.assertIsNone(a.authority)
+                    self.assertEqual(a.head, before)
+
     def study(self, *, review=False, policy=None):
         a = self.enterContext(Audience(WORK, policy=policy or (REVIEW if review else DEFINITION)))
         a.assurance["review_available"] = review
