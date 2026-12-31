@@ -2,6 +2,8 @@
 
 **Illustrative Phase 2 policy.** This guide shows how to classify a permitted question, decide whether it may run, then decide whether the answer can be released. The approved [decision matrix](design/DS-00015-disclosure-risk-matrix.md) defines the five levels. The [risk catalog](design/DS-00014-query-result-risks.md) lists the checks. The examples below run in a test model only. The installed CLI does not accept these settings.
 
+For a worked example of how even an empty answer or a refusal can reveal a participant's status, see [four binary statuses](patient-disclosure.md#four-binary-statuses). Check the disclosure caused by the decision as well as the result being considered.
+
 ## Start with the fact the agent could learn
 
 Consider a programmer asking which preferred terms to handle in a treatment-emergent adverse event table.
