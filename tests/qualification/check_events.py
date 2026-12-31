@@ -9,6 +9,56 @@ from driver import CLEAN
 
 
 class Assessment(unittest.TestCase):
+    def test_risk_sequence_must_justify_the_decision(self):
+        book = events.event_cases()
+        name = "arm.five"
+        for fault in ("action", "stage", "grade_floor", "evidence", "exposure", "feasibility", "missing_gate",
+                      "swapped", "automatic", "unknown", "extra", "widened", "catalog", "scope",
+                      "missing_preflight", "reassigned_role", "private_restriction"):
+            with self.subTest(fault=fault), events.study(WORK, "json", book, book["cases"][name]) as a:
+                records = a.records
+                planted = []
+
+                def altered():
+                    rows = records()
+                    if rows[-1] == "Connected":
+                        return rows
+                    receipt = rows[-1]["Finish"]["receipt"]
+                    stages = receipt["assessments"]
+                    previous = rows[-2]["Reserve"]["evidence"]
+                    if fault == "missing_gate":
+                        del stages[1]
+                    elif fault == "swapped":
+                        stages[0], stages[1] = stages[1], stages[0]
+                    elif fault == "automatic":
+                        stages[0]["action"] = "Execute"
+                    elif fault == "extra":
+                        stages.append(stages[-1])
+                    elif fault == "widened":
+                        previous["request"]["step"]["predicates"].pop()
+                    elif fault == "catalog":
+                        receipt["catalog"].remove("R06")
+                    elif fault == "scope":
+                        receipt["scope"] = "0"*64
+                    elif fault == "missing_preflight":
+                        previous["preflight"]["assessments"] = []
+                    elif fault == "reassigned_role":
+                        previous["roles"]["AEDECOD"] = "descriptor"
+                    elif fault == "private_restriction":
+                        receipt["restricted"] = "unknown_history"
+                    else:
+                        stages[-1].update({"action": dict(action="Withhold"), "stage": dict(stage="compute"),
+                                           "grade_floor": dict(floor="Medium"), "evidence": dict(evidence="Fail"),
+                                           "exposure": dict(exposure=True), "feasibility": dict(feasibility=0),
+                                           "unknown": dict(extra=1)}[fault])
+                    planted.append(fault)
+                    return rows
+
+                with patch("events.study", return_value=a), patch.object(a, "records", altered):
+                    with self.assertRaises(AssertionError):
+                        events.run_case(WORK, "json", book, name, "pipeline")
+                self.assertEqual(planted, [fault])
+
     def test_held_candidate_and_release_continuity(self):
         book = events.event_cases()
         for fault in ("wire", "review", "level", "recipe", "extra", "result", "finish", "reservation",

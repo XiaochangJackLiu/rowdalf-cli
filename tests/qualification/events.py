@@ -122,8 +122,8 @@ def report(records, response):
 
 
 @cache
-def expected_summaries():
-    raw = subprocess.check_output([sys.executable, "-IB", ROOT / "tests/query_oracle/adae_assessments.py"],
+def step_key(*args):
+    raw = subprocess.check_output([sys.executable, "-IB", ROOT / "tests/query_oracle/adae_assessments.py", *args],
                                   stdin=subprocess.DEVNULL)
     return json.loads(raw, object_pairs_hook=strict)
 
@@ -160,7 +160,67 @@ def held_candidates():
     return candidates
 
 
-def check_step(name, summary, records, response, study, proof, ticket):
+def expected_plan(sql):
+    # Exactly four query forms in the fixed public book, including the two
+    # otherwise prohibited subject controls. Preserve conjunction order.
+    base = "SELECT DISTINCT AEDECOD FROM ADAE WHERE TRTEMFL = 'Y'"
+    extra = {base: [], base + " AND TRT01A = 'A'": [("TRT01A", "A")],
+             base + " AND USUBJID = 'P01'": [("USUBJID", "P01")],
+             base + " AND USUBJID = 'P99'": [("USUBJID", "P99")]}
+    predicates = [dict(column=k, value=v) for k, v in [("TRTEMFL", "Y"), *extra[sql]]]
+    plan = dict(op="query", output="values", result_ref=None, source="ADAE",
+                step=dict(columns=["AEDECOD"], predicates=predicates, distinct=True, order=["AEDECOD"]))
+    return plan
+
+
+def verify_authority(name, study, plan, stages, record, receipt, summary, reconsider):
+    """Bind the assessment sequence to the actual scope, policy and authorization."""
+    policy = "events-no-absence-1" if name.endswith("_ungranted") else "events-public-control-1"
+    scope = sha(encode([plan, None]).encode())
+    assert receipt["policy"] == policy and receipt["scope"] == scope
+    exact(receipt["assessments"], stages)
+    exact(receipt["definitions"], [])
+    # Every eligible synthetic question uses a single source. None has a
+    # linkage grant (Q07). Earlier stops must not claim later checks.
+    query = ["Q01", "Q02", "Q03", "Q04", "Q09", "Q10"]
+    restricted = None
+    if name.startswith("class."):
+        restricted = "unsafe_transcript"
+    elif name == "history.unknown":
+        restricted = "unknown_history"
+    elif name == "key.unverified":
+        restricted = "unverified_key"
+        query.append("Q08")
+    elif not name.startswith("target."):
+        query.extend(["Q05", "Q06", "Q08"])
+    exact(receipt["restricted"], restricted)
+    result = []
+    if "Reserve" in record:
+        arm = name.startswith("arm.") and name != "arm.pooled"
+        preflight = dict(policy=policy, scope=scope, catalog=sorted(query), scan_started=False, complete=False,
+                         summary=None, finding=None, restricted=None, definitions=[], assessments=stages[:2], failure=None)
+        wanted = dict(request=plan, lineage=None, scope="arm" if arm else "terms",
+                      content=study.deployment["content"], revision=policy,
+                      roles=dict(TRTEMFL="emergent-flag", AEDECOD="event-term", TRT01A="treatment",
+                                 USUBJID="private-support-key"),
+                      # The complete schema includes AESEQ. No profile or
+                      # operation is authorized for that sequence number.
+                      profiles=dict(TRTEMFL=["descriptor"], AEDECOD=["outcome"], TRT01A=["descriptor"],
+                                    USUBJID=["participant_key"], AESEQ=[]),
+                      compute="High" if arm else "Medium", review=arm,
+                      assurance=study.deployment["assurance"], preflight=preflight)
+        exact(record["Reserve"]["evidence"], wanted)
+        result.append("R10")
+        if summary is not None or name in ("key.null", "key.blank"):
+            result.extend(["R01", "R02", "R03", "R04", "R05", "R08", "R09"])
+        if summary is not None or reconsider:
+            result.extend(["R06", "R07"])
+    elif receipt["failure"] == "review_closed":
+        result.append("R10")
+    exact(receipt["catalog"], sorted(query + result))
+
+
+def check_step(name, summary, assessments, plan, records, response, study, proof, ticket):
     # Compare the complete-scan evidence independently of the final action.
     # Identically wrong replies from two interfaces must still fail.
     status, wire = response
@@ -199,6 +259,7 @@ def check_step(name, summary, records, response, study, proof, ticket):
     receipt = end["receipt"]
     complete = summary is not None
     reconsider = stage == "deliver"
+    verify_authority(name, study, plan, assessments, records[0], receipt, summary, reconsider)
     assert not (complete and reconsider)
     assert receipt["complete"] is complete
     exact(receipt["summary"], summary)
@@ -213,7 +274,9 @@ def check_step(name, summary, records, response, study, proof, ticket):
 
 def run_case(work, suffix, book, name, interface):
     case = book["cases"][name]
-    steps = expected_summaries()[name]
+    steps = step_key()[name]
+    decisions = step_key("--decisions")[name]
+    plan = expected_plan(case["request"]["command"]["sql"])
     with study(work, suffix, book, case) as a:
         a.enroll()
         request = case["request"]
@@ -227,7 +290,7 @@ def run_case(work, suffix, book, name, interface):
         data = encode(request)
         ticket = a.ticket(data)
         outputs, evidence = [], []
-        for review, summary in zip([None, *case["reviews"]], steps, strict=True):
+        for review, summary, assessments in zip([None, *case["reviews"]], steps, decisions, strict=True):
             proof = None
             if review:
                 assert outputs[-1]["action"] == {"compute":"hold_compute", "deliver":"hold_delivery"}[review["stage"]]
@@ -235,7 +298,7 @@ def run_case(work, suffix, book, name, interface):
             start = a.head["revision"]
             response = a.worker(data, ticket, review=proof)
             records = a.records()[start:]
-            check_step(name, summary, records, response, a, proof, ticket)
+            check_step(name, summary, assessments, plan, records, response, a, proof, ticket)
             outputs.append(report(records, response))
             evidence.append((a.trace, a.summaries,
                              records[0].get("Reserve", {}).get("evidence")))
@@ -248,7 +311,7 @@ def run_case(work, suffix, book, name, interface):
 
 def compare(work, suffix, workers):
     book = event_cases()
-    assert expected_summaries().keys() == book["cases"].keys()
+    assert step_key().keys() == step_key("--decisions").keys() == book["cases"].keys()
     assert len(held_candidates()) == 11
     oracle = ROOT / "tests/query_oracle/adae.py"
     previous = None
