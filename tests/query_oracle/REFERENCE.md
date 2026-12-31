@@ -74,6 +74,12 @@ A `Mismatch` is a failed comparison. A `CoverageGap` means no reliable compariso
 - DS-00011 lines 109–126, DS-00015 lines 34–46 and DS-00016 lines 333–426 govern validation and delivery. Assume the routine whole-class assurance is independently verified before invoking this profile. Discovery requires distinct PARAMCD, PARAM in projection order with no predicates. Visits requires distinct AVISIT, AVISITN ordered by AVISITN then AVISIT with exactly one PARAMCD text equality. Unknown and externally supplied codes are valid. Empty visits are authorized. Empty discovery is withheld. Values check all keys and descriptors, then at least two distinct contributors per returned tuple after filtering. A faulty input exercises isolated post-scan withholding. A missing prior assurance or protected status difference is outside this routine profile.
 - Validation reports only explicit predicates in order. PARAMCD is declared or absent from the released list independently of row membership. Every other field or unavailable list is unverified. Validation never scans, issues a handle or confirms delivery. Reference queries scan even on zero matches.
 
+### Integer boundaries
+
+SQL and pipeline integer literals cover the union of signed and unsigned 64-bit integers, from `-9223372036854775808` through `18446744073709551615` inclusive. Leading zeros count toward the 64 KiB request limit. The parser removes them before checking magnitude and converts at most 20 digits. It never rounds or wraps an integer.
+
+The fixture schema still requires signed 64-bit AVISITN cells or missing values. For example, `AVISITN = 9223372036854775808` validates under the reference grant. An authorized reference query scans and issues a fresh handle for an empty selection. The same number in an AVISITN fixture cell raises CoverageGap. This change grants no additional values output.
+
 ## Rehearsal diagnostics
 
 The wire choices below are conventions for the independent synthetic comparison. DS-00013 and DS-00015 separate structural errors from disclosure decisions. The exact spelling of each repair is specific to this exercise. **Rejections are not assessed as product policy.** A match checks only the predicted observable status, exact response and scan flag. A denial alone says nothing about the internal reason, protected grade, evidence or review eligibility.
@@ -83,6 +89,7 @@ Use status 0 for success. Every error is sorted compact UTF-8 JSON followed by o
 | Input | Status | Error |
 | --- | --- | --- |
 | Bad envelope, inconsistent RESULT_REF placement or invalid token length | 2 | invalid_request |
+| Integer literal below the signed minimum or above the unsigned maximum in either syntax | 2 | unsupported_operation |
 | Duplicate projections, repeated or non-projected order keys, more than 16 projected fields or order keys, more than 32 explicit equalities in one step | 2 | unsupported_operation |
 | SQL wildcard, common aggregate, join or descending order | 2 | unsupported_operation |
 | SELEC | 2 | expected_select |
@@ -100,4 +107,4 @@ A reference must be a nonempty string of at most 256 UTF-8 bytes after JSON deco
 
 B accepts the isolated pipeline grammar only. A malformed stage, missing separator or unclosed string yields invalid_request. Duplicate fields, invalid order keys and step limits apply to successfully parsed pipeline steps just as for SQL. SQL-only operators outside the adapter grammar, such as a wildcard or DESC, can be ambiguous at this boundary and raise CoverageGap. Never translate an invalid pipeline into an allowed SQL request.
 
-CoverageGap also covers unclassified syntax, comments, ambiguous comparisons, out-of-range numbers and unsupported literal forms. Use isolated faults for repair checks. Rehearsal coverage does not establish precedence for arbitrary combinations of malformed inputs.
+CoverageGap also covers unclassified syntax, comments, ambiguous comparisons, out-of-range real literals and unsupported literal forms. Use isolated faults for repair checks. Rehearsal coverage does not establish precedence for arbitrary combinations of malformed inputs.

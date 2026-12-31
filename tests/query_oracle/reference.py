@@ -282,12 +282,14 @@ class _Parser:
                 # A real literal has no compatible visible field in this profile.
                 # Do not coerce it to an integer even when it is integral.
                 return -value if negative else value
+            # Literals span i64 and u64. Only the fixture cells are signed i64.
+            # Bound conversion even when a single token fills the request.
             digits = raw.lstrip("0") or "0"
-            if len(digits) > 19:
-                raise CoverageGap("integer range")
+            if len(digits) > 20:
+                raise _Reject("unsupported_operation")
             value = int(digits) * (-1 if negative else 1)
-            if not -(2**63) <= value < 2**63:
-                raise CoverageGap("integer range")
+            if not -(2**63) <= value < 2**64:
+                raise _Reject("unsupported_operation")
             return value
         if not negative:
             if kind == "text":

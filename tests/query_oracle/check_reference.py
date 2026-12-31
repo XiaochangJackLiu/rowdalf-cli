@@ -370,13 +370,66 @@ class Reference(unittest.TestCase):
         for b in (False, True):
             o = ref.Oracle(rows, "B" if b else "A", scope="run", clock=lambda: 0)
             for i, (literal, value) in enumerate((("02", 2), ("-0", 0), ("010", 10), ("-02", -2))):
-                expr = "AVISITN=" + literal
-                text = ("ADLB | where " + expr + " | select AVISITN" if b else
-                        "SELECT AVISITN FROM ADLB WHERE " + expr)
+                text = self.integer_filter(literal, b)
                 parsed = o.expect(req(text, b=b)).plan.step.predicates[0][1]
                 self.assertIs(type(parsed), int)
                 self.assertEqual(parsed, value)
                 self.assertEqual(o.private_rows(issue(o, text, i, b=b)), ((value,),))
+
+    @staticmethod
+    def integer_filter(literal, b):
+        predicate = "AVISITN=" + literal
+        return ("ADLB | where " + predicate + " | select AVISITN" if b else
+                "SELECT AVISITN FROM ADLB WHERE " + predicate)
+
+    def test_integer_boundaries(self):
+        lo, hi, unsigned = -(2**63), 2**63 - 1, 2**64 - 1
+        rows = [["P", "C", "Label", "V", n, None] for n in (lo, hi, -1, 0)]
+        for b in (False, True):
+            o = ref.Oracle(rows, "B" if b else "A", scope="run", clock=lambda: 0)
+            for i, n in enumerate((lo, hi, hi + 1, unsigned)):
+                for pad in ("", "000"):
+                    with self.subTest(pipeline=b, n=n, pad=pad):
+                        literal = ("-" if n < 0 else "") + pad + str(abs(n))
+                        text = self.integer_filter(literal, b)
+                        for validate in (True, False):
+                            e = o.expect(req(text, b=b, validate=validate))
+                            self.assertEqual((e.status, e.scan, e.action),
+                                             (0, not validate, "validation" if validate else "reference"))
+                            value = e.normalized["step"]["predicates"][0]["value"]
+                            self.assertIs(type(value), int)
+                            self.assertEqual(value, n)
+                            facts = None if validate else dict(empty=n > hi, support_met=None)
+                            self.assertEqual(o.assessment(e), facts)
+                        # The two unsigned-only literals must not wrap to lo or -1.
+                        handle = issue(o, text, 2 * i + int(bool(pad)), b=b)
+                        self.assertEqual(o.private_rows(handle), () if n > hi else ((n,),))
+
+    def test_integer_overflow(self):
+        for b, o in ((False, self.a), (True, self.b)):
+            for literal in ("-9223372036854775809", "18446744073709551616",
+                            "-0009223372036854775809", "00018446744073709551616",
+                            "9" * 10000, "-" + "9" * 10000):
+                text = self.integer_filter(literal, b)
+                for validate in (True, False):
+                    with self.subTest(pipeline=b, literal=literal[:24], validate=validate):
+                        e = o.expect(req(text, b=b, validate=validate))
+                        self.diagnostic(e, "unsupported_operation")
+                        self.assertIsNone(e.plan)
+                        self.assertIsNone(o.assessment(e))
+
+    def test_integer_padding_at_request_limit(self):
+        for b, o in ((False, self.a), (True, self.b)):
+            raw = json.dumps(req(self.integer_filter("2", b), b=b)).encode()
+            padded = raw.replace(b"AVISITN=2", b"AVISITN=" + b"0" * (65536 - len(raw)) + b"2")
+            self.assertEqual(len(padded), 65536)
+            self.assertEqual(o.expect(padded).plan.step.predicates, (("AVISITN", 2),))
+            self.diagnostic(o.expect(padded + b" "), "invalid_request")
+
+    def test_visit_fixture_remains_signed(self):
+        for n in (-(2**63) - 1, 2**63, 2**64 - 1, True, 1.0):
+            with self.subTest(n=n), self.assertRaisesRegex(ref.CoverageGap, "AVISITN schema"):
+                ref.Oracle([["P", "C", "Label", "V", n, None]])
 
     def test_adapter_errors(self):
         for command in ("", "ADLB", "ADLB | selec PARAM", "ADLB | select",
@@ -424,12 +477,8 @@ class Reference(unittest.TestCase):
         for expr in ("1.25", "-3e-2", "TRUE"):
             e = self.a.expect(req("SELECT PARAM FROM ADLB WHERE PARAMCD=" + expr))
             self.assertEqual((e.status, e.scan, e.action), (2, False, "expected_text"))
-        for n in ("-9223372036854775808", "9223372036854775807"):
-            e = self.a.expect(req("SELECT PARAM FROM ADLB WHERE AVISITN=" + n))
-            self.assertEqual(e.plan.step.predicates, (("AVISITN", int(n)),))
-        for n in ("9223372036854775808", "1e9999"):
-            with self.assertRaises(ref.CoverageGap):
-                self.a.expect(req("SELECT PARAM FROM ADLB WHERE AVISITN=" + n))
+        with self.assertRaises(ref.CoverageGap):
+            self.a.expect(req("SELECT PARAM FROM ADLB WHERE AVISITN=1e9999"))
         statement = req(VIS, values=True, validate=True)
         self.assertEqual(ref.Oracle([], codelist=["ALT"]).expect(statement).wire,
                          ref.Oracle(ROWS, codelist=["ALT"]).expect(statement).wire)

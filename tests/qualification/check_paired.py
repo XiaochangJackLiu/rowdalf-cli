@@ -154,6 +154,31 @@ class Rehearsal(unittest.TestCase):
         print(len(sql[0]), "practice requests per condition,", sql[1] * 3,
               "paired worker invocations, plus retry controls", flush=True)
 
+    def test_integer_literal_bounds_in_both_interfaces(self):
+        # Literal bounds are wider than the signed values in the fixture.
+        # In-range equality can produce a reference without confirming a match.
+        cases = [("2", True), (str(-(2**63)), True), (str(2**63 - 1), True),
+                 (str(2**63), True), (str(2**64 - 1), True),
+                 ("000" + str(2**64 - 1), True), (str(2**64), False),
+                 (str(-(2**63) - 1), False), ("9" * 5000, False)]
+        for condition in "AB":
+            with self.subTest(condition=condition), Paired(WORK, condition) as p:
+                for literal, valid in cases:
+                    pair = (f"SELECT AVISITN FROM ADLB WHERE AVISITN = {literal}",
+                            f"ADLB | where AVISITN = {literal} | select AVISITN")
+                    for op in ("validate", "query"):
+                        status, wire = p.ask(request(condition, pair, op=op))
+                        reply = json.loads(wire)
+                        if valid:
+                            self.assertEqual(status, 0)
+                            kind = "validation" if op == "validate" else "reference"
+                            self.assertEqual(reply["result"]["kind"], kind)
+                        else:
+                            self.assertEqual((status, reply),
+                                             (2, {"version": 2, "error": "unsupported_operation"}))
+                self.assertEqual(p.adapter_rejections, [])
+                self.assertEqual(len(p.timings), 4 * len(cases))
+
     def test_sql_diagnostics(self):
         with Paired(WORK, "A") as p:
             for sql in ("SELEC A FROM T", "SELECT FROM ADLB", "SELECT PARAM FRM ADLB",
