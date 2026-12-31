@@ -166,6 +166,48 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
         self.assertEqual(a.worker(VISITS, t), DENIAL)
         self.assertEqual(scans(a), 1)
 
+    def test_approved_visit_cannot_outlive_a_successful_parameter_release(self):
+        # Raise only the visit role. The separate parameter question must
+        # succeed directly, without an intervening denial or a new approval.
+        policy = (DEFINITION.replace("_review = false", "_review = true")
+                  .replace("adlb-synthetic-1", "adlb-visit-review")
+                  + '\n[query.role_floors]\nvisit-label = 3\n')
+        name = "pilot.routine.discover"
+        discovery = BOOK[name]["request"]
+        expected = expected_bytes(oracle("expected", "--suite", "pilot")[name])
+        self.assertEqual(expected[0], 0)
+        for stage in ("compute", "deliver"):
+            with self.subTest(stage=stage):
+                a = self.study(review=True, policy=policy)
+                t = a.ticket(VISITS)
+                self.assertEqual(a.worker(VISITS, t), DENIAL)
+                if stage == "deliver":
+                    self.assertEqual(a.worker(VISITS, t, review=a.approval(t, "compute")), DENIAL)
+                self.assertEqual(a.records()[-1], "Connected")
+                auth = a.approval(t, stage)
+                claim = json.loads(auth["payload"])
+                self.assertEqual(claim["head"], a.head)
+                previous = a.records()
+                self.assertEqual(a.ask(discovery), expected)
+                before = a.records()
+                self.assertEqual(before[:-2], previous)
+                self.assertIsNone(before[-2]["Reserve"]["spent"])
+                release = before[-1]["Finish"]
+                self.assertIsNone(release["spent"])
+                self.assertEqual(release["outcome"]["Delivered"]["wire"].encode(), expected[1])
+                self.assertTrue(a.live(t))
+                self.assertEqual(a.worker(VISITS, t, review=auth), DENIAL)
+                self.assertNotIn("compute", a.trace)
+                self.assertEqual(a.records()[:-1], before)
+                refusal = a.records()[-1]["Denial"]
+                self.assertEqual(refusal["ticket"], t)
+                self.assertEqual(refusal["approval"], claim)
+                self.assertEqual(refusal["reason"], "review_closed")
+                self.assertEqual(scans(a), 1 + int(stage == "deliver"))
+                self.assertFalse(refusal["receipt"]["scan_started"])
+                self.assertFalse(any(claim == r[k]["spent"] for r in a.records()
+                                     for k in ("Reserve", "Finish") if k in r))
+
     def test_failed_hold_handoff_cannot_be_resumed(self):
         for stage in ("compute", "deliver"):
             for phase in ("reject:handoff", "during_write", "reject:confirm_hold", "confirm_hold"):

@@ -322,10 +322,14 @@ def report(rows):
         common = set(a["obstacles"]).intersection(b["obstacles"])
         if common:
             repeated[i] = sorted(common)
+    resolved = {}
+    for case, obstacles in repeated.items():
+        pipeline = [rows[Slot(case, r, "B")] for r in (1, 2)]
+        if all(r["success"] for r in pipeline):
+            absent = [o for o in obstacles if all(o not in r["obstacles"] for r in pipeline)]
+            if absent:
+                resolved[case] = absent
     return dict(summary, interpretation="independent review required", paired=pairs,
                 successes_of_four=successes, repeated_sql_obstacles=repeated,
                 sql_case_minimum=all(any(row["success"] for row in pair) for pair in by_case.values()),
-                review_with_pipeline=[i for i in repeated
-                                      if all(rows[Slot(i, j, "B")]["success"] and not
-                                             set(rows[Slot(i, j, "B")]["obstacles"]).intersection(repeated[i])
-                                             for j in (1, 2))])
+                review_with_pipeline=resolved)

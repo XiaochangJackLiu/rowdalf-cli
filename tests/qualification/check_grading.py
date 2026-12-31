@@ -175,7 +175,7 @@ class Scoring(unittest.TestCase):
                                  failure="syntax", obstacles=("literal_quoting",), retries=1)
         res = book.join(book.seal(), records)
         self.assertEqual(res["repeated_sql_obstacles"], {1: ["literal_quoting"]})
-        self.assertEqual(res["review_with_pipeline"], [1])
+        self.assertEqual(res["review_with_pipeline"], {1: ["literal_quoting"]})
         self.assertEqual(res["paired"][0]["effort_A_C"][0]["syntax"], 1)
         self.assertEqual(res["paired"][0]["effort_A_C"][0]["retries"], 1)
         self.assertEqual(res["paired"][2]["matched_effort_A_B"][0]["first_valid"], 2)
@@ -223,11 +223,12 @@ class Scoring(unittest.TestCase):
         for k in "AB":
             for r in (1, 2):
                 key = Slot(1, r, k)
-                records[key] = replace(records[key], obstacles=("confusing_help",), retries=1)
+                issues = ("confusing_help", "literal_quoting") if k == "A" else ("confusing_help",)
+                records[key] = replace(records[key], obstacles=issues, retries=1)
         result = book.join(book.seal(), records)
         self.assertEqual(result["successes_of_four"], {"A": 4, "B": 4})
-        self.assertEqual(result["repeated_sql_obstacles"], {1: ["confusing_help"]})
-        self.assertEqual(result["review_with_pipeline"], [])
+        self.assertEqual(result["repeated_sql_obstacles"], {1: ["confusing_help", "literal_quoting"]})
+        self.assertEqual(result["review_with_pipeline"], {1: ["literal_quoting"]})
 
 
 if __name__ == "__main__":
