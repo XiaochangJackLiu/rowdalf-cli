@@ -58,11 +58,19 @@ impl Session for Private {
         }
         Ok(())
     }
-    fn row_monitor(&self) -> fn() -> Result<()> {
+    fn row_monitor(&self) -> fn(usize) -> Result<()> {
         if self.halt == Some("interrupt") {
-            || Err(Failure::Interrupted)
+            |_| Err(Failure::Interrupted)
+        } else if self.halt == Some("peak") {
+            // Simulate a native decoder whose high-water mark reaches 64 MiB.
+            |limit| {
+                if limit < 64 << 20 {
+                    return Err(Failure::Limit);
+                }
+                Ok(())
+            }
         } else {
-            || Ok(())
+            |_| Ok(())
         }
     }
     fn result(&mut self, h: &Head, _: Option<policy::Summary>) -> Result<Finding> {
@@ -161,6 +169,21 @@ impl Study {
 
 fn query(sql: &str) -> Value {
     json!({"version":2,"command":{"op":"query","sql":sql,"output":"values"}})
+}
+
+#[test]
+fn native_row_monitor_receives_the_narrower_policy_ceiling() {
+    for (ceiling, status) in [(64 << 20, 0), ((64 << 20) - 1, 3)] {
+        let mut study = Study::new(source(fixture("adlb.json"), Format::DatasetJson, "ADLB").0);
+        study.policy.limits.working_bytes = ceiling;
+        study.transport.halt = Some("peak");
+        assert_eq!(study.request(&query(VISITS), "peak").0, status);
+        assert_eq!(
+            study.transport.audit.last().unwrap(),
+            if status == 0 { "allow" } else { "failed" }
+        );
+        assert_eq!(study.open().unwrap().head().revision, 2);
+    }
 }
 
 fn setup_case(study: &mut Study, case: &Value) {

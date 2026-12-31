@@ -24,8 +24,8 @@ pub(super) trait Session: Anchor {
     fn verify(&mut self, head: &Head, phase: &str, payload: Option<&[u8]>) -> Result<()>;
     fn result(&mut self, head: &Head, candidate: Option<super::policy::Summary>)
     -> Result<Finding>;
-    fn row_monitor(&self) -> fn() -> Result<()> {
-        || Ok(())
+    fn row_monitor(&self) -> fn(usize) -> Result<()> {
+        |_| Ok(())
     }
     fn audit(&mut self, ticket: &Ticket, status: u8, bytes: &[u8], decision: &str) -> Result<()>;
     fn handoff(&mut self, status: u8, bytes: &[u8]) -> Result<()>;
@@ -177,7 +177,8 @@ impl Invocation<'_> {
         }
         let head = log.head().clone();
         let compute = p.compute;
-        let check_row = s.row_monitor();
+        let monitor = s.row_monitor();
+        let check_row = || monitor(self.policy.limits.working_bytes);
         let candidate = p.perform(log.execution(s.now())?, check_row, |answer| {
             s.result(&head, Some(answer))
         })?;

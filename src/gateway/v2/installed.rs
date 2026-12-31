@@ -289,11 +289,11 @@ impl Session for Live<'_> {
         self.current()?;
         Ok(finding)
     }
-    fn row_monitor(&self) -> fn() -> Result<()> {
+    fn row_monitor(&self) -> fn(usize) -> Result<()> {
         if self.interrupt {
-            || Err(Failure::Interrupted)
+            |_| Err(Failure::Interrupted)
         } else {
-            || memory(128 << 20)
+            memory
         }
     }
     fn audit(&mut self, t: &Ticket, status: u8, bytes: &[u8], _decision: &str) -> Result<()> {
@@ -520,12 +520,16 @@ fn bound(
         }
         guard.finish(&ctx, &tx)?;
         d.check(uid, bound)?;
+        memory(limits.working_bytes)?;
+        limits.deadline(started)?;
         log.enroll(
             channel,
             cohort,
             ledger::digest(&(d, &snapshot.authority))?,
             activation,
         )?;
+        memory(limits.working_bytes)?;
+        limits.deadline(started)?;
         return channel.send(
             format!(
                 "{}\n",
