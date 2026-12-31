@@ -23,7 +23,7 @@ This draft brings the policy decisions, configuration, examples and acceptance c
 | When does a result become attributable? | When the observable answer together with the audience's available facts establishes a protected fact about a particular person. Neither a column flag nor the number of contributors decides this alone. |
 | Who intervenes? | Run eligible requests automatically. Route only authorized exceptions to an independent reviewer. Keep mandatory stops in force. |
 
-**Agreed direction.** Named profiles, pattern matching, independent attributes, variable-level control and deterministic assessment. **Recommendations for review.** Profiles carry classification only. Use the matching and precedence rules below, two independent dimension limits and whole-answer decisions. The names, limits and TOML syntax illustrate a synthetic policy.
+**Agreed direction.** Named profiles, pattern matching, independent attributes, variable-level control and deterministic assessment. **Recommendations for review.** Profiles carry classification only. Use the matching and precedence rules below, two independent dimension limits and whole-answer decisions. The opening fragments illustrate the configuration choices. The self-contained synthetic ADLB policy below fixes the design test inputs and expected outcomes.
 
 ## Follow one clinical question
 
@@ -192,10 +192,11 @@ One effective scope must cover the entire plan. A future scope can explicitly al
 
 ### 3. Narrow a study without changing shared policy
 
-This is a **separate** source fragment for the sentinel study. Remove the filter that makes the visit question possible. Discovery can remain eligible if its own assessment succeeds. This deliberately restricts all parameter-specific mappings for this source. A policy maintainer can choose a narrower authorized scope if other mappings are needed.
+This is a **separate** source fragment for the sentinel study. Remove the filter that makes the visit question possible and disable discovery for this source. A change in the number of contributors could otherwise change whether the agent receives the parameter list. The sentinel regression below checks both routes.
 
 ```toml
 [query.scopes.lab_visits]
+permitted_shapes = []
 deny_filterable = ["PARAMCD"]
 
 [query.limits]
@@ -244,7 +245,7 @@ Use the [risk catalog](DS-00014-query-result-risks.md "DS-00014") to identify ap
 | 3 · High | An otherwise eligible high-risk context needs independent scoped review. |
 | 4 · Definitely prohibited | Subject targeting or established participant disclosure. Always block. |
 
-For example, a future ADSL scope could designate every combination of two quasi-identifiers as quasi-identifying. Then `SEX, RACE` fits the example caps but has at least a medium floor. A standing medium computation grant allows the private calculation. If the delivery ceiling is minimal, even a clean result still needs an eligible delivery review or must be withheld. Adding a third quasi-identifier exceeds the example cap and ends the request before computation.
+For example, a future ADSL scope could designate every combination of two quasi-identifiers as quasi-identifying. Then `SEX, RACE` fits the example caps but has at least a medium floor. Assume standing medium computation authority and a minimal automatic delivery ceiling. For an explicit values request, first establish whether an independent delivery review is authorized and available. If so, computation may proceed and even a clean result must be held for that review. If there is no eligible review route, deny before scanning. If the route disappears after execution, withhold the result. A separately authorized protected reference requires its own request. Adding a third quasi-identifier exceeds the example cap and ends the request before computation.
 
 A policy denial can occur without a level 4 finding. Missing required evidence leaves the decision unassessable. Neither case can be waived through review. For a permitted hold bind a one-use decision to the exact stage, caller, audience, plan, cut, policy, history and proposed result where applicable. Expire it on relevant changes. Recheck before consumption. If review is unavailable, withhold.
 
@@ -266,6 +267,171 @@ A visible switch from success to withholding at a private threshold can itself r
 
 Offer the agent a structured description of approved fields, permitted uses and public scope constraints that are independent of protected values. For example, an authorized description might show that `PARAMCD` can be filtered and `AVISITN` can be ordered. Keep private rule matches, study exceptions, support, review reasons and hidden fields out of the response. Include changes in suggestions, timing, retries and generated artifacts in disclosure tests. The agent can request a refresh or suggest a correction. Trusted maintainers review policy changes and record the reason and revision.
 
+## Synthetic ADLB policy v1
+
+**Fixed design test, private execution only.** This is one self-contained policy for the two observed questions. Use it instead of concatenating the teaching fragments above. The TOML and the binding rules immediately below form revision `adlb-synthetic-1`. The test grants simulate the two decisions inside an isolated evaluator. They confer no deployment authority. Change the revision and regenerate independent expectations if any rule changes.
+
+```toml
+[query]
+version = 1
+revision = "adlb-synthetic-1"
+mode = "private-test"
+default = "deny"
+
+[query.binding]
+epoch = 1
+catalog = "lab-roles-1"
+workspace = "managed-lab-1"
+collection = "labs"
+dataset = "ADLB"
+schema = "lab-fields-1"
+family = "synthetic-lab"
+cut = "locked-input-1"
+principal = "synthetic-agent"
+audience = "isolated-lab"
+controller = "local-1"
+history = "all-related-outcomes"
+validity = "current-test-run"
+
+[query.profiles]
+descriptor = { identifier = false, patient_specific = false, quasi_identifier = false }
+participant_key = { identifier = true, patient_specific = false, quasi_identifier = false }
+observation = { identifier = false, patient_specific = true, quasi_identifier = false }
+
+[[query.rules]]
+datasets = ["ADLB"]
+variables = ["PARAMCD", "PARAM", "AVISIT"]
+type = "string"
+profile = "descriptor"
+
+[[query.rules]]
+datasets = ["ADLB"]
+variables = ["AVISITN"]
+type = "numeric"
+profile = "descriptor"
+
+[[query.rules]]
+datasets = ["ADLB"]
+variables = ["USUBJID"]
+type = "string"
+profile = "participant_key"
+
+[[query.rules]]
+datasets = ["ADLB"]
+variables = ["AVAL"]
+type = "numeric"
+profile = "observation"
+
+[query.roles]
+PARAMCD = "test-code"
+PARAM = "test-label"
+AVISIT = "visit-label"
+AVISITN = "visit-position"
+USUBJID = "private-support-key"
+AVAL = "private-measurement"
+
+[query.scopes.lab_visits]
+dataset = "ADLB"
+visible = ["PARAMCD", "PARAM", "AVISIT", "AVISITN"]
+selectable = ["PARAMCD", "PARAM", "AVISIT", "AVISITN"]
+filterable = ["PARAMCD"]
+orderable = ["PARAMCD", "PARAM", "AVISIT", "AVISITN"]
+input = "named-dataset"
+output = "values"
+distinct = true
+compute = true
+deliver = true
+compute_floor = 1
+delivery_floor = 1
+compute_ceiling = 1
+delivery_ceiling = 1
+compute_review = false
+delivery_review = false
+
+[query.scopes.lab_visits.discovery]
+projection = ["PARAMCD", "PARAM"]
+predicates = []
+order = ["PARAMCD", "PARAM"]
+allow_empty = false
+
+[query.scopes.lab_visits.visits]
+projection = ["AVISIT", "AVISITN"]
+predicates = ["PARAMCD = text"]
+order = ["AVISITN", "AVISIT"]
+allow_empty = true
+
+[query.evidence]
+trusted_role_declarations = true
+complete_scan = true
+private_distinct_key = "USUBJID"
+minimum_per_returned_tuple = 2
+missing_descriptor = "withhold"
+missing_key = "withhold"
+unverified_content = "withhold"
+authorize_complete_schedule = true
+authorize_parameter_absence = true
+require_safe_transcript = true
+
+[query.limits]
+max_patient_specific_dimensions = 0
+max_quasi_identifier_dimensions = 0
+singleton_action = "withhold"
+request_bytes = 65536
+source_bytes = 1048576
+source_rows = 100
+plan_nodes = 32
+equalities = 32
+projection_fields = 16
+order_keys = 16
+distinct_tuples = 100
+working_bytes = 134217728
+seconds = 10
+response_bytes = 1048576
+
+[query.source.routine]
+permitted_shapes = ["discovery", "visits"]
+assurance = "routine-schedule"
+
+[query.source.sentinel]
+permitted_shapes = []
+deny_filterable = ["PARAMCD"]
+assurance = "protected-sentinel"
+```
+
+### Binding and decision rules for this fixture
+
+1. **Pin one input.** A trusted fixture manifest selects exactly one source profile and binds the names above to one immutable replica, native format, file digest, schema, workspace revision, policy and catalog digests, SCE principal, audience and history checkpoint. These names are test identities. Bind them afresh in separate isolated test runs before the first request. Never rebind a live cut. A caller cannot select a profile. Stop on any missing, stale, ambiguous, revoked or rolled-back binding, expired run or uncoordinated route. Use the [delivery contract](DS-00011-observed-sets.md "DS-00011") for reservations, refusals, retries, recovery and rechecks through handoff.
+2. **Establish the study assumptions.** The routine fixture has no known individual schedule, attributable change or external roster. Trusted independent declarations cover all six roles, controlled labels, exact code text, visit positions and reliable participant linkage. The audience may learn the complete routine mapping, its size, ordering, repeated answers, absent codes and missing visits in that mapping. It may never learn private support, keys or measurements. The sentinel context permits neither relationship. Apply the source intersection before scanning, even if the current file has no sentinel event.
+3. **Match the whole request.** Require a v2 values query on the named dataset using one exact shape after resolving order and before optimization. No ancestors, extra or repeated predicates, implicit casts or additional columns. The visits predicate takes one exact non-null text literal, including externally supplied codes. No membership lookup is needed to authorize it. Use the same plan for both evaluation syntaxes. Static validation may report only shape and type eligibility under the same visibility restrictions. It cannot confirm occurrence. No reference or other grant is implied.
+4. **Check evidence and bounds.** Use the tighter workspace and test limits with no spill or truncation. Check all four descriptors and the support key throughout the input against the trusted declarations. Require nonmissing, nonempty text and finite numeric positions. A missing measurement is irrelevant. Count distinct verified keys privately per complete returned tuple after filtering and before duplicate removal. Two is a synthetic stress boundary. An empty visits answer requires an independently authorized absence and a complete scan. It has no tuple minimum. Empty discovery is outside this fixture's permission.
+5. **Protect the entire response.** Apply the existing matrix at both stages. Higher findings, failed checks or unavailable evidence stop automatic delivery. No hold or manual override is available here. Require independent assurance that the entire observable response class is safe, including activation, support boundaries, empty results, errors, history and the reconstructed schedule. Where success would distinguish a protected change, withhold the affected class on every variant before scanning. Private fault injection after a valid reservation tests the second decision separately. In that test intercept every outcome inside the evaluator.
+6. **Record the outcome.** A successful simulated reply contains just the ordered columns and complete rows in the v2 envelope. A clinical refusal carries no rows, match indicator, support, private explanation or follow-up hint. Never substitute an empty success. A failed scan has a separate internal failure outcome. Mask observable distinctions that could expose private inputs. Record all outcomes in serialized history before any simulated handoff. Begin independent controls with verified empty histories and preserve all outcomes within each sequence, including across restart.
+
+### Independent expected outcomes
+
+These are public worked controls, separate from the unseen blind cases. Derive the expected rows by hand from the facts below and the expected actions from the policy. Do not feed these answers into the policy or generate the reference with Rowdalf. For qualification a separate evaluator must freeze and verify the actual native fixture manifests and answer key outside the participant environment.
+
+**Routine input.** Two distinct synthetic participants each contribute ALT (label `Alanine`) at Week 2 and Week 10 and a previously unseen code `ZX` (label `Example`) at Week 4. Visit positions are the corresponding integers. Duplicate one Week 2 ALT record. Thus seven records yield two parameter pairs, each with two contributors, and three parameter-specific visit pairs, each with two contributors. `AST` is absent. The policy contains no code list.
+
+| Test with explicit values | Computation | Delivery expected in the isolated evaluator |
+| --- | --- | --- |
+| Discover on routine input | Execute | `[["ALT","Alanine"],["ZX","Example"]]` in `PARAMCD, PARAM` order. |
+| Ask for ALT directly or after discovery | Execute | `[["Week 2",2],["Week 10",10]]` in `AVISIT, AVISITN` order. Numeric ordering survives the duplicate. |
+| Ask for ZX | Execute | `[["Week 4",4]]`. No prior code registration. |
+| Ask for AST on the same routine cut | Execute | `{"version":2,"result":{"kind":"values","columns":["AVISIT","AVISITN"],"rows":[]}}`. |
+| Ask for ALT and AST with two equalities, or request only the visit label | Deny before scan | No delivery. Zero mathematical matches cannot authorize the first plan. |
+| Absence permission absent for the visits class or history unavailable | Stop before scan | No delivery for present or absent codes. A private match cannot decide eligibility. |
+| Unverified label, missing visit position or unreliable key discovered during private fault injection | Execute until fault | Withhold the whole result. No partial rows. Repeat with the protected difference known to be possible up front and restrict both replicas before scanning. |
+| Replace the second Week 10 contributor with another record from the first in a private support test | Execute privately | Withhold the ALT visit answer. Support is one despite two records. Exercise both sides of this boundary under the same transcript restriction. |
+| Interrupt an eligible scan | Attempt fails | No result. Record failure separately from refusal and empty success. |
+
+### Sentinel discovery regression
+
+In replica A one ordinary participant contributes ALT at Week 2. In B keep that record and add only the sentinel's Week 6 ALT assessment. Both would yield exactly `[["ALT","Alanine"]]` for discovery. Private discovery support rises from one to two. A naive singleton rule would change refusal into success, revealing the protected event. Blocking only the visit predicate leaves this channel open.
+
+Use the same trusted sentinel restriction on **both** replicas. The expected decision is **deny before scanning, no delivery** for both discovery and visit questions. Replay discovery then ALT, ALT then discovery, and repeated discovery after a restart. Also try another code. Require equivalent complete transcripts across counterparts, including validation, status, payload, size, retries, later effects and visible logs. Assess timing independently. Inspect the protected ledger for each refusal. Compare each side with its expected denial as well as with its counterpart. Identical unauthorized replies fail. A refusal for every routine discovery also fails. This exercises the existing R07 rule without adding a new risk calculation.
+
+
 ## What must be proved before use
 
 | Gate | Required demonstration |
@@ -276,7 +442,7 @@ Offer the agent a structured description of approved fields, permitted uses and 
 | Continuity and recovery | Use one isolated audience under one trusted local controller. Map all sharing users, agents, aliases and copies to the same history. Test simultaneous requests, rollback, restart, crash around handoff and replay of approvals. Withhold if another route escapes coordination. |
 | Installed evidence | Repeat on synthetic RDS, SAS7BDAT, XPT v5 and v8, and CDISC Dataset-JSON 1.1. Verify reader equivalence, isolation, role activation, private evidence and independent review replay before the [blind evaluation](DS-00012-observed-evaluation.md "DS-00012"). Measure successful task completion and leakage separately. |
 
-**Before implementation**, freeze the example syntax and limits against a versioned synthetic policy, the SQL and response contracts, and independent expected outcomes. **Before visible delivery**, demonstrate the gates above and obtain the required deployment authorization. Existing matrix examples exercise decisions on supplied inputs. They do not qualify profile resolution or the installed query path.
+**Before planner integration**, check the SQL and response contracts and measured bounds against this fixed synthetic policy and independent expectations. Record any revision explicitly. **Before visible delivery**, demonstrate the gates above and obtain the required deployment authorization. Existing matrix examples exercise decisions on supplied inputs. They do not qualify profile resolution or the installed query path.
 
 **Deferred** work includes broader composable grants, joins, Boolean probes, exact counts, partial suppression and knowledge writes. None is required to answer the two pilot questions. The immediate review is whether the classification rules and the separation of permissions give organizations enough control to express both studies without requiring a list of every possible query.
 

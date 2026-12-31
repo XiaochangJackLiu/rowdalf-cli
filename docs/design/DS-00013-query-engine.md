@@ -246,7 +246,7 @@ A child filters the parent's logical output. A distinct parent remains deduplica
 ### Evaluation order
 
 1. Bind one dataset revision or a valid parent reference. Recover the full chain of earlier conditions and dependencies. A child may use only the fields retained by the parent. A child with no new filters retains all parent restrictions.
-2. Apply the predicates to the input. Equalities on different columns are conjunctive. Two contradictory equalities produce no matches. Project the requested fields, preserving column order.
+2. Apply the predicates to the input. Equalities on different columns are conjunctive. In a privately authorized engine test, two contradictory equalities produce no matches. The ADLB values pilot rejects multiple predicates before scanning, even if they are contradictory. Project the requested fields, preserving column order.
 3. Apply `distinct` to complete projected tuples. If two rows share a visit number but have different labels, retain both pairs. Never invent a one-to-one mapping or fill in an unused level from metadata.
 4. Sort by the requested keys in order, then by remaining projected fields in projection order. With no explicit keys use projection order. Sort ascending with missing values last for each key. Filter and deduplicate before sorting. A later query specifies its own order.
 5. Return a protected reference or the complete authorized tuple set. An authorized empty result retains its columns and has `rows: []`. A denial or failed scan is never an empty success. Do not truncate, silently drop disallowed tuples or return a partial page.
@@ -336,7 +336,9 @@ The [optional comparison](../../tests/engine_comparison.py) uses fixed synthetic
 | Reverse record order and change duplicate frequencies | The same authorized distinct tuples appear in the same order. |
 | Filter on a field omitted from the projection | Apply it before projection and retain it as a dependency for later checks. |
 | Use `"01"`, `"1"`, `""` and missing values | Preserve their distinctions. A numeric literal cannot match a text column. |
-| Request contradictory predicates, an unauthorized subset and an incomplete scan | Distinguish authorized empty success, denial and failure. None yields patient-level output. |
+| Request visits for one absent code on an authorized routine cut | Execute the complete scan and return the projected columns with `rows: []` only when absence is authorized. See the [synthetic ADLB policy](DS-00016-variable-classification.md "DS-00016"). |
+| Request two contradictory equalities or a subset of the required projection as pilot values | Deny before scanning. Test zero matches for the contradiction separately in private engine tests. |
+| Interrupt a permitted scan | Record failure and return no result. Never report empty success. |
 | Request an unsupported join, count or hidden sort key | Reject it. Never silently simplify the query. |
 
 Use the [exploratory assessment](DS-00012-observed-evaluation.md "DS-00012") to verify whether these operations let an agent answer an unfamiliar question. Verify the engine and its disclosure controls independently.

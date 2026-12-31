@@ -46,9 +46,9 @@ The [decision](../decisions/D-00003-controlled-observations.md) permits two rela
 
 The [five disclosure checks](../patient-disclosure.md) distinguish what can be measured from what a recipient can infer. The [consolidated policy design](../design/DS-00016-variable-classification.md) uses three independent attributes, `identifier`, `patient_specific` and `quasi_identifier`. Organizations control uses at the variable level. The design direction is to assess combinations dynamically, without requiring an operator list per variable or an exhaustive list of combinations. This does not relax the approved relationship checks. Keep study-specific restrictions such as blinding in organizational policy.
 
-The [ADAE tutorial policy](../defining-risk.md) cannot supply the ADLB policy. Before designing the policy resolver, clinical and disclosure owners need to complete one versioned synthetic policy for the two questions.
+Use [synthetic ADLB policy v1](../design/DS-00016-variable-classification.md#synthetic-adlb-policy-v1) and its [independent expected outcomes](../design/DS-00016-variable-classification.md#independent-expected-outcomes) as the design baseline. The [sentinel discovery regression](../design/DS-00016-variable-classification.md#sentinel-discovery-regression) covers both questions. The [ADAE tutorial policy](../defining-risk.md) remains separate. Clinical and disclosure reviewers must independently verify the assumptions for any actual qualification inputs.
 
-| Input to settle | Proposed restriction and evidence needed |
+| Policy input | Evidence to verify against the fixture |
 | --- | --- |
 | Content and provenance | Verify that `PARAMCD` and `PARAM` describe approved test codes and labels, and `AVISIT` and numeric `AVISITN` describe approved visit labels and positions. Require trusted provenance for each field. A matching name cannot establish safe contents. |
 | Audience and context | Document who can combine answers, accessible definitions, earlier releases and outside knowledge. Assess the complete schedule reconstructed by asking about every parameter, including whether it reveals a sensitive cohort. |
