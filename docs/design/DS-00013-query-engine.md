@@ -13,7 +13,7 @@ approval: null
 
 ## Query capabilities
 
-**Current** means the version 1 development CLI. **First milestone** is the proposed Phase 2 extension. **Later** covers the required join capability and candidates for separate decisions. SQL names describe operations. The CLI does not currently parse SQL, and the choice of query language remains open.
+**Current** means the version 1 development CLI. **First milestone** is the proposed Phase 2 extension. **Later** covers the required join capability and candidates for separate decisions. Restricted SQL is the selected agent interface for Phase 2. The current CLI does not parse SQL.
 
 | Operation | Current | First milestone | Later candidates |
 | --- | --- | --- | --- |
@@ -35,13 +35,15 @@ Reject all operations outside the supported set. A saved query or a predefined s
 
 **Today.** Rowdalf implements the clinical query logic in Rust. The [request model](../../src/gateway/data.rs) represents one equality and a projection. The [planner](../../src/gateway/query.rs) checks the source, permissions, prior filters and types. [Format readers](../../src/gateway/source/rows.rs) decode the data and apply that selection. SQLite stores [gateway state](../../src/gateway/store.rs), including the registry. It does not execute clinical queries.
 
-**Recommendation for review.** Let the agent write a restricted SQL `SELECT`. Keep the version 1 CLI and JSON interface working. JSON can carry a SQL string and return structured results. The operations in the typed plan determine expressiveness. Changing the syntax alone cannot add grouping or even a second predicate.
+**Interface decision.** Agents write one restricted SQL `SELECT`. Preserve version 1 CLI and JSON compatibility. JSON can carry the SQL string, delivery choice and structured response. The operations in the typed plan determine expressiveness. Changing the syntax alone cannot add grouping or even a second predicate.
 
 1. Parse a single statement with an existing Rust parser such as [sqlparser](https://docs.rs/sqlparser/latest/sqlparser/). Translate only explicitly supported syntax into the same typed plan as structured requests. Reject any unhandled clause, expression or additional statement. Resolve only bound datasets and authorized handles. Parsing establishes syntax alone.
 2. Apply Rowdalf's checks to the entire plan, including inherited filters. Keep delivery mode separate. Equivalent SQL and structured requests must have the same field dependencies, authorization, outputs and audit treatment. Never pass agent SQL directly to a database.
 3. Keep the existing clinical readers. Compare the three execution engines below using the same authorized fields and checked plan. Keep disclosure, audit and source verification in Rowdalf.
 
-No parser or new execution engine has been selected. The public syntax and the execution backend can change independently.
+**First milestone.** Accept named columns from one bound source with optional `DISTINCT`, typed equality filters combined with `AND` and ascending `ORDER BY` on selected fields. Resolve names against the authorized schema. Reject implicit casts, wildcards, functions, subqueries, joins and additional statements. A text code such as `'01'` requires a text literal. Neither SQL syntax nor `DISTINCT` authorizes disclosure.
+
+The parser, exact CLI transport and execution backend remain open. The [blind interface evaluation](DS-00012-observed-evaluation.md "DS-00012") is required before qualification. Its pipeline comparator is confined to the experiment.
 
 ## Current contract
 
@@ -90,7 +92,7 @@ WHERE PARAMCD = 'ALT'
 ORDER BY AVISITN, AVISIT
 ```
 
-One possible structured request for the second query follows. The version number and spelling are proposals. The existing CLI cannot execute this example.
+The structured form below illustrates the typed plan for the second query and provides a token comparison. It is not a second required public syntax. The existing CLI cannot execute this example.
 
 ```json
 {
@@ -181,7 +183,7 @@ Two qualifying events for one participant contribute two events and one affected
 
 ### Request size for an agent
 
-The same visit question could use a SQL string in the request. This is an alternative spelling for review.
+An illustrative JSON envelope carries the selected SQL syntax for the visit question. The envelope and version number are proposals.
 
 ```json
 {"version":2,"command":{"op":"query","sql":"SELECT DISTINCT AVISIT, AVISITN FROM ADLB WHERE PARAMCD = 'ALT' ORDER BY AVISITN, AVISIT","output":"values"}}
@@ -198,6 +200,8 @@ Measured in tokens with `tiktoken 0.12.0` and `o200k_base`. Both full requests u
 Compare the first two columns for equivalent requests. Bare SQL omits the envelope and delivery choice. These counts exclude tool definitions, prompts, shell wrappers, responses and retries. Other tokenizers can differ. In the agent assessment, measure total tokens and successful completion per task, including repairs after a rejected query.
 
 ### Request rules
+
+The following fields describe the checked plan and delivery options after parsing.
 
 | Input | Proposed behavior |
 | --- | --- |

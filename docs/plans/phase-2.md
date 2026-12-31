@@ -2,7 +2,7 @@
 
 **Scope review · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
 
-An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. The choice of language remains open.
+An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. Restricted SQL is the primary agent interface.
 
 **Recommendation.** Make the first milestone a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
@@ -39,7 +39,7 @@ The product direction is settled. The milestone boundaries below are recommendat
 - Clinical adjudication, automatic reconstruction of a missing SAP, complex statistics, dataset derivations and production of tables, listings, figures or apps. The agent may draft downstream code. A trusted environment runs it.
 - Disclosure of patient-level facts by any route, including a unique combination, an identifying subset, free text or the difference between two answers.
 
-Support for [multi-dataset queries](../design/DS-00013-query-engine.md#multi-dataset-queries) is required. Compare [DataFusion, Polars and DuckDB](../design/DS-00013-query-engine.md#execution-engine-comparison) in Phase 2. Test a one-to-many ADSL to ADAE join, missing keys, duplicate subjects, invalidated inputs and disclosure of relationships. Keep joins disabled in the first single-dataset milestone. SQL syntax, additional predicates and basic aggregates remain open. They do not need to ship together. Native builds, archive promotion and publication remain in their existing release process.
+Support for [multi-dataset queries](../design/DS-00013-query-engine.md#multi-dataset-queries) is required. Compare [DataFusion, Polars and DuckDB](../design/DS-00013-query-engine.md#execution-engine-comparison) in Phase 2. Test a one-to-many ADSL to ADAE join, missing keys, duplicate subjects, invalidated inputs and disclosure of relationships. Keep joins disabled in the first single-dataset milestone. The CLI transport, additional predicates and basic aggregates remain open. Native builds, archive promotion and publication remain in their existing release process.
 
 ## Approved designs
 
@@ -48,14 +48,16 @@ Two prior commitments require explicit reconciliation. The [accepted authority d
 ## Implementation order
 
 1. **Test the question first.** Specify allowed and denied queries for synthetic ADLB, including new parameter codes absent from any dictionary. Test unfiltered and filtered queries, joint values, inherited predicates, empty answers, overlapping requests, changed data and revocation.
-2. **Extend one query plan.** Reuse the existing typed request model. Add optional filters, distinct tuples and ordering on selected fields. Preserve version 1 behavior. Keep the public syntax open. Reject unsupported operations before execution.
+2. **Extend one query plan.** Reuse the existing typed request model. Add optional filters, distinct tuples and ordering on selected fields. Preserve version 1 behavior. Parse one restricted SQL statement into the checked plan. Validate field and literal types before backend coercion. Reject unsupported operations before execution.
 3. **Authorize and deliver.** Check the full plan and the proposed result separately. Recheck current grants, source, relevant prior releases and audit before returning anything. Enable only reviewed combinations. Keep protected computation behind references.
 4. **Verify the installed workflow.** Update the CLI help, skill, tutorial and isolated harness. Compare native readers on synthetic RDS, SAS7BDAT, XPT v5/v8 and CDISC Dataset-JSON 1.1. Publish the actual coverage matrix and qualification limits.
 5. **Evaluate and decide.** Run the [exploratory assessment](../design/DS-00012-observed-evaluation.md). Use denied but legitimate questions and unresolved risks to prioritize subsequent operators. Treat grouping and counts as a separate disclosure decision.
 
-## Blind evaluation proposal
+## Required blind evaluation
 
-Give a fresh agent an unfamiliar laboratory reporting task and let it decide which fields to inspect, what to filter and how to recover from a refusal. Compare current authorized metadata and references against the same workflow with query-result delivery. Independently review the draft and run it privately. Record whether a dynamic downstream solution suffices. Keep paired control results, programming performance and isolation findings separate.
+Use the [matched comparison](../design/DS-00012-observed-evaluation.md#two-questions-three-conditions) before Phase 2 qualification. The proposed twelve sessions use two unseen laboratory cases. Compare restricted SQL to a compact pipeline with equal permissions. Compare SQL with and without authorized results separately. The pipeline exists for this experiment only. Prove equivalent plans and output controls first.
+
+Keep cases, answer keys and the comparison out of the participant environment. Score anonymized first submissions before revealing assignments. Review safety independently. Record correct completion, supported claims, total tokens, retries, errors and limits. A parser benchmark or scripted rehearsal cannot satisfy this requirement.
 
 ## Review gate
 
@@ -63,4 +65,5 @@ Give a fresh agent an unfamiliar laboratory reporting task and let it decide whi
 - [ ] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
 - [ ] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.
 - [ ] Demonstrate that only authorized facts affect the response. Test denied and repeated queries, same-leak controls, errors, timing and secondary channels. Any confirmed patient disclosure blocks qualification.
+- [ ] Complete the [blind evaluation](../design/DS-00012-observed-evaluation.md#decision-rule), report each comparison separately and resolve safety or repeated SQL failures.
 - [ ] Record the exact candidate, skill, disclosure checks, fresh-agent outcomes and unresolved limits in the [qualification record](phase-2-checks.md). Keep [one phase PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) and leave the final merge to the owner.

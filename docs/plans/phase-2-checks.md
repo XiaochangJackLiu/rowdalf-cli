@@ -112,9 +112,11 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 ## Independent review handoff
 
-Use the [exploratory assessment](../design/DS-00012-observed-evaluation.md). Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
+**Required blind evaluation pending.** Follow the [exploratory assessment](../design/DS-00012-observed-evaluation.md). The proposed design shares a granted SQL condition between the interface and disclosure comparisons. Record matched first submissions, usage, repairs, independent scores and any loss of blinding. Results from single-query token counts and synthetic engine tests cannot qualify the interface.
 
-The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. The existing tool blocks `query`. An evaluation of query behavior needs a revised harness. A guard rejection cannot demonstrate Rowdalf enforcement.
+Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
+
+The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. The existing tool blocks `query`. The installed candidate still needs restricted SQL and authorized distinct results. The comparison needs a matched pipeline adapter and a revised harness that accepts dynamic queries. A guard rejection cannot demonstrate Rowdalf enforcement.
 
 Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Keep observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 

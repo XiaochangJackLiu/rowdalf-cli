@@ -2,7 +2,7 @@
 
 **Product definition · 31 December 2026**
 
-Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a question, runs a permitted query and uses the answer to decide what to ask next. Clinical policy governs what the agent can compute and what may reach a model. The [Query Engine Specification](design/DS-00013-query-engine.md#query-capabilities) describes SQL-like operations and their implementation status. The language is still open.
+Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a question, runs a permitted query and uses the answer to decide what to ask next. Clinical policy governs what the agent can compute and what may reach a model. The [Query Engine Specification](design/DS-00013-query-engine.md#query-capabilities) defines restricted SQL as the primary Phase 2 agent interface. The current CLI still uses version 1 commands. A [blind evaluation](design/DS-00012-observed-evaluation.md) is required before qualification.
 
 | Question | Evidence |
 | --- | --- |

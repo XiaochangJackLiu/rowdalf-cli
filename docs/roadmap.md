@@ -78,19 +78,19 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Phase 2 · Read-only clinical queries
 
-**Goal.** Let an agent explore SDTM and ADaM under clinical disclosure policy. Start with distinct parameter and label pairs, then filter by a discovered parameter and order its visit pairs. No predefined answer list is required. SQL and a structured request language remain options.
+**Goal.** Let an agent explore SDTM and ADaM under clinical disclosure policy. Start with distinct parameter and label pairs, then filter by a discovered parameter and order its visit pairs. No predefined answer list is required. Agents will use restricted SQL over a typed plan. Preserve existing version 1 commands.
 
 | Work | Disposition |
 | --- | --- |
 | [Clinical queries](features/F-00023/F-00023-observed-disclosure.md) and [engine specification](design/DS-00013-query-engine.md#query-capabilities) | First priority. Authorize the actions, field combinations and output of a query, including earlier filters and disclosures. |
-| [Study tutorial](features/F-00012/F-00012-study-tutorial.md) and [independent assessment](features/F-00017/F-00017-programming-evaluation.md) | Test the installed CLI on an [exploratory task](design/DS-00012-observed-evaluation.md). Compare dynamic programs and immediate evidence separately. |
+| [Study tutorial](features/F-00012/F-00012-study-tutorial.md) and [independent assessment](features/F-00017/F-00017-programming-evaluation.md) | Test the installed CLI on an [exploratory task](design/DS-00012-observed-evaluation.md). Require a blind comparison of interfaces under equal permissions and a separate comparison of SQL with and without observed answers. |
 | [Organization defaults](features/F-00018/F-00018-organization-defaults.md), [onboarding](features/F-00014/F-00014-study-onboarding.md) and [semantic view](features/F-00016/F-00016-study-semantics.md) | Reuse current controls and approved definitions. Keep existing workspaces as regression cases. |
 | [Automatic registration by path](features/F-00019/F-00019-source-registration.md) | Retain the direction. The same query engine should work through both bindings. |
 | [Multi-dataset queries](design/DS-00013-query-engine.md#multi-dataset-queries) | Required after the single-dataset milestone. Evaluate candidate engines in Phase 2 with an ADSL to ADAE join. Review timing and disclosure separately before enabling joins. |
 | [Basic aggregation](features/F-00010/F-00010-teae-by-arm.md) | Evaluate grouped counts after distinct queries. Review repeated and complementary releases separately. |
 | [Knowledge packages](features/F-00020/F-00020-knowledge-packages.md) and [agent updates](features/F-00021/F-00021-knowledge-updates.md) | Proposed deferral. Existing lookups stay useful. Package sharing and writes are independent of query delivery. |
 
-**Exit criteria.** Review the [scope and decision conflicts](plans/phase-2.md#design-review). Demonstrate useful exploration, safe denial, reference compatibility and independent disclosure checks. Report [host isolation](features/F-00005/F-00005-shell-isolation.md) separately. Keep clinical analysis and reporting in downstream programs.
+**Exit criteria.** Review the [scope and decision conflicts](plans/phase-2.md#design-review). Complete the blind evaluation. Demonstrate useful exploration, safe denial, reference compatibility and independent disclosure checks. Report [host isolation](features/F-00005/F-00005-shell-isolation.md) separately. Keep clinical analysis and reporting in downstream programs.
 
 ## Phase 3 · Qualify stable distribution
 
