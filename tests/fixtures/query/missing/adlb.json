@@ -1,0 +1,72 @@
+{
+  "datasetJSONVersion": "1.1.0",
+  "datasetJSONCreationDateTime": "2026-12-31T00:00:00Z",
+  "itemGroupOID": "IG.ADLB",
+  "name": "ADLB",
+  "label": "Synthetic Laboratory Analysis",
+  "records": 3,
+  "columns": [
+    {
+      "itemOID": "IT.ADLB.USUBJID",
+      "name": "USUBJID",
+      "label": "Unique Subject Identifier",
+      "dataType": "string"
+    },
+    {
+      "itemOID": "IT.ADLB.PARAMCD",
+      "name": "PARAMCD",
+      "label": "Parameter Code",
+      "dataType": "string"
+    },
+    {
+      "itemOID": "IT.ADLB.PARAM",
+      "name": "PARAM",
+      "label": "Parameter",
+      "dataType": "string"
+    },
+    {
+      "itemOID": "IT.ADLB.AVISIT",
+      "name": "AVISIT",
+      "label": "Analysis Visit",
+      "dataType": "string"
+    },
+    {
+      "itemOID": "IT.ADLB.AVISITN",
+      "name": "AVISITN",
+      "label": "Analysis Visit Number",
+      "dataType": "integer"
+    },
+    {
+      "itemOID": "IT.ADLB.AVAL",
+      "name": "AVAL",
+      "label": "Analysis Value",
+      "dataType": "double"
+    }
+  ],
+  "rows": [
+    [
+      "S02",
+      "ALT",
+      "Alanine",
+      "Week 10",
+      null,
+      13.5
+    ],
+    [
+      "S01",
+      "ZX",
+      "Example",
+      "Week 4",
+      4,
+      null
+    ],
+    [
+      null,
+      "ALT",
+      "Alanine",
+      "Week 2",
+      2,
+      22.5
+    ]
+  ]
+}

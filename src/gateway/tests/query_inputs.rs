@@ -20,7 +20,7 @@ fn synthetic_native_inputs_match_the_frozen_records() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
     let manifest: Vec<Value> =
         serde_json::from_slice(&fs::read(dir.join("manifest.json")).unwrap()).unwrap();
-    for name in ["adlb", "adae"] {
+    for name in ["adlb", "adae", "missing/adlb"] {
         let expected: Value =
             serde_json::from_slice(&fs::read(dir.join(format!("query/{name}.json"))).unwrap())
                 .unwrap();
@@ -30,7 +30,7 @@ fn synthetic_native_inputs_match_the_frozen_records() {
             let entry = manifest.iter().find(|v| v["path"] == rel).unwrap();
             assert_eq!(hash(&fs::read(&path).unwrap()), entry["sha256"]);
             let (source, schema) = Binding::managed(path, format, None, Default::default())
-                .inspect_member(&name.to_ascii_uppercase())
+                .inspect_member(&name.rsplit('/').next().unwrap().to_ascii_uppercase())
                 .unwrap_or_else(|_| panic!("member: {rel}"));
             let columns = expected["columns"].as_array().unwrap();
             assert_eq!(schema.fields.len(), columns.len());
@@ -57,7 +57,8 @@ fn synthetic_native_inputs_match_the_frozen_records() {
                                 Cell::Text(s) => value.as_str() == Some(s),
                                 Cell::Integer(v) => value.as_i64().map(i128::from) == Some(*v),
                                 Cell::Real(v) => value.as_f64() == Some(*v),
-                                _ => false,
+                                Cell::Missing => value.is_null(),
+                                Cell::Boolean(_) => false,
                             },
                             "mismatch in {rel}, record {count}, column {i}"
                         );

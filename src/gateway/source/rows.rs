@@ -85,6 +85,9 @@ impl Source {
                                     .map_err(|_| Error::Denied)?
                                 {
                                     XportValue::Character(s) => Ok(sas_text(&s)),
+                                    // sas_xport represents system and tagged numeric
+                                    // missings as NaN. Normalize only at the XPT boundary.
+                                    XportValue::Number(n) if n.is_nan() => Ok(Cell::Missing),
                                     XportValue::Number(n) => Ok(Cell::Real(n)),
                                 },
                                 &mut emit,
@@ -254,7 +257,19 @@ fn r_cell(obj: &RObject, row: usize) -> Result<Cell> {
                     .map_or(Cell::Missing, |label| Cell::Text(label.to_string()))
             }
         },
-        RObject::Real(VectorData::Owned(values)) => Cell::Real(values[row]),
+        RObject::Real(VectorData::Owned(values)) => {
+            let value = values[row];
+            // R's NA_real_ payload, with or without the floating-point quiet bit.
+            // Ordinary NaN and infinite values still fail the v2 finite check.
+            if matches!(
+                value.to_bits(),
+                0x7ff0_0000_0000_07a2 | 0x7ff8_0000_0000_07a2
+            ) {
+                Cell::Missing
+            } else {
+                Cell::Real(value)
+            }
+        }
         RObject::Logical(VectorData::Owned(values)) => match values[row] {
             Logical::Na => Cell::Missing,
             Logical::True => Cell::Boolean(true),

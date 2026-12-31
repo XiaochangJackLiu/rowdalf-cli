@@ -209,5 +209,43 @@
     "derived_from": "query/adlb.json",
     "generator": "synthetic-sas/generate.py",
     "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/missing/adlb.json",
+    "bytes": 1319,
+    "sha256": "8ff39014cfbbfc6e2109e9b4675c1e926a81380a991fd70944e431085af0d571",
+    "source": "Rowdalf synthetic literals"
+  },
+  {
+    "path": "query/missing/adlb.rds",
+    "bytes": 535,
+    "sha256": "91053475fa8296a3b251ba448c6df1bbc1316541193fa0899fff27fc4b4b3e05",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "query/generate-rds.cjs",
+    "tool": "R 4.6.0 via webR 0.6.1"
+  },
+  {
+    "path": "query/missing/adlb.sas7bdat",
+    "bytes": 131072,
+    "sha256": "234f357266892b44c44a53d91671fc8a3507607fe7cf04330d44b2808b9ec0a9",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/missing/adlb.v5.xpt",
+    "bytes": 1760,
+    "sha256": "f86c5b1ad2a9db2fe7ae9b3ffca909165d0712a953309c233e2bfd3eb9bf570b",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/missing/adlb.v8.xpt",
+    "bytes": 1760,
+    "sha256": "bee971f775ea3c23f54b833cd68dd2c5494f4517e13cf12561b483251814163e",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
   }
 ]
