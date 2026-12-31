@@ -1,5 +1,7 @@
 # Phase 2 design review before implementation
 
+**Historical assessment.** PR Review closed the four integration findings at `953a0a5`. The [implementation plan](phase-2.md) and [installed evidence](phase-2-checks.md) track subsequent work. Deployment and the blind evaluation still require independent checks.
+
 **Keep [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) in draft.** PR Review assessed the public documents at [`c0b82ee`](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/c0b82ee85b0f69fb085550489e5c289ce52ac456e160c50898139f367639dac1). The reviewer found four issues that block integration of observed answers and six gaps in the query contract and qualification plan. None requires reversing the [three owner approvals](phase-2.md#approved-designs).
 
 The tables below record the questions raised in review and proposed answers for discussion. They do not change an approved document, authorize implementation or permit a participant to see observations. The [qualification record](phase-2-checks.md) tracks actual evidence.

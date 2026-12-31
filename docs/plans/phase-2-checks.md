@@ -1,6 +1,6 @@
 # Phase 2 qualification record
 
-**Private engine and policy checks in progress. Installed qualification and independent assessment pending.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
+**Private installed checks in progress. No independent participant sessions.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
 
 ## What the evidence covers
 
@@ -16,19 +16,46 @@ At [4a14875](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/4a1487524eff
 
 PR Review identified three ways a correct-looking answer could be unsafe. The typed plan now retains its original member and limits. The resolver binds the complete request, including validation and reference identity. A values route cannot use the reference-only decision. Tests also check whole-answer withholding for a single unsupported term, higher findings after a scan and a protected relationship known before execution.
 
+### Installed controller on Apple Silicon
+
+The [hosted rehearsal at 43f8bcd](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52942225018) passed on Ubuntu 24.04 and macOS 15. The shorter hosted run generates variations only in Dataset-JSON and checks the five fixed example representations. The [controller walkthrough](phase-2-controller.md) distinguishes the private installation from the published preview.
+
+For the extended run I used a clean local checkout of [ec6c6a3](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/ec6c6a37a92735672c003c99808974dda3f877d110a633370c0b2f33d75941d8) and the [full release-mode procedure](../../tests/qualification/README.md) with all five representations. The pinned policy was `adlb-synthetic-1` with separate negative, clinical role, review and adverse-event variants. The installed worker digest was `86213475374e4f0901722218b177ac61857e83496a5b4168ace9d9f047aff34e`. The installation copied the existing workspace skill `084524b3db769d04ea83b0a547cde59d66664967f14e95140aa928197021e88a`. This run did not exercise a participant skill or any model.
+
+| Check | Passed on that installation |
+| --- | --- |
+| [Handoff and state](../../tests/qualification/controls.py) | 18 tests including concurrent single-use approvals for both stages, missing checkpoint, member replacement, revocation, failed handoff and interruption. The terminology test separated an unused declared code from an observed undeclared one. |
+| [ADLB](../../tests/qualification/compare.py) | 88 public cases × two interfaces × five representations. All 880 status, exact wire and decision comparisons matched. |
+| [Subsequent questions](../../tests/qualification/sequences.py) | 52 histories and 494 calls per representation, 2,470 calls overall. All eight seeded corruptions were detected, including a common leak on both sides. |
+| [ADAE](../../tests/qualification/events.py) | 37 cases, 54 steps per interface and representation, 540 steps overall. The [independent support reference](../../tests/query_oracle/ADAE.md) includes repeated events, incomplete keys, arm filters, changed cuts, empty replies and unsupported terms. This exercise cannot release ADAE to a participant. |
+| [Role activation and references](../../tests/qualification/roles.py) | Nine scenarios and 228 calls per representation, 1,140 overall. The private domain test changed one final cell. Neither the conforming nor the failing source enabled the role. |
+
+The following medians in milliseconds time 88 calls per column and representation, from dispatch through process exit. They include signing, process startup and durable writes. The inputs mix approved and refused queries. The pipeline adapter ran before the timer. These are measurements of the test controller. They cannot establish syntax efficiency, constant-time execution or the absence of a timing channel.
+
+| Representation | SQL | Pipeline |
+| --- | ---: | ---: |
+| Dataset-JSON | 95.8 | 100.1 |
+| RDS | 104.8 | 102.3 |
+| SAS7BDAT | 97.3 | 98.3 |
+| XPT v5 | 99.1 | 100.1 |
+| XPT v8 | 100.8 | 96.6 |
+
+**Problems found during integration.** Missing XPT numbers and R missing reals could change a predicate or obscure a missing key. [The reader fix](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/3b953e426f5b8d7a2bbb02f19c4a812aabc63fef3e617b0c31d6105bfa7ccaa5) tests missing values in all five representations. PR Review found that a failed hold handoff could leave a resumable approval and a restored configuration could hide a witnessed revocation. A hold now requires confirmed receipt and a detected change can suspend the installation durably. Type hints also require prior clinical role checks.
+
+PR Review separately wrote the [open-ended reference](../../tests/query_oracle/REFERENCE.md) from the approved contracts. Its original [independent revision](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/ed3e985883da7526feffae4104b9bfd09ae9272c8a4a9a265a6d76747e495181) passed 18 self-checks including 4,024 projection and ordering comparisons. Those checks alone do not establish installed agreement.
+
 ### Earlier workspace baseline
 
 The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the workspace walkthrough matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
 
-No result below qualifies the [proposed engine operations](../design/DS-00013-query-engine.md#acceptance-cases) or [new disclosure rules](../design/DS-00011-observed-sets.md). Record the candidate, policy, skill, platform and fixture versions for each new check.
+### What remains before qualification
 
 | Pending evidence | Required comparison |
 | --- | --- |
-| Query behavior | Unfiltered and filtered projections, ordered distinct pairs, missing values, exact text and a new code outside existing declarations |
-| Disclosure | Direct and inherited restrictions, disallowed combinations, differing relationships, empty versus denied, repeated queries, revocation, audit and recovery |
-| [Risk matrix](../design/DS-00015-disclosure-risk-matrix.md) | The [synthetic Rust examples](../../tests/disclosure_matrix.rs) check proposed routing and [read the example settings](../../tests/disclosure_matrix/configuration.rs) from the [policy guide](../defining-risk.md). Verify actual parsing, safe feedback, resolved policy, approval authority, single use, audit, history and revocation in the installed CLI before qualification. |
-| Compatibility | Prior workspace behavior, protected references, unchanged definition and validation semantics, supported native formats |
-| Independent use | Unfamiliar clinical task with agent-chosen queries, safe recovery, downstream code review and private execution |
+| Clinical query behavior | Let an agent choose an unfamiliar query. Check the complete answer, private plan and future reference state independently. Separate an evaluator gap from a product failure. |
+| Disclosure and recovery | Complete the installed [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions), including restricted parents, cross-cut races and trusted recovery. Exercise each reviewer stage without participant access. |
+| Deployment | Verify the exact audience, inventory, authority, recipient, host isolation, installed materials and every model-bound channel. Obtain separate deployment authorization. |
+| Independent use | Freeze the utility criterion, unseen cases and scoring. Review the first downstream program independently and execute it privately against a changed delivery. |
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
@@ -51,9 +78,9 @@ Preserve existing workspace behavior in regression checks. Keep the second-opera
 The [review fix and extended regression](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/5320c76b01ae5eb164ca557ee8533595a7f80d2f4b0610d75491a67091671c9b) passed 60 tests locally on macOS with three specialized suites ignored. Formatting and strict Clippy passed. Fifteen tests exercise the synthetic risk examples only.
 
 - **Policy rollback.** The two new regressions failed before the fix. A rejected older epoch used to return before opening the journal. A healthy journal now records a prepared and completed denial without dispatch. The newer authority survives both failed activation and an unavailable journal, including across workspaces. A broken journal stops ordinary delivery.
-- **Version boundary.** The managed RDS regression permits an explicit v1 subject computation and its refinement only as opaque references. It rejects rows, relabeling a v1 request as version 2, an unrecognized grandparent recipe and reuse after revocation. This does not exercise a working v2 planner. Both directions of handle import and inherited subject targeting in v2 remain required.
+- **Version boundary.** The managed RDS regression permits an explicit v1 subject computation and its refinement only as opaque references. It rejects rows, relabeling a v1 request as version 2, an unrecognized grandparent recipe and reuse after revocation. That v1 regression predates the separate v2 planner. Keep both directions of handle import and inherited subject targeting in the installed controls.
 - **Design approval recorded.** The [approval receipts](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/3924a645cfc5734d4d29a72e1e77dcced64b52428fdbe28272f795d03c201f54) cover the [two ADLB questions](../decisions/D-00003-controlled-observations.md) and the corresponding disclosure and risk designs. No deployment or qualification follows from those receipts.
-- **Still blocking the pilot.** Require independent deployment authorization, installed role activation, private ADAE contributor checks, shared history including refusals, single-use approval races, recovery and the [independent preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) before model-visible observations.
+- **Pilot gate.** The engineering checks above contribute evidence to the [independent preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions). Only a complete preflight and independent deployment authorization can open the participant route.
 
 ## Central policy and one agent
 

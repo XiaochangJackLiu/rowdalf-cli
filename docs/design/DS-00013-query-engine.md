@@ -183,7 +183,7 @@ Two qualifying events for one participant contribute two events and one affected
 
 ### Request size for an agent
 
-The proposed version 2 data envelope carries a single restricted SQL statement on standard input. The CLI does not accept it yet.
+The version 2 data envelope carries one restricted SQL statement. The [private installation](../plans/phase-2-controller.md) accepts this envelope only inside an authenticated submission using synthetic inputs. The ordinary CLI accepts version 1 and withholds observed answers.
 
 ```json
 {"version":2,"command":{"op":"query","sql":"SELECT DISTINCT AVISIT, AVISITN FROM ADLB WHERE PARAMCD = 'ALT' ORDER BY AVISITN, AVISIT","output":"values"}}
@@ -195,7 +195,7 @@ The proposed version 2 data envelope carries a single restricted SQL statement o
 | ADLB visit pairs for ALT | 62 | 48 | 30 |
 | ADAE severity for serious treatment-emergent events | 62 | 46 | 28 |
 
-Measured in tokens with `tiktoken 0.12.0` and `o200k_base`. Both full requests use minified JSON with the same version, operation and output setting. Replace the dataset, projection, predicates, distinct and ordering fields with one `sql` field. Use single spaces between SQL words and after commas. For the first row use `SELECT AEDECOD, AESEV FROM ADAE WHERE TRTEMFL = 'Y'`. The SQL variant is hypothetical even for that row.
+Measured in tokens with `tiktoken 0.12.0` and `o200k_base`. Both full requests use minified JSON with the same version, operation and output setting. Replace the dataset, projection, predicates, distinct and ordering fields with one `sql` field. Use single spaces between SQL words and after commas. For the first row use `SELECT AEDECOD, AESEV FROM ADAE WHERE TRTEMFL = 'Y'`. The first row illustrates syntax size only. The pilot does not authorize that ADAE request.
 
 Compare the first two columns for equivalent requests. Bare SQL omits the envelope and delivery choice. These counts exclude tool definitions, prompts, shell wrappers, responses and retries. Other tokenizers can differ. In the agent assessment, measure total tokens and successful completion per task, including repairs after a rejected query.
 
