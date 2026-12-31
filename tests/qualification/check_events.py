@@ -9,6 +9,39 @@ from driver import CLEAN
 
 
 class Assessment(unittest.TestCase):
+    def test_binding_and_failure_match_the_terminal_disposition(self):
+        book = events.event_cases()
+        faults = [("target.existing", "binding"), ("terms.decline", "binding"),
+                  ("key.unverified", "reason"), ("history.unknown", "reason"),
+                  ("class.support4", "failure"), ("terms.four", "failure"),
+                  ("terms.five", "failure"), ("terms.decline", "failure"),
+                  ("arm.five", "failure"), ("key.blank", "extra")]
+        for name, fault in faults:
+            with self.subTest(name=name, fault=fault), events.study(WORK, "json", book, book["cases"][name]) as a:
+                records = a.records
+                planted = []
+
+                def altered():
+                    rows = records()
+                    if rows[-1] == "Connected" or planted:
+                        return rows
+                    end = rows[-1].get("Denial") or rows[-1]["Finish"]
+                    if fault == "binding":
+                        end["trusted_binding"] = not end["trusted_binding"]
+                    elif fault == "reason":
+                        end["reason"] = end["receipt"]["failure"] = "denied"
+                    elif fault == "extra":
+                        end["receipt"]["extra"] = True
+                    else:
+                        end["receipt"]["failure"] = "unsupported"
+                    planted.append(fault)
+                    return rows
+
+                with patch("events.study", return_value=a), patch.object(a, "records", altered):
+                    with self.assertRaises(AssertionError):
+                        events.run_case(WORK, "json", book, name, "sql")
+                self.assertEqual(planted, [fault])
+
     def test_risk_sequence_must_justify_the_decision(self):
         book = events.event_cases()
         name = "arm.five"

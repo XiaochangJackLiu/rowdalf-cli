@@ -133,13 +133,18 @@ def exact(left, right):
 
 
 @cache
+def expected_steps():
+    raw = subprocess.check_output([sys.executable, "-IB", ROOT / "tests/query_oracle/adae.py", "expected"])
+    return json.loads(raw, object_pairs_hook=strict)
+
+
+@cache
 def held_candidates():
     # The independent public key gives exact release bytes. For two declines,
     # take the answer from the matched positive control only after proving
     # the only difference is the final reviewer's decision.
     book = event_cases()["cases"]
-    raw = subprocess.check_output([sys.executable, "-IB", ROOT / "tests/query_oracle/adae.py", "expected"])
-    expected = json.loads(raw, object_pairs_hook=strict)
+    expected = expected_steps()
     assert expected.keys() == book.keys()
     candidates = {}
     for name, steps in expected.items():
@@ -220,20 +225,32 @@ def verify_authority(name, study, plan, stages, record, receipt, summary, recons
     exact(receipt["catalog"], sorted(query + result))
 
 
-def check_step(name, summary, assessments, plan, records, response, study, proof, ticket):
+def check_step(name, expected, summary, assessments, plan, records, response, study, proof, ticket):
     # Compare the complete-scan evidence independently of the final action.
     # Identically wrong replies from two interfaces must still fail.
     status, wire = response
     decision = json.loads(proof["payload"], object_pairs_hook=strict) if proof else None
     continuing = decision is not None and decision["approve"]
     stage = decision["stage"] if continuing else None
+    # Only a declined continuation is recorded without a trusted ticket
+    # binding in these fixed cases. Distinguish a missing attestation
+    # before execution from a missing key encountered during a scan.
+    action = expected["action"]
+    failure = {
+        "deny_scope": "denied", "deny_class": "denied", "unknown_history": "evidence",
+        "unknown_key": "unverified_key" if expected["scan"] else "evidence",
+        "block_subject": "prohibited", "block_attribution": "prohibited",
+        "withhold_support": "denied", "withhold_absence": "denied", "review_declined": "review_closed",
+        "hold_compute": None, "hold_delivery": None, "release": None,
+    }[action]
     if "Denial" in records[0]:
         assert not continuing and len(records) == 1 and set(records[0]) == {"Denial"}
         end = records[0]["Denial"]
         assert set(end) == {"approval", "ticket", "trusted_binding", "receipt", "response_digest", "status", "reason"}
         exact(end["approval"], decision)
         exact(end["ticket"], ticket)
-        assert type(end["trusted_binding"]) is bool
+        exact(end["trusted_binding"], action != "review_declined")
+        exact(end["reason"], failure)
     else:
         assert len(records) in (2, 3) and set(records[0]) == {"Reserve"} and set(records[1]) == {"Finish"}
         start, end = records[0]["Reserve"], records[1]["Finish"]
@@ -253,10 +270,14 @@ def check_step(name, summary, assessments, plan, records, response, study, proof
             exact(outcome, dict(Delivered=held_candidates()[name]))
             assert stage == "deliver" and wire == held_candidates()[name]["wire"].encode()
         elif outcome != "HoldCompute":
-            assert set(outcome) == {"Refused"} and set(outcome["Refused"]) == {"reason"}
+            exact(outcome, dict(Refused=dict(reason=failure)))
     exact(end["status"], status)
     assert end["response_digest"] == sha(wire)
     receipt = end["receipt"]
+    assert set(receipt) == {"policy", "scope", "catalog", "scan_started", "complete", "summary",
+                            "finding", "restricted", "definitions", "assessments", "failure"}
+    exact(receipt["failure"], failure)
+    exact(receipt["scan_started"], expected["scan"])
     complete = summary is not None
     reconsider = stage == "deliver"
     verify_authority(name, study, plan, assessments, records[0], receipt, summary, reconsider)
@@ -290,7 +311,8 @@ def run_case(work, suffix, book, name, interface):
         data = encode(request)
         ticket = a.ticket(data)
         outputs, evidence = [], []
-        for review, summary, assessments in zip([None, *case["reviews"]], steps, decisions, strict=True):
+        for review, expected, summary, assessments in zip(
+                [None, *case["reviews"]], expected_steps()[name], steps, decisions, strict=True):
             proof = None
             if review:
                 assert outputs[-1]["action"] == {"compute":"hold_compute", "deliver":"hold_delivery"}[review["stage"]]
@@ -298,7 +320,7 @@ def run_case(work, suffix, book, name, interface):
             start = a.head["revision"]
             response = a.worker(data, ticket, review=proof)
             records = a.records()[start:]
-            check_step(name, summary, assessments, plan, records, response, a, proof, ticket)
+            check_step(name, expected, summary, assessments, plan, records, response, a, proof, ticket)
             outputs.append(report(records, response))
             evidence.append((a.trace, a.summaries,
                              records[0].get("Reserve", {}).get("evidence")))
