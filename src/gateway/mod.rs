@@ -498,17 +498,24 @@ fn process(
             },
         )?;
     }
-    let mut guard = managed::Guard::enter(&context, &mut db)?;
+    // Commit the revocation fence independently, even if the journal is unavailable.
+    // Carry policy denials through audited delivery without dispatching the request.
+    let mut guard = managed::Guard::enter(&context, &mut db);
+    if let Err(e) = guard
+        && !matches!(e, Error::Denied)
+    {
+        return Err(e);
+    }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     if configured.is_some()
-        && guard.is_none()
+        && matches!(guard, Ok(None))
         && tx
             .prepare(
                 "SELECT 1 FROM ws.authority UNION ALL SELECT 1 FROM organization_versions LIMIT 1",
             )?
             .exists([])?
     {
-        return Err(Error::Denied);
+        guard = Err(Error::Denied);
     }
     let (_, path) = store::route(&tx, root)?;
     let proposed_path = cfg
@@ -557,16 +564,11 @@ fn process(
             ..
         })
     );
-    let outcome = match &request {
-        Ok(req) if guard.is_some() => guard.as_mut().ok_or(Error::Denied)?.evaluate(
-            &context,
-            &tx,
-            &req.command,
-            &mut event,
-            &path,
-        ),
-        Ok(req) => context.evaluate(&tx, &req.command, &mut event, &path),
-        Err(e) => Err(*e),
+    let outcome = match (&mut guard, &request) {
+        (Err(e), _) => Err(*e),
+        (_, Err(e)) => Err(*e),
+        (Ok(Some(g)), Ok(req)) => g.evaluate(&context, &tx, &req.command, &mut event, &path),
+        (Ok(None), Ok(req)) => context.evaluate(&tx, &req.command, &mut event, &path),
     };
     let (bytes, status, kind) = reply(outcome);
     event.decision = if status == 0 { "allow" } else { "deny" };
@@ -581,7 +583,7 @@ fn process(
             {
                 tasks::before_delivery(&context, &tx, &event, op)?;
             }
-            if let Some(g) = guard {
+            if let Ok(Some(g)) = guard {
                 g.finish(&context, &tx)?;
             }
             tx.commit()?;

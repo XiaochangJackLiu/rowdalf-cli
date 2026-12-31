@@ -143,6 +143,25 @@ fn shared_policy_activates_studies_without_agent_files() {
 }
 
 #[test]
+fn rollback_denial_is_audited_across_workspaces_after_journal_failure() {
+    let t = setup();
+    t.short(&["initialize", "0", "1", "ADSL"], "", 0);
+    let log = t.0.path().join("audit/events.jsonl");
+    let previous = fs::read(&log).unwrap();
+    fs::write(&log, b"partial").unwrap();
+    publish(&t, 2, POLICY, CLINICAL);
+    other(&t, json!({"op":"inventory"}), 1);
+
+    // A failed audit must not undo the account-wide fence or permit unaudited delivery.
+    publish(&t, 1, POLICY, CLINICAL);
+    t.short(&["inventory"], "", 1);
+    fs::write(&log, previous).unwrap();
+    t.assert_audited_denial(&["inventory"]);
+    t.assert_audited_denial(&["describe", "ADSL"]);
+    assert_eq!(t.counts(), (1, 1));
+}
+
+#[test]
 fn central_release_fences_every_workspace_and_disallows_fallback() {
     let t = setup();
     t.short(&["initialize", "0", "1", "ADSL"], "", 0);

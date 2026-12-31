@@ -169,6 +169,29 @@ impl Trial {
     fn activate(&self) {
         assert_eq!(self.apply(0, 1, PROPOSAL, 0)["revision"], 1)
     }
+    fn assert_audited_denial(&self, args: &[&str]) {
+        let log = self.0.path().join("audit/events.jsonl");
+        let before = fs::read_to_string(&log).unwrap();
+        self.short(args, "", 3);
+        let after = fs::read_to_string(&log).unwrap();
+        let entries: Vec<Value> = after
+            .strip_prefix(&before)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0]["phase"], "prepared");
+        assert_eq!(entries[1]["phase"], "completed");
+        assert_eq!(entries[0]["event_id"], entries[1]["event_id"]);
+        for entry in entries {
+            assert_eq!(entry["uid"], Uid::effective().as_raw());
+            assert_eq!(entry["workspace"], "trial");
+            assert_eq!(entry["op"], args[0]);
+            assert_eq!(entry["decision"], "deny");
+            assert_eq!(entry["response_category"], "denied");
+        }
+    }
     fn counts(&self) -> (u64, u64) {
         rusqlite::Connection::open(self.workspace().join("state/registry.sqlite3"))
             .unwrap()
@@ -499,6 +522,53 @@ fn simultaneous_proposals_have_one_winner() {
         statuses.sort();
         assert_eq!(statuses, [0, 3]);
     });
+    assert_eq!(s.counts(), (2, 1));
+}
+
+#[test]
+fn v1_subject_compute_is_reference_only_even_after_refinement() {
+    let s = Trial::new();
+    let mut parent = json!({"op":"query","dataset":"ADSL",
+        "equals":{"column":"USUBJID","value":"PRIVATE_TARGET"},"columns":["SAFFL"]});
+    s.activate();
+    s.call(parent.clone(), 3);
+    let grant = GRANTS.replace(r#"compute=["SAFFL"]"#, r#"compute=["SAFFL","USUBJID"]"#);
+    s.policy(2, &grant);
+    s.apply(1, 2, PROPOSAL, 0);
+
+    let reference = |request| {
+        let result = s.call(request, 0);
+        let handle = result["handle"].as_str().unwrap();
+        uuid::Uuid::parse_str(handle).unwrap();
+        assert_eq!(result, json!({"kind":"handle","handle":handle}));
+        handle.to_owned()
+    };
+    let handle = reference(parent.clone());
+    parent["output"] = json!("rows");
+    s.call(parent, 3);
+    let mut child = json!({"op":"query","result_ref":handle,
+        "equals":{"column":"SAFFL","value":"Y"},"columns":["SAFFL"]});
+    reference(child.clone());
+    child["output"] = json!("rows");
+    s.call(child.clone(), 3);
+    child["output"] = json!("reference");
+    // Relabelling a v1 refinement must never select a different policy.
+    let relabelled = json!({"version":2,"command":child}).to_string();
+    s.send(Interface::Data, relabelled.as_bytes(), 2);
+    s.policy(3, GRANTS);
+    s.apply(2, 3, PROPOSAL, 0);
+    s.call(child, 3);
+}
+
+#[test]
+fn rollback_denial_is_audited_after_failed_activation() {
+    let s = Trial::new();
+    s.activate();
+    s.policy(2, GRANTS);
+    s.apply(0, 2, PROPOSAL, 3); // Stale base, but the newer authority is durable.
+    s.policy(1, GRANTS);
+    s.assert_audited_denial(&["describe", "ADSL"]);
+    s.assert_audited_denial(&["inventory"]);
     assert_eq!(s.counts(), (2, 1));
 }
 
