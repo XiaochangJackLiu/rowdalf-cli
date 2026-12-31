@@ -28,6 +28,11 @@ collection="labs"
 format="dataset_json"
 fields={{PARAMCD="string",PARAM="string",USUBJID="string"}}
 compute=["PARAMCD","PARAM","USUBJID"]
+[datasets.ADAE]
+collection="events"
+format="dataset_json"
+fields={{TRTEMFL="string",AEDECOD="string",AESEV="string"}}
+compute=["TRTEMFL","AEDECOD","AESEV"]
 '''
 PROJECT = f'''version=1
 workspace="{WORKSPACE}"
@@ -35,6 +40,9 @@ template="compatibility"
 [[sources]]
 collection="labs"
 datasets=["ADLB"]
+[[sources]]
+collection="events"
+datasets=["ADAE"]
 '''
 CHILD = ("SELECT DISTINCT PARAMCD, PARAM FROM RESULT_REF",
          "RESULT_REF | distinct PARAMCD, PARAM")
@@ -67,27 +75,67 @@ def check_replay(handle, expected):
     assert result.returncode == 0 and b"1 passed; 0 failed" in result.stdout
 
 
+def event_fixture(workspace):
+    # The documented v1 example needs severity. Include a non-emergent
+    # severe event so loss of the parent predicate changes the replay.
+    source = json.loads((ROOT / "tests/fixtures/query/adae.json").read_bytes())
+    source["columns"].append(dict(name="AESEV", label="Severity", dataType="string",
+                                  itemOID="IT.ADAE.AESEV"))
+    source["rows"] = [["S01", "Y", "Headache", "A", 1, "MILD"],
+                      ["S02", "N", "Fatigue", "B", 1, "SEVERE"],
+                      ["S03", "Y", "Nausea", "A", 1, "SEVERE"]]
+    source["records"] = len(source["rows"])
+    events = workspace / "collections/events"
+    events.mkdir()
+    (events / "adae.json").write_text(encode(source))
+
+
 def exercise_legacy(binary, study, assignment):
-    def call(command, status=0):
-        proc = subprocess.run([binary, "--workspace", WORKSPACE], timeout=15,
-                              capture_output=True, cwd=binary.parent,
-                              input=encode(dict(version=1, command=command)).encode())
+    def call(command, status=0, *, args=()):
+        assert (command is None) == bool(args)
+        data = b"" if args else encode(dict(version=1, command=command)).encode()
+        proc = subprocess.run([binary, "--workspace", WORKSPACE, *args], timeout=15,
+                              capture_output=True, cwd=binary.parent, input=data)
         assert not proc.stderr and proc.returncode == status
         reply = json.loads(proc.stdout)
+        assert proc.stdout == (encode(reply) + "\n").encode()
         if status:
             assert reply == {"version": 1, "error": "denied"}
             return
-        assert reply["version"] == 1
+        assert set(reply) == {"version", "result"} and reply["version"] == 1
         return reply["result"]
 
-    def issue(query):
-        result = call(query)
+    seen = set()
+
+    def issue(query, *, args=()):
+        result = call(None if args else query, args=args)
         handle = result["handle"]
         assert result == dict(kind="handle", handle=handle) and uuid.UUID(handle).version == 4
+        assert handle not in seen
+        seen.add(handle)
         call(dict(query, output="rows"), 3)
         return handle
 
     assert call(dict(op="apply", base=0, epoch=1, project=PROJECT))["revision"] == 1
+    # DS-00013. Only the parent has a short CLI spelling. Refine both
+    # handles through the existing JSON result_ref operation.
+    events = dict(op="query", dataset="ADAE", equals=dict(column="TRTEMFL", value="Y"),
+                  columns=["AEDECOD", "AESEV"])
+    args = ("query", "ADAE", "TRTEMFL", '"Y"', "AEDECOD", "AESEV")
+
+    def severe_events(parent):
+        return dict(op="query", result_ref=parent, equals=dict(column="AESEV", value="SEVERE"),
+                    columns=["AEDECOD"])
+
+    event_handles = []
+    for parent in (issue(events, args=args), issue(events)):
+        check_replay(parent, [["Headache", "MILD"], ["Nausea", "SEVERE"]])
+        severity = severe_events(parent)
+        resolved = issue(severity)
+        check_replay(resolved, [["Nausea"]])
+        call(dict(severity, columns=["TRTEMFL"]), 3)
+        event_handles.append((parent, resolved))
+
     legacy = dict(op="query", dataset="ADLB", columns=["PARAMCD", "PARAM"],
                   equals=dict(column="USUBJID", value="synthetic-control"))
     root = issue(legacy)
@@ -114,12 +162,24 @@ def exercise_legacy(binary, study, assignment):
     check_replay(positive, [["ZX", "Example"], ["ZX", "Example"]])
     check_replay(child, [])
     narrower = ASSIGNMENT.replace("epoch=1", "epoch=2").replace(
-        'compute=["PARAMCD","PARAM","USUBJID"]', 'compute=["PARAM"]')
+        'compute=["PARAMCD","PARAM","USUBJID"]', 'compute=["PARAM"]').replace(
+        'compute=["TRTEMFL","AEDECOD","AESEV"]', 'compute=["AEDECOD","AESEV"]')
     assignment.write_text(narrower)
     assert call(dict(op="apply", base=1, epoch=2, project=PROJECT))["revision"] == 2
     for handle in (positive, child):
         check_replay(handle, None)
         call(dict(refine, result_ref=handle), 3)
+    call(None, 3, args=args)
+    call(events, 3)
+    for parent, resolved in event_handles:
+        check_replay(parent, None)
+        check_replay(resolved, None)
+        call(severe_events(parent), 3)
+    # A new query using only the remaining permission still works.
+    allowed = dict(op="query", dataset="ADAE", equals=dict(column="AESEV", value="SEVERE"),
+                   columns=["AEDECOD"])
+    check_replay(issue(allowed), [["Fatigue"], ["Nausea"]])
+    print("Verified documented ADAE short and JSON queries, protected refinement and revocation")
     print("Replayed positive and empty references privately, then verified both revocations")
     print("Installed v1 subject references refined, rows denied and v1/v2 imports denied both ways")
 
@@ -141,6 +201,7 @@ def main(work, folder):
         lab = workspace / "collections/labs"
         lab.mkdir(parents=True)
         shutil.copyfile(study.file, lab / "adlb.json")
+        event_fixture(workspace)
         (workspace / "assignment.toml").write_text(ASSIGNMENT)
         try:
             config.write_text(f"[workspaces.{WORKSPACE}]\nuid = {uid}\nmanaged = true\n")

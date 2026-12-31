@@ -119,6 +119,45 @@ class Continuity(unittest.TestCase):
                 self.assertEqual(scans(a), 2)
                 self.assertEqual(a.head["revision"], 7)
 
+    def hold(self, a, stage):
+        pending = a.ticket(VISITS)
+        self.assertEqual(a.worker(VISITS, pending), DENIAL)
+        if stage == "deliver":
+            proof = a.approval(pending, "compute")
+            self.assertEqual(a.worker(VISITS, pending, review=proof), DENIAL)
+        self.assertEqual(a.records()[-1], "Connected")
+        return pending, a.approval(pending, stage)
+
+    def test_changed_binding_alone_blocks_the_original_approval(self):
+        # No intervening submission. The reviewer signed this exact live
+        # ticket at the current head. Vary one trusted scope attribute only.
+        for stage in ("compute", "deliver"):
+            for change in (dict(audience="new-group"), dict(cut="next-cut"), dict(epoch=2)):
+                with self.subTest(stage=stage, change=change), Audience(WORK, policy=REVIEW) as a:
+                    a.assurance["review_available"] = True
+                    a.enroll()
+                    ticket, proof = self.hold(a, stage)
+                    before = a.records()
+                    head = a.head
+                    claim = json.loads(proof["payload"])
+                    self.assertEqual(claim["head"], head)
+                    self.assertEqual(claim["submission"], ticket["submission"])
+                    self.assertTrue(a.live(ticket))
+                    self.assertEqual(scans(a), int(stage == "deliver"))
+                    self.assertEqual(a.worker(VISITS, ticket, review=proof, test_binding=change), DENIAL)
+                    self.assertEqual(a.head["revision"], head["revision"] + 1)
+                    self.assertEqual(a.records()[:-1], before)
+                    refusal = a.records()[-1]["Denial"]
+                    self.assertEqual(refusal["ticket"], ticket)
+                    self.assertEqual(refusal["reason"], "stale")
+                    self.assertFalse(refusal["trusted_binding"])
+                    self.assertFalse(refusal["receipt"]["scan_started"])
+                    self.assertEqual(refusal["response_digest"], sha(DENIAL[1]))
+                    self.assertFalse(set(a.trace) & {"compute", "assess", "reconsider", "handoff"})
+                    self.assertEqual(scans(a), int(stage == "deliver"))
+                    self.assertFalse(any(r[k]["spent"] == claim for r in a.records()
+                                         for k in ("Reserve", "Finish") if k in r))
+
     def test_second_binding_cannot_reset_or_reuse_a_held_decision(self):
         for stage in ("compute", "deliver"):
             for change in (dict(cut="next-cut"), dict(workspace="alias"),
@@ -131,13 +170,7 @@ class Continuity(unittest.TestCase):
                     self.assertEqual(a.worker(VISITS, first, review=a.approval(first, "compute")), DENIAL)
                     self.assertEqual(a.worker(VISITS, first, review=a.approval(first, "deliver")), SUCCESS)
                     self.assertEqual(a.ask(BOOK["pilot.subject"]["request"]), DENIAL)
-                    pending = a.ticket(VISITS)
-                    self.assertEqual(a.worker(VISITS, pending), DENIAL)
-                    if stage == "deliver":
-                        proof = a.approval(pending, "compute")
-                        self.assertEqual(a.worker(VISITS, pending, review=proof), DENIAL)
-                    self.assertEqual(a.records()[-1], "Connected")
-                    approved = a.approval(pending, stage)
+                    pending, approved = self.hold(a, stage)
                     before, prior = a.head, a.records()
                     self.assertEqual(scans(a), 1 + int(stage == "deliver"))
                     claims = {k: v for k, v in change.items() if k in ("audience", "cut")}
