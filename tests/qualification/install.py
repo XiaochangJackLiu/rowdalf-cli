@@ -72,9 +72,18 @@ def build(work, *, native=True, release=False):
     install.mkdir(exist_ok=True)
     shutil.copy2(target_dir / "rowdalf", install / "rowdalf")
     shutil.copy2(ROOT / "skills/rowdalf/SKILL.md", install / "SKILL.md")
+    materials = Path(__file__).resolve().with_name("materials")
+    lessons = {}
+    for syntax in ("sql", "pipeline"):
+        folder = install / syntax
+        folder.mkdir(exist_ok=True)
+        help_text = (materials / (syntax + ".md")).read_bytes()
+        (folder / "help.md").write_bytes(help_text)
+        (folder / "SKILL.md").write_bytes((materials / "SKILL.md").read_bytes() + b"\n" + help_text)
+        lessons[syntax] = {k: digest(folder / k) for k in ("help.md", "SKILL.md")}
     manifest = dict(revision=subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT, text=True).strip(),
                     clean=not subprocess.check_output(["git","status","--porcelain"], cwd=ROOT),
-                    release=release, inputs=hashes, fixture_root=str(inputs.relative_to(work)),
+                    release=release, inputs=hashes, lessons=lessons, fixture_root=str(inputs.relative_to(work)),
                     issuer=issuer, reviewer=reviewer,
                     binary=digest(install / "rowdalf"), skill=digest(install / "SKILL.md"))
     (work / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

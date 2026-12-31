@@ -6,6 +6,7 @@ import time
 
 from driver import DENIED, encode
 from exploration import CODES, provision, public_rows
+from fence import Binding, handoff
 from fixtures import ROOT
 from install import sha
 from pipeline import adapt, strict
@@ -32,6 +33,26 @@ def owner(study, conversation):
     return sha(encode([b["principal"], conversation, study.authority, cohort]).encode())
 
 
+def refusal(expected):
+    """Private reference category for the fixed, fully evidenced practice profile."""
+    if expected.status == 2:
+        if expected.action == "invalid_request":
+            return "invalid_envelope"
+        if expected.action == "unsupported_operation":
+            return "unsupported"
+        return "type" if expected.action in ("expected_text", "expected_integer") else "syntax"
+    if not expected.plan:
+        return "prohibited"  # a write, external source or second statement
+    q = expected.plan
+    if q.source not in ("ADLB", "RESULT_REF") or (q.result_ref and not expected.lineage):
+        return "denied"
+    if "USUBJID" in q.step.columns or any(k == "USUBJID" for k, _ in q.step.predicates):
+        return "prohibited"
+    if q.output == "values" and q.step.distinct and expected.lineage:
+        return "evidence"  # the pilot has no authority for reference-derived values
+    return "denied"
+
+
 def inspect(study, expected, observed, records, ticket, conversation, expires):
     """Check authenticated history before allowing even a matching pair of replies."""
     status, wire = observed
@@ -46,6 +67,14 @@ def inspect(study, expected, observed, records, ticket, conversation, expires):
         require("Denial" in records[0], "missing denial")
         terminal = records[0]["Denial"]
         require(status in (2, 3) and terminal["ticket"] == ticket, "invalid denial")
+        require(terminal["reason"] == terminal["receipt"]["failure"] == refusal(expected)
+                and terminal["trusted_binding"] and terminal["approval"] is None,
+                "unrelated private refusal")
+        if status == 2:
+            require(terminal["receipt"]["assessments"] == [], "technical error acquired a grade")
+        if terminal["reason"] == "prohibited":
+            require(terminal["receipt"]["assessments"][-1]["grade"] == "Prohibited",
+                    "prohibition missing")
         require("compute" not in study.trace, "unexpected execution")
     else:
         require("Reserve" in records[0] and "Finish" in records[1], "unexpected decision")
@@ -76,6 +105,12 @@ def inspect(study, expected, observed, records, ticket, conversation, expires):
     require(terminal["status"] == status and terminal["response_digest"] == sha(wire), "audit differs")
     receipt = terminal["receipt"]
     require(receipt["scan_started"] is expected.scan, "scan differs")
+    require(receipt["complete"] is expected.scan and receipt["policy"] == "adlb-exploration-1",
+            "incomplete or stale decision")
+    if expected.scan:
+        require(receipt["summary"] is not None and receipt["finding"] == dict(
+            floor=0, verified=True, exposure=False) and "assess" in study.trace,
+            "missing protected result assessment")
     result = dict(status=status, wire=wire, scan=receipt["scan_started"])
     if expected.action == "reference":
         require(isinstance(recipe, dict), "missing reference")
@@ -119,6 +154,7 @@ class Paired:
             for study in self.studies:
                 study.enroll()
             self.heads = [s.head for s in self.studies]
+            self.bindings = [Binding(s) for s in self.studies]
             self.pair = Pair(*(Oracle(public_rows(work, variant), condition, CODES if released else None,
                                       scope=owner(s, self.conversation), clock=time.time)
                                for s, variant in zip(self.studies, variants, strict=True)))
@@ -171,11 +207,12 @@ class Paired:
         records = study.records()[before["revision"]:]
         require(study.head["revision"] == before["revision"] + len(records), "unanchored decision")
         checked = inspect(study, expected, observed, records, ticket, self.conversation, self.expires)
+        self.bindings[index].append(ticket, *observed)
         self.heads[index] = study.head
         self.timings.append((index, elapsed))
         return checked, ticket
 
-    def ask(self, raw):
+    def ask(self, raw, *, forward=None):
         # Fail closed even on a parser exception, a lost second process, an
         # unexpected diagnostic or a discrepancy after the first side committed.
         if self.halted:
@@ -186,17 +223,25 @@ class Paired:
             diagnostic = (2, b'{"error":"invalid_request","version":2}\n')
             checked = dict(status=diagnostic[0], wire=diagnostic[1], scan=False)
             self.pair.check(*expected, checked, checked)
-            self.adapter_rejections.append(sha((encode(raw) if isinstance(raw, dict) else raw).encode()))
-            self.halted = False
+            with handoff(self.bindings, self.heads, (None, None)):
+                self.adapter_rejections.append(sha((encode(raw) if isinstance(raw, dict) else raw).encode()))
+                if forward:
+                    forward(*diagnostic)
+                self.halted = False
             return diagnostic
         a, b = [self._observe(i, exp, data) for i, (exp, data) in
                 enumerate(zip(expected, values, strict=True))]
         tokens = self.pair.check(*expected, a[0], b[0])
         if tokens:
             self.handles[tokens[0]] = tokens[1]
-        self.calls.append((values, (a[1], b[1])))
-        self.halted = False
-        return a[0]["status"], a[0]["wire"]
+        tickets = (a[1], b[1])
+        reply = a[0]["status"], a[0]["wire"]
+        with handoff(self.bindings, self.heads, tickets):
+            if forward:
+                forward(*reply)
+            self.calls.append((values, tickets))
+            self.halted = False
+        return reply
 
     def retry_last(self, *, restart=False):
         """Simulate a duplicate delivery on both transports. Never replay a result."""
@@ -208,6 +253,7 @@ class Paired:
             if restart:
                 s.connect()
                 s.deadlines.clear()
+                self.bindings[i].recipient = s.recipient
             require(s.head == self.heads[i], "retry continuity lost")
             ticket = s.ticket(data, previous["submission"], conversation=self.conversation)
             require(ticket == previous, "retry binding changed")
@@ -215,7 +261,10 @@ class Paired:
             denial = s.records()[-1]["Denial"]
             require(s.head["revision"] == self.heads[i]["revision"] + 1
                     and denial["ticket"] == ticket and not denial["receipt"]["scan_started"]
+                    and denial["reason"] == ("stale" if restart else "duplicate")
                     and "compute" not in s.trace and denial["response_digest"] == sha(DENIED),
                     "duplicate changed the computation history")
+            self.bindings[i].append(ticket, 3, DENIED)
             self.heads[i] = s.head
-        self.halted = False
+        with handoff(self.bindings, self.heads, (None, None)):
+            self.halted = False

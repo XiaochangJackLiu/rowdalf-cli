@@ -277,21 +277,7 @@ impl Context<'_> {
                         };
                         return plan.validate(&record).map(Approved::Validation);
                     }
-                    let schema = record.source.current_schema()?;
-                    Ok(Approved::Description {
-                        fields: schema
-                            .fields
-                            .into_iter()
-                            .filter_map(|field| {
-                                let codelist = record.source.binding.codelist(&field.name);
-                                field.disclose(&record.policy, codelist)
-                            })
-                            .collect(),
-                        dataset_label_availability: record
-                            .policy
-                            .dataset_label_availability
-                            .then_some(schema.label_status),
-                    })
+                    description(&record)
                 }
                 data::Command::Query(q) => tasks::query(self, tx, q, event),
                 data::Command::OpenAsyncSession {} => tasks::open(self, tx, event),
@@ -611,6 +597,29 @@ fn process(
         return journal.deliver(&event, &bytes, status, out, || Ok(()));
     }
     delivery
+}
+
+// Enrollment checks the exact same disclosure projection as a description
+// request. Neither route can infer a definition or a grant from observations.
+fn description(record: &store::Revision) -> Result<Approved> {
+    if !record.policy.visible {
+        return Err(Error::Denied);
+    }
+    let schema = record.source.current_schema()?;
+    Ok(Approved::Description {
+        fields: schema
+            .fields
+            .into_iter()
+            .filter_map(|field| {
+                let codelist = record.source.binding.codelist(&field.name);
+                field.disclose(&record.policy, codelist)
+            })
+            .collect(),
+        dataset_label_availability: record
+            .policy
+            .dataset_label_availability
+            .then_some(schema.label_status),
+    })
 }
 
 pub fn cli(args: Vec<OsString>, input: impl Read, out: impl Write) -> u8 {

@@ -2,7 +2,7 @@
 import json
 
 from driver import Audience, DEFINITION, ORGANIZATION
-from install import digest
+from install import digest, sha
 
 # This is a separate policy revision. A and B share it. C removes only the
 # permission to deliver values. The reference route is identical for all three.
@@ -47,9 +47,26 @@ def profile(condition):
     return rules + HANDLES
 
 
+def catalog(released):
+    """Previously approved lesson metadata, independent of record values."""
+    fields = [dict(name=v, data_type="integer" if v == "AVISITN" else "string")
+              for v in ("PARAMCD", "PARAM", "AVISIT", "AVISITN")]
+    if released:
+        fields[0]["codelist"] = dict(
+            source="Published synthetic specification", id="laboratory", version="2",
+            terms=[dict(code="ALT", meaning="Alanine"), dict(code="AST", meaning="Aspartate")])
+    return dict(discover=dict(kind="discovery", datasets=["ADLB"]),
+                describe=dict(kind="description", fields=fields))
+
+
+def catalog_digest(released):
+    return sha(json.dumps(catalog(released), sort_keys=True, separators=(",", ":")).encode())
+
+
 def provision(work, variant, condition, *, released=True, expires=None):
     central = ORGANIZATION + ('release=["ADLB.PARAMCD"]\n' if released else "")
     study = Audience(work, variant, "json", profile(condition), central)
+    study.deployment["catalog_digest"] = catalog_digest(released)
     if released:
         clinical = study.root / "clinical.toml"
         clinical.write_text(RELEASED)

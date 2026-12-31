@@ -85,6 +85,10 @@ struct Deployment {
     root: PathBuf,
     enrollment: String,
     inventory: String,
+    // Optional digest of independently published teaching material.
+    // A discrepancy prevents enrollment. No metadata leaves this worker.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    catalog_digest: Option<String>,
     config: String,
     organization: String,
     clinical: String,
@@ -501,6 +505,19 @@ fn bound(
             started,
             memory,
         )?;
+        if let Some(expected) = &d.catalog_digest {
+            let datasets = store::visible_ids(&tx)?;
+            if datasets != [b.dataset.as_str()] || b.dataset != "ADLB" {
+                return Err(Failure::Denied);
+            }
+            let catalog = json!({
+                "discover": gateway::Approved::Discovery { datasets },
+                "describe": gateway::description(&snapshot.record)?,
+            });
+            if &ledger::digest(&catalog)? != expected {
+                return Err(Failure::Denied);
+            }
+        }
         guard.finish(&ctx, &tx)?;
         d.check(uid, bound)?;
         log.enroll(

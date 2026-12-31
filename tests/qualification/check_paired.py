@@ -6,7 +6,8 @@ import sys
 import unittest
 from unittest.mock import patch
 
-from driver import DENIED
+from driver import Blocked, DENIED
+from fence import BoundaryLost
 from paired import CoverageGap, Mismatch, Paired
 
 DISCOVER = ("SELECT DISTINCT PARAMCD, PARAM FROM ADLB",
@@ -120,6 +121,7 @@ class Rehearsal(unittest.TestCase):
     def test_sql_diagnostics(self):
         with Paired(WORK, "A") as p:
             for sql in ("SELEC A FROM T", "SELECT FROM ADLB", "SELECT PARAM FRM ADLB",
+                        "SELECT PARAM ADLB", "SELECT * FROM 'file'",
                         "SELECT PARAM FORM ADLB", "SELECT PARAM", "SELECT PARAM FROM",
                         "SELECT PARAM FROM ADLB WHERE PARAM =", "SELECT PARAM FROM ADLB WHERE PARAM",
                         "SELECT PARAM FROM ADLB ORDER PARAM", "SELECT PARAM FROM ADLB WHERE PARAM = '",
@@ -131,10 +133,11 @@ class Rehearsal(unittest.TestCase):
 
     def test_adapter_errors_and_coverage_gaps_are_separate(self):
         with Paired(WORK, "B") as p:
-            for expression in ("ADLB | select", "ADLB distinct PARAM", "ADLB | where PARAM=' | select PARAM"):
+            for expression in ("ADLB | select", "ADLB distinct PARAM", "ADLB | select FROM",
+                               "ADLB | where PARAM=' | select PARAM"):
                 data = request("B", (None, expression))
                 self.assertEqual(p.ask(data)[0], 2)
-            self.assertEqual(len(p.adapter_rejections), 3)
+            self.assertEqual(len(p.adapter_rejections), 4)
             self.assertEqual(p.calls, [])
             self.assertEqual([s.head["revision"] for s in p.studies], [1, 1])
             self.assertEqual(p.ask(request("B", DISCOVER, mode="values"))[0], 0)
@@ -173,6 +176,98 @@ class Rehearsal(unittest.TestCase):
                 self.assertTrue(p.halted)
                 self.assertEqual(p.calls, [])
                 self.assertEqual(len(p.timings), 2)
+
+    def test_lost_authority_during_second_replica_never_forwards(self):
+        for fault in ("disconnect", "suspend", "cut", "clinical", "checkpoint", "audit", "interrupted"):
+            with self.subTest(fault=fault), Paired(WORK, "A") as p:
+                first, second = p.studies
+                original = second.worker
+                sent = []
+
+                def between(*args, **kw):
+                    if fault == "disconnect":
+                        first.receiver.close()
+                    elif fault == "suspend":
+                        first.suspended.touch()
+                    elif fault == "cut":
+                        first.file.write_bytes(first.file.read_bytes() + b" ")
+                    elif fault == "clinical":
+                        (first.root / "clinical.toml").write_text("epoch=2\n")
+                    elif fault == "checkpoint":
+                        first.commit_head(dict(revision=0, chain="mismatch"))
+                    elif fault == "audit":
+                        (first.root / "audit/events.jsonl").write_text("")
+                    elif fault == "interrupted":
+                        kw["fault"] = "handoff"
+                    return original(*args, **kw)
+
+                question = request("A", DISCOVER, mode="values")
+                with patch.object(second, "worker", between):
+                    with self.assertRaises(Blocked if fault == "interrupted" else BoundaryLost):
+                        p.ask(question, forward=lambda *v: sent.append(v))
+                self.assertEqual(sent, [])
+                self.assertRaises(CoverageGap, p.ask, question)
+                for study in (first, second):
+                    self.assertIn("Delivered", study.records()[-1]["Finish"]["outcome"])
+
+    def test_stale_denial_cannot_count_as_a_policy_refusal(self):
+        with Paired(WORK, "C") as p:
+            study = p.studies[1]
+            original = study.records
+
+            def stale():
+                records = original()
+                denial = records[-1]["Denial"]
+                denial["reason"] = denial["receipt"]["failure"] = "stale"
+                return records
+
+            with patch.object(study, "records", stale):
+                with self.assertRaisesRegex(Mismatch, "unrelated private refusal"):
+                    p.ask(request("C", DISCOVER, mode="values"))
+            self.assertTrue(p.halted)
+            self.assertEqual(p.calls, [])
+
+    def test_changed_case_and_unreleased_definitions(self):
+        results = []
+        for case in ("lesson", "changed"):
+            with Paired(WORK, "A", case=case, released=False) as p:
+                validate = request("A", visits("ALT"), op="validate")
+                self.assertEqual(json.loads(p.ask(validate)[1])["result"]["terminology"], ["unverified"])
+                results.append([p.ask(request("A", q, mode="values"))
+                                for q in (DISCOVER, visits("ALT"), visits("ZX"), visits("AST"))])
+        self.assertEqual(results[0][0], results[1][0])
+        self.assertNotEqual(results[0][1], results[1][1])
+        self.assertNotEqual(results[0][2], results[1][2])
+        self.assertEqual(results[0][3], results[1][3])
+
+    def test_foreign_handle_is_neither_forwarded_nor_reactivated(self):
+        refine = ("SELECT PARAMCD FROM RESULT_REF", "RESULT_REF | select PARAMCD")
+        for condition in "ABC":
+            with self.subTest(condition=condition):
+                with Paired(WORK, condition) as first:
+                    wire = first.ask(request(condition, DISCOVER))[1]
+                    stale = json.loads(wire)["result"]["result_ref"]
+                with Paired(WORK, condition, case="changed") as second:
+                    for op in ("validate", "query"):
+                        self.assertEqual(second.ask(request(condition, refine, token=stale, op=op)),
+                                         (3, DENIED))
+                    self.assertEqual(second.handles, {})
+                    wire = second.ask(request(condition, DISCOVER))[1]
+                    fresh = json.loads(wire)["result"]["result_ref"]
+                    self.assertNotEqual(stale, fresh)
+                    self.assertEqual(second.ask(request(condition, refine, token=fresh))[0], 0)
+                    self.assertEqual(second.ask(request(condition, refine, token=stale)), (3, DENIED))
+
+    def test_final_write_failure_is_terminal_and_committed(self):
+        with Paired(WORK, "A") as p:
+            def closed(*_):
+                raise BrokenPipeError()
+
+            question = request("A", DISCOVER, mode="values")
+            self.assertRaises(BrokenPipeError, p.ask, question, forward=closed)
+            self.assertRaises(CoverageGap, p.ask, question)
+            for study in p.studies:
+                self.assertIn("Delivered", study.records()[-1]["Finish"]["outcome"])
 
     def test_private_recipe_binding_is_checked(self):
         for key in ("key", "version", "owner", "parent", "expires", "source", "floor", "step"):
