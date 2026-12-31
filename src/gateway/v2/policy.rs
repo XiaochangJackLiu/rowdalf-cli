@@ -4,7 +4,7 @@ use super::{
     Failure, Op, Output, Request, Result, Step,
     classify::{self, Attributes, Family},
     engine::{Answer, Bounds, Evidence, Plan, Singleton},
-    risk::{self, Action, Check, Facts, Grant, Level, Stage, Use},
+    risk::{self, Action, Check, Facts, Grant, Level, Stage},
 };
 use crate::gateway::source::{Policy as Access, Source};
 use serde::{Deserialize, Serialize};
@@ -24,6 +24,8 @@ pub(in crate::gateway) struct Policy {
     profiles: Map<String, Attributes>,
     rules: Vec<classify::Rule>,
     roles: Map<String, String>,
+    #[serde(default)]
+    role_floors: Map<String, u8>,
     #[serde(default)]
     activate: Vec<classify::Assignment>,
     scopes: Map<String, Scope>,
@@ -350,6 +352,12 @@ impl Policy {
         {
             return Err(Failure::Denied);
         }
+        if self.role_floors.iter().any(|(k, &v)| {
+            !self.roles.values().any(|r| r == k) && !self.activate.iter().any(|r| &r.role == k)
+                || !(1..=4).contains(&v)
+        }) {
+            return Err(Failure::Denied);
+        }
         classify::validate(&self.profiles, &self.rules, &self.activate)?;
         self.limits.check()
     }
@@ -368,7 +376,7 @@ const LAB: [(&str, &str, Family); 6] = [
 
 #[derive(Clone, Copy)]
 pub(super) struct Route {
-    pub operation: Use,
+    pub role_floor: Level,
     pub compute: Option<Grant>,
     pub delivery: Option<Grant>,
     pub inherited: Level,
@@ -389,7 +397,7 @@ pub(super) struct Decision {
 impl Route {
     fn assess(&self, stage: Stage, floor: Level, check: Check, exposure: bool) -> Result<Decision> {
         let (level, action) = risk::decide(Ok(Facts {
-            operation: self.operation,
+            role_floor: self.role_floor.max(Level::Minimal),
             stage,
             grant: match stage {
                 Stage::Compute => self.compute,
@@ -499,6 +507,7 @@ pub(super) struct Prepared<'a> {
     route: Route,
     pub compute: Decision,
     pub scope: String,
+    pub evidence: serde_json::Value,
     operation: Op,
     columns: Vec<String>,
     terminology: Vec<&'static str>,
@@ -514,12 +523,18 @@ impl Prepared<'_> {
     pub fn validation(&self) -> bool {
         self.operation == Op::Validate
     }
-    pub fn perform(self, after_scan: impl FnOnce() -> Result<Finding>) -> Result<Candidate> {
+    pub fn perform(
+        self,
+        permit: super::ledger::Execution<'_>,
+        check_row: impl FnMut() -> Result<()>,
+        after_scan: impl FnOnce(&Answer) -> Result<Finding>,
+    ) -> Result<Candidate> {
+        permit.authorize(&self.evidence, self.compute.review && !self.validation())?;
         if self.validation() {
             return Ok(Candidate::Validated(self.terminology));
         }
-        let answer = self.plan.execute()?;
-        let finding = after_scan()?;
+        let answer = self.plan.execute_checked(check_row)?;
+        let finding = after_scan(&answer)?;
         match self.route.output {
             Output::Reference => Ok(Candidate::Reference(
                 self.route.reference(self.compute, finding)?,
@@ -677,8 +692,15 @@ impl Policy {
                 }
             }
         }
+        let floor = steps
+            .iter()
+            .flat_map(Step::names)
+            .filter_map(|n| self.role_floors.get(&binding.roles[n]))
+            .copied()
+            .max()
+            .unwrap_or(1);
         let route = Route {
-            operation: Use::ObservedDimension,
+            role_floor: level(floor)?,
             output,
             singleton: self.limits.singleton_action,
             computation: a.computation,
@@ -718,6 +740,9 @@ impl Policy {
             route,
             compute,
             scope: name.clone(),
+            evidence: serde_json::json!({"request":request, "lineage":parent, "scope":name,
+                "content":source.content, "revision":self.revision, "roles":binding.roles, "profiles":binding.matches,
+                "compute":compute.level,"review":compute.review,"assurance":a}),
         })
     }
 }

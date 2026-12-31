@@ -1,7 +1,7 @@
 use super::*;
 use crate::gateway::source::Policy as Access;
 use policy::{Assurance, Context, Policy, Route};
-use risk::{Grant, Level, Use};
+use risk::{Grant, Level};
 use std::collections::BTreeMap as Map;
 
 pub(super) fn definition() -> &'static str {
@@ -226,7 +226,7 @@ fn independent_dimension_and_review_routes() {
         count += 1;
         let actual = if let Some(review) = c["review_route"].as_str() {
             let mut route = Route {
-                operation: Use::ObservedDimension,
+                role_floor: Level::Minimal,
                 output: Output::Reference,
                 singleton: engine::Singleton::Withhold,
                 computation: clean(),
@@ -307,7 +307,10 @@ fn operation_source_result_and_combined_floors_stay_bound() {
             parent: None,
             started: Instant::now(),
         })?;
-        permit.perform(|| Ok(finding))
+        let (dir, mut a, ticket) = ledger::tests::setup();
+        let mut log = ledger::tests::open(&dir, &a);
+        log.reserve(&mut a, &ticket, &permit.evidence, None, 1)?;
+        permit.perform(log.execution(1)?, || Ok(()), |_| Ok(finding))
     };
     let start = SCANS.get();
     req.op = Op::Validate;
@@ -378,7 +381,7 @@ fn private_contributors_and_mode_are_mandatory_for_values() {
         reviewable: true,
     };
     let mut route = Route {
-        operation: Use::Sensitive { subgroup: false },
+        role_floor: Level::Medium,
         compute: Some(grant),
         delivery: Some(grant),
         minimum: 2,

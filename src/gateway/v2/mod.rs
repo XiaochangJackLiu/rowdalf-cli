@@ -1,10 +1,13 @@
 //! Restricted v2 data protocol. The transport never carries policy, audience,
 //! a caller-selected cut, review authority or a submission identifier.
 mod classify;
+mod controller;
 mod engine;
+mod ledger;
 pub(super) mod policy;
 mod risk;
 mod sql;
+mod wire;
 
 use crate::Equality;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -22,6 +25,9 @@ pub(super) enum Failure {
     Limit,
     Scan,
     Interrupted,
+    Unavailable,
+    Duplicate,
+    ReviewClosed,
 }
 
 type Result<T> = std::result::Result<T, Failure>;

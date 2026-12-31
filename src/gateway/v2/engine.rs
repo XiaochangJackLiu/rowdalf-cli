@@ -264,13 +264,18 @@ impl<'a> Plan<'a> {
         })
     }
 
+    #[cfg(test)]
     pub fn execute(&self) -> Result<Answer> {
+        self.execute_checked(|| Ok(()))
+    }
+
+    pub fn execute_checked(&self, mut check: impl FnMut() -> Result<()>) -> Result<Answer> {
         self.bounds.deadline(self.start)?;
         self.source.verify().map_err(|_| Failure::Stale)?;
         let mut acc = Accumulator::new(self);
         let mut cause = None;
         let scan = self.source.scan(None, self.indices.clone(), |row| {
-            acc.push(&row).map_err(|e| {
+            acc.push(&row).and_then(|_| check()).map_err(|e| {
                 cause = Some(e);
                 Error::Denied
             })

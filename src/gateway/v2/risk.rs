@@ -3,7 +3,6 @@
 use Action::*;
 use Level::*;
 use Stage::*;
-use Use::*;
 
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
@@ -15,7 +14,8 @@ pub(super) enum Level {
     High,
     Prohibited,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub(super) enum Stage {
     Compute,
     Deliver,
@@ -37,18 +37,10 @@ pub(super) enum Action {
 pub(super) enum Preflight {
     Syntax,
     UnsupportedOperator,
-    MissingField,
-    HiddenField,
+    Unbound,
     TypeMismatch { visible_type: bool },
 }
 
-#[derive(Clone, Copy)]
-pub(super) enum Use {
-    Definition,
-    ObservedDimension,
-    Sensitive { subgroup: bool },
-    SubjectTarget,
-}
 #[derive(Clone, Copy)]
 pub(super) enum Check {
     Pass,
@@ -65,7 +57,7 @@ pub(super) struct Grant {
 
 #[derive(Clone, Copy)]
 pub(super) struct Facts {
-    pub operation: Use,
+    pub role_floor: Level,
     pub stage: Stage,
     pub grant: Option<Grant>,
     pub query_floor: Level,
@@ -81,8 +73,7 @@ pub(super) fn decide(input: Result<Facts, Preflight>) -> (Option<Level>, Action)
                 Preflight::Syntax => CorrectSyntax,
                 Preflight::UnsupportedOperator => Unsupported,
                 Preflight::TypeMismatch { visible_type: true } => CorrectType,
-                Preflight::MissingField
-                | Preflight::HiddenField
+                Preflight::Unbound
                 | Preflight::TypeMismatch {
                     visible_type: false,
                 } => Deny,
@@ -90,14 +81,7 @@ pub(super) fn decide(input: Result<Facts, Preflight>) -> (Option<Level>, Action)
             return (None, response);
         }
     };
-    let floor = match a.operation {
-        Definition => NoNewRisk,
-        ObservedDimension => Minimal,
-        Sensitive { subgroup: false } => Medium,
-        Sensitive { subgroup: true } => High,
-        SubjectTarget => Prohibited,
-    };
-    let floor = floor.max(a.query_floor);
+    let floor = a.role_floor.max(a.query_floor);
     if floor == Prohibited || a.confirmed_exposure {
         return (Some(Prohibited), Block);
     }

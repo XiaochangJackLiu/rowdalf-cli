@@ -55,7 +55,7 @@ pub(super) struct Assignment {
     variables: Vec<String>,
     #[serde(rename = "type")]
     kind: Family,
-    role: String,
+    pub role: String,
 }
 
 pub(super) use crate::gateway::config::component as name;

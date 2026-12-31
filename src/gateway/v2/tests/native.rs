@@ -341,3 +341,5 @@ fn output_cap_counts_escape_sequences_and_final_newline() {
 }
 
 mod rules;
+
+mod dispatch;

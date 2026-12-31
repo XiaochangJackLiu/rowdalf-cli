@@ -9,6 +9,13 @@ mod risk;
 use Action::*;
 use Level::*;
 use Stage::*;
+#[derive(Clone, Copy)]
+enum Use {
+    Definition,
+    ObservedDimension,
+    Sensitive { subgroup: bool },
+    SubjectTarget,
+}
 use Use::*;
 use risk::*;
 
@@ -45,7 +52,13 @@ fn route(
     now: u64,
 ) -> (Option<Level>, Action) {
     let facts = input.map(|a| Facts {
-        operation: a.operation,
+        role_floor: match a.operation {
+            Definition => NoNewRisk,
+            ObservedDimension => Minimal,
+            Sensitive { subgroup: false } => Medium,
+            Sensitive { subgroup: true } => High,
+            SubjectTarget => Prohibited,
+        },
         stage: a.scope.stage,
         grant: a.grant,
         query_floor: a.query_floor,
@@ -117,8 +130,7 @@ fn preflight_failures_need_no_grade_or_review() {
             },
             Deny,
         ),
-        (MissingField, Deny),
-        (HiddenField, Deny),
+        (Unbound, Deny),
     ] {
         assert_eq!(route(Err(error), None, 0), (None, action));
     }
