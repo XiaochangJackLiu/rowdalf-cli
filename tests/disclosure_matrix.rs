@@ -372,3 +372,6 @@ fn unknown_evidence_and_mandatory_failures_cannot_be_approved() {
         }
     }
 }
+
+#[path = "disclosure_matrix/configuration.rs"]
+mod configuration;

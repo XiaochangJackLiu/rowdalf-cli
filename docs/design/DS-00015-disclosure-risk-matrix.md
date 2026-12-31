@@ -13,6 +13,8 @@ approval: null
 
 This proposal applies to the protected agent interface described in the [query specification](DS-00013-query-engine.md "DS-00013"). The [risk catalog](DS-00014-query-result-risks.md "DS-00014") defines Q01–Q10 and R01–R10. The [source register](../disclosure-references.md) maps guidance to those checks. The levels below are Rowdalf's own proposed routing rules. They do not estimate a probability or prove anonymity. The current binary has no five-level review workflow.
 
+**Configuration decision.** The organization sets risk classifications and approval requirements within mandatory limits. A source may only tighten them. See [How an organization defines disclosure risk](../defining-risk.md) for the tested example, calibration questions and calculations. A higher grade creates no new authority.
+
 ## Decision matrix
 
 Risk means the potential for the requested operation or proposed response to expose identity, participation, a clinical attribute or an inference about a participant. Consider what the audience already knows. A known cohort and several previous answers can matter more than the number of rows.
@@ -56,6 +58,20 @@ Resolve one immutable policy snapshot for each decision. Keep the trusted inputs
 | Release context | Prior answers and refusals for the audience across identities, aliases and cuts, approved assumptions about auxiliary information, pending concurrent releases and audit readiness |
 
 Require one effective authorization covering the entire request. Intersect applicable restrictions. A source can raise a floor, lower an automatic ceiling or forbid an operation. It cannot relax central policy. An agent suggestion cannot create a grant. An ambiguous binding, a missing required rule or a policy conflict never defaults to minimal risk.
+
+## Calculation rules
+
+For a request that has passed technical checks, require a complete authorization before considering automatic execution. Evaluate all applicable restrictions. The following expressions use the resolved clinical roles and context, including protected parent references.
+
+```text
+Q = max(mandatory query floor, roles, group computation floor, context, inherited floor)
+R = max(Q, group delivery floor, result findings, combined disclosure findings)
+automatic ceiling for a stage = min(2, central ceiling, applicable source ceilings)
+minimum contributors = max(applicable mandatory minima)
+review allowed = central permission AND all applicable source permissions
+```
+
+An omitted optional restriction inherits the central setting. A missing required input stops the decision. The contributor formula applies only where a rule calls for it. Risk levels, evidence and permissions are separate. No grade can reverse a mandatory failure. Before scanning for visible results, deny the request if even the lowest possible R has no permitted delivery route.
 
 ## Computing the two decisions
 
@@ -108,7 +124,7 @@ For the proposed SQL interface, use an invalid-request category for safe parsing
 
 ## Executable examples
 
-Run `cargo test --locked --test disclosure_matrix` to exercise the [Rust decision examples](../../tests/disclosure_matrix.rs). They map synthetic preflight findings to repair or denial, combine trusted floors, check distinct contributors and empty answers, and exercise review scope. Approval tokens in these tests are stand-ins. The examples assume the parser, role resolver, history checks and protected reviewer supplied trusted inputs. They do not implement a SQL parser, resolve clinical policy, authenticate reviewers, detect every inference or enforce release in the CLI.
+Run `cargo test --locked --test disclosure_matrix` to exercise the [Rust decision examples](../../tests/disclosure_matrix.rs) and [configuration checks](../../tests/disclosure_matrix/configuration.rs). They map synthetic preflight findings to repair or denial, combine trusted floors, check distinct contributors and empty answers, and exercise review scope. Approval tokens in these tests are stand-ins. The examples assume the parser, role resolver, history checks and protected reviewer supplied trusted inputs. They do not implement a SQL parser, resolve clinical policy, authenticate reviewers, detect every inference or enforce release in the CLI.
 
 ## Worked decision
 
@@ -118,7 +134,7 @@ FROM ADAE
 WHERE TRTEMFL = 'Y'
 ```
 
-Suppose a synthetic rule permits this role group, sets a minimum of five distinct participants per term and preauthorizes level 2 computation only. Assume the observable response policy was independently checked. Five is an example, not a product default.
+Suppose a synthetic rule permits this role group, sets a minimum of five distinct participants per term and preauthorizes level 2 computation only. In this example there is no additional high-risk range above the minimum. The [organization example](../defining-risk.md) shows the effect of adding one. Assume the observable response policy was independently checked. Five is an example, not a product default.
 
 | Condition | Decision |
 | --- | --- |

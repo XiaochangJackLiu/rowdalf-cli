@@ -61,7 +61,7 @@ Keep cases, answer keys and the comparison out of the participant environment. S
 
 ## Review gate
 
-- [ ] Review the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Confirm the automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
+- [ ] Review the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Verify the [organization calculation](../defining-risk.md#calculation-in-order), automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
 - [ ] Review the [query and result risk catalog](../design/DS-00014-query-result-risks.md). Agree on protected facts, required evidence and unknown cases before deciding whether partial suppression is appropriate.
 - [ ] Review the [engine contract](../design/DS-00013-query-engine.md), [disclosure controls](../design/DS-00011-observed-sets.md) and changes to prior decisions before enabling release.
 - [ ] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
