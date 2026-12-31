@@ -391,6 +391,7 @@ fn run(args: &[OsString]) -> Result<()> {
     // The signed budget applies even while opening prior history. Bind it to
     // the managed policy below before decoding any clinical member.
     process::restrict(d.working_bytes)?;
+    process::usage(d.working_bytes)?;
     let uid = d.identity(workspace)?;
     let root = &d.root;
     let state = root.join("state");
@@ -472,7 +473,7 @@ fn bound(
     if working_bytes != d.working_bytes {
         return Err(Failure::Denied);
     }
-    let resources = process::before_decode(working_bytes)?;
+    let resources = process::usage(working_bytes)?;
     fence(channel, d.check(uid, bound))?;
     if matches!(call.operation, Operation::Enroll) {
         if log.head().revision != 0

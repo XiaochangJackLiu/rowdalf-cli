@@ -31,9 +31,9 @@ pub(super) fn restrict(limit: usize) -> Result<()> {
 }
 
 // Lowering a Linux limit cannot remove an existing mapping. Check actual
-// use before native decoding. These measurements stay on the supervisor's
+// use before history access and native decoding. Measurements stay on the supervisor's
 // enrollment channel. There is no process-wide cap claim for macOS.
-pub(super) fn before_decode(limit: usize) -> Result<serde_json::Value> {
+pub(super) fn usage(limit: usize) -> Result<serde_json::Value> {
     let peak = super::peak_bytes()?;
     if peak > limit {
         return Err(Failure::Limit);
