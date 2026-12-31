@@ -105,6 +105,35 @@ fn scalar(p: &mut Parser<'_>) -> Result<Scalar> {
     }
 }
 
+// Check boundary violations on tokens including when the same statement
+// contains an unsupported projection. Never scan inside quoted literals.
+fn outside_source(tokens: &[Token]) -> bool {
+    tokens.iter().enumerate().any(|(index, token)| {
+        let Token::Word(word) = token else {
+            return false;
+        };
+        if word.quote_style.is_some() {
+            return false;
+        }
+        match word.keyword {
+            Keyword::INTO => true,
+            Keyword::FROM | Keyword::JOIN => match &tokens[index + 1..] {
+                [
+                    Token::SingleQuotedString(_) | Token::Div | Token::Period,
+                    ..,
+                ] => true,
+                [Token::Word(name), ..] if name.value.contains(['/', '\\', '.']) => true,
+                [Token::Word(_), Token::Period | Token::Div, ..] => true,
+                [Token::Word(name), Token::LParen, ..] => {
+                    name.value.to_ascii_uppercase().starts_with("READ_")
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    })
+}
+
 pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
     if sql.contains('\0') {
         return Err(Syntax(Hint::Malformed));
@@ -122,9 +151,10 @@ pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
     if tokens.last() == Some(&Token::SemiColon) {
         tokens.pop();
     }
-    if tokens
-        .iter()
-        .any(|t| matches!(t, Token::SemiColon | Token::Whitespace(_)))
+    if outside_source(&tokens)
+        || tokens
+            .iter()
+            .any(|t| matches!(t, Token::SemiColon | Token::Whitespace(_)))
     {
         return Err(Prohibited);
     }
@@ -141,8 +171,10 @@ pub(super) fn parse(sql: &str) -> Result<(String, Step)> {
         return Err(match p.peek_token().token {
             Token::EOF => Syntax(Hint::From),
             Token::Word(w)
-                if w.quote_style.is_none()
-                    && matches!(w.value.to_ascii_uppercase().as_str(), "FRM" | "FORM") =>
+                if p.peek_nth_token(1).token == Token::EOF
+                    || w.quote_style.is_none()
+                        && (matches!(w.keyword, Keyword::WHERE | Keyword::ORDER)
+                            || matches!(w.value.to_ascii_uppercase().as_str(), "FRM" | "FORM")) =>
             {
                 Syntax(Hint::From)
             }
