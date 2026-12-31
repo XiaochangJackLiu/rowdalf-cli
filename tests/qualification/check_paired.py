@@ -404,7 +404,7 @@ class Rehearsal(unittest.TestCase):
                 self.assertEqual(p.handles, {})
 
     def test_a_matching_wire_cannot_excuse_wrong_private_authority(self):
-        for fault in ("refusal", "checks", "approval", "compute", "review", "role", "profile",
+        for fault in ("refusal", "checks", "approval", "spent", "compute", "review", "role", "profile",
                       "preflight", "assurance", "scope", "ticket", "definition"):
             condition = "C" if fault in ("refusal", "checks") else "A"
             with self.subTest(fault=fault), Paired(WORK, condition) as p:
@@ -425,6 +425,8 @@ class Rehearsal(unittest.TestCase):
                         ev = pending["evidence"]
                         if fault == "approval":
                             pending["spent"] = dict(approval="unrelated")
+                        elif fault == "spent":
+                            rows[-1]["Finish"]["spent"] = dict(approval="unrelated")
                         elif fault == "compute":
                             ev["compute"] = "NoNewRisk"
                         elif fault == "review":

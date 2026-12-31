@@ -124,6 +124,23 @@ class InstalledLimits(unittest.TestCase):
             self.assertNotIn("handoff", a.trace)
             self.assertRaises(Blocked, a.ask, VISITS)
 
+    def test_timeout_after_commit_never_replays_a_response(self):
+        with Audience(WORK, policy=limits(seconds=1)) as a:
+            a.enroll()
+            ticket = a.ticket(VISITS)
+
+            def slow_handoff(phase):
+                if phase == "handoff":
+                    time.sleep(1.1)
+
+            self.assertRaises(TimeoutError, a.worker, VISITS, ticket, fault=slow_handoff)
+            snapshot = a.records()
+            self.assertIn("Delivered", snapshot[-1]["Finish"]["outcome"])
+            self.assertIn("handoff", a.trace)
+            self.assertRaises(Blocked, a.worker, VISITS, ticket)
+            self.assertRaises(Blocked, a.ask, VISITS)
+            self.assertEqual(a.records(), snapshot)
+
     @unittest.skipUnless(sys.platform == "linux", "Linux hard address-space control")
     def test_linux_process_ceiling_before_decode(self):
         ceiling = 64 << 20

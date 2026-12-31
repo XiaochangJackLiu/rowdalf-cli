@@ -93,6 +93,7 @@ def check_assessment(study, expected, receipt, summary, reserved, preflight):
 def inspect(study, expected, observed, records, ticket, conversation, expires, summary, condition):
     """Check authenticated history before allowing even a matching pair of replies."""
     status, wire = observed
+    require(status == expected.status, "unexpected response category")
     bound = study.binding
     required = dict(caller=bound["principal"], conversation=conversation, authority=study.authority,
                     audience=bound["audience"], family=bound["family"], cut=bound["cut"],
@@ -116,15 +117,13 @@ def inspect(study, expected, observed, records, ticket, conversation, expires, s
         terminal = records[1]["Finish"]
         require(expected.status == 0 and canonical(records[0]["Reserve"]) ==
                 canonical(reservation(study, expected, ticket, preflight)), "unrelated computation authority")
+        require(terminal["spent"] is None, "unexpected approval expenditure")
         outcome = terminal["outcome"]
-        if status == 0:
-            require("Delivered" in outcome, "missing release")
-            release = outcome["Delivered"]
-            require(release["wire"].encode() == wire and release["review"] is False
-                    and release["level"] == "Minimal", "uncommitted reply")
-            recipe = release["recipe"]
-        else:
-            require("Refused" in outcome, "unexpected execution failure or hold")
+        require(set(outcome) == {"Delivered"}, "missing release")
+        release = outcome["Delivered"]
+        recipe = release["recipe"]
+        require(release == dict(wire=wire.decode(), review=False, level="Minimal", recipe=recipe)
+                and release["review"] is False, "uncommitted reply")
         require("handoff" in study.trace and "compute" in study.trace, "handoff missing")
     require(terminal["status"] == status and terminal["response_digest"] == sha(wire), "audit differs")
     receipt = terminal["receipt"]
