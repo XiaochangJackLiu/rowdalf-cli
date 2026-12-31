@@ -11,6 +11,8 @@ approval: null
 
 **Proposed behavior.** An agent chooses fields, filters and order from the authorized schema. A policy owner controls which operations and combinations can produce model-visible results. The agent should be able to discover a new code, then ask a new question using it. No new operation is available in the current build.
 
+Review the [query and result risk catalog](DS-00014-query-result-risks.md "DS-00014") before choosing how to handle unsafe answers. It separates forbidden requests, unsafe observations and insufficient evidence.
+
 ## One query interface
 
 The [Query Engine Specification](DS-00013-query-engine.md "DS-00013") defines the available actions, types, logical order, examples and failure cases. Apply policy to the same complete plan for every supported spelling. A role or definition can guide interpretation. It cannot grant a new operation.
@@ -94,7 +96,7 @@ WHERE TRTEMFL = 'Y'
 
 Suppose a synthetic policy requires at least five distinct participants per term. Five matching records from one participant contribute one. Count contributors privately for each complete projected tuple after all filters, before eliminating duplicates. Use a verified subject key in the approved scope, with explicit internal permission to use it. Missing or unreliable keys, incomplete scans and unavailable history cannot pass the check. The agent receives no subject identifiers, counts or failing terms from this check. Five is an example for testing. There is no universal product threshold.
 
-**Proposed first milestone.** For an exact `DISTINCT` request, return the complete authorized answer or withhold it. If even one term fails a required check, withhold the entire result. Dropping just that term could cause the programmer to treat an incomplete list as exhaustive. Partial or coarsened answers would need a separate contract with explicit semantics. Never substitute a declaration or a protected reference for a requested list.
+**Open decision on suppression.** The exact `DISTINCT` answer fails the release check if any required tuple fails. Never present the remaining terms as exhaustive. Whether a separate, explicitly incomplete answer can ever be released depends on the risks in the catalog, including what an omission or completeness flag would disclose. A declaration or protected reference is a different request.
 
 - An empty answer confirms that no records matched. Return it only if absence is independently authorized. A withheld answer makes no such claim.
 - Before enabling a rule, consider the observable difference between success, empty success and refusal. If that difference could reveal a protected fact, withhold the whole class of questions across the affected cases, including apparently safe ones. A generic error alone cannot protect that difference.

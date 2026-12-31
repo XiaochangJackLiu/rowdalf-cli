@@ -83,6 +83,8 @@ minimum_distinct_subjects_per_tuple = 5
 on_failure = "withhold_all"
 ```
 
+This example uses whole-result withholding as one possible response. The [risk catalog](design/DS-00014-query-result-risks.md) must be reviewed before deciding whether to permit partial results.
+
 Here the synthetic minimum applies to each term among treatment-emergent events. Five is illustrative. This rule does not cover the same query filtered by treatment arm. A source may increase the minimum or forbid delivery. Even when every term passes, Rowdalf must still check the consequences of this answer together with earlier releases. A withheld answer never means that no adverse events occurred.
 
 ### Can a newly delivered field qualify automatically?

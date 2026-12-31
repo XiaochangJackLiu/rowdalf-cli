@@ -61,6 +61,7 @@ Keep cases, answer keys and the comparison out of the participant environment. S
 
 ## Review gate
 
+- [ ] Review the [query and result risk catalog](../design/DS-00014-query-result-risks.md). Agree on protected facts, required evidence and unknown cases before deciding whether partial suppression is appropriate.
 - [ ] Review the [engine contract](../design/DS-00013-query-engine.md), [disclosure controls](../design/DS-00011-observed-sets.md) and changes to prior decisions before enabling release.
 - [ ] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
 - [ ] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.

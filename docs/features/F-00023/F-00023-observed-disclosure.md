@@ -27,3 +27,5 @@ An agent can ask a new read-only question about SDTM or ADaM and refine it using
 - [Evaluate exploratory clinical queries](../../design/DS-00012-observed-evaluation.md "DS-00012")
 
 - [Query Engine Specification](../../design/DS-00013-query-engine.md "DS-00013")
+
+- [Clinical query and result risk catalog](../../design/DS-00014-query-result-risks.md "DS-00014")
