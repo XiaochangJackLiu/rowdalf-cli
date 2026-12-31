@@ -11,6 +11,7 @@ import uuid
 
 from driver import DENIED, WORKSPACE, encode
 from exploration import provision
+from fixtures import ROOT
 from install import digest
 from roles import DISCOVER, request
 
@@ -53,7 +54,20 @@ def install_ordinary(work, folder):
     return binary
 
 
-def exercise_legacy(binary, study):
+def check_replay(handle, expected):
+    # Trusted test process only. Use the same target and release build as
+    # native.sh. Never log the private submission, its result or the handle.
+    env = dict(os.environ, LZMA_API_STATIC="1", CARGO_NET_OFFLINE="true",
+               RUSTFLAGS=f"--remap-path-prefix={Path.home()}=build-home "
+               f"--remap-path-prefix={ROOT}=source --remap-path-scope=all")
+    result = subprocess.run(["cargo", "test", "--release", "--offline", "--locked", "--lib",
+                             "--target", env["TARGET"], "gateway::tests::verify_persisted_query",
+                             "--", "--ignored", "--exact"], cwd=ROOT, env=env, capture_output=True,
+                            input=encode(dict(handle=handle, workspace=WORKSPACE, expected=expected)).encode())
+    assert result.returncode == 0 and b"1 passed; 0 failed" in result.stdout
+
+
+def exercise_legacy(binary, study, assignment):
     def call(command, status=0):
         proc = subprocess.run([binary, "--workspace", WORKSPACE], timeout=15,
                               capture_output=True, cwd=binary.parent,
@@ -96,6 +110,17 @@ def exercise_legacy(binary, study):
         assert study.ask(request(interface, CHILD, token=new))[0] == 0
     # Rejection of imports cannot invalidate ordinary, still authorized refinement.
     assert issue(dict(refine, result_ref=child)) != child
+    positive = issue(dict(legacy, equals=dict(column="PARAMCD", value="ZX")))
+    check_replay(positive, [["ZX", "Example"], ["ZX", "Example"]])
+    check_replay(child, [])
+    narrower = ASSIGNMENT.replace("epoch=1", "epoch=2").replace(
+        'compute=["PARAMCD","PARAM","USUBJID"]', 'compute=["PARAM"]')
+    assignment.write_text(narrower)
+    assert call(dict(op="apply", base=1, epoch=2, project=PROJECT))["revision"] == 2
+    for handle in (positive, child):
+        check_replay(handle, None)
+        call(dict(refine, result_ref=handle), 3)
+    print("Replayed positive and empty references privately, then verified both revocations")
     print("Installed v1 subject references refined, rows denied and v1/v2 imports denied both ways")
 
 
@@ -119,7 +144,7 @@ def main(work, folder):
         (workspace / "assignment.toml").write_text(ASSIGNMENT)
         try:
             config.write_text(f"[workspaces.{WORKSPACE}]\nuid = {uid}\nmanaged = true\n")
-            exercise_legacy(binary, study)
+            exercise_legacy(binary, study, workspace / "assignment.toml")
         finally:
             config.write_text(demo)
 
