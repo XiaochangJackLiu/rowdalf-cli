@@ -4,6 +4,8 @@
 
 ## What gets installed
 
+The [ADLB tutorial](phase-2-tutorial.md) exercises the same installation on two public practice cuts. It shows what a model could receive after a successful decision. This rehearsal has no model recipient.
+
 Run the [rehearsal](../../tests/qualification/README.md) in a private temporary directory. The [installer](../../tests/qualification/install.py) builds a separate executable with two disposable public verification keys and the digests of the generated example files. Its manifest identifies the source commit, checkout state, inputs, binary and skill. A new installation has new keys and therefore a different executable digest. Keep the supervisor, signing material, reference answers, operational journal and protected decision history away from participants. A copy of this worker alone cannot serve queries.
 
 ```mermaid

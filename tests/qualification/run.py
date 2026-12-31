@@ -18,10 +18,20 @@ if __name__ == "__main__":
     parser.add_argument("--hosted-preview", type=Path, help="Also check the freshly packaged disposable CI installation.")
     parser.add_argument("--json-only", action="store_true",
                         help="Generate variants only as Dataset-JSON. Still test checked-in native files.")
+    parser.add_argument("--tutorial-only", action="store_true",
+                        help="Run the worked ADLB example, independent of R and the native fixture writers.")
     args = parser.parse_args()
+    if args.tutorial_only and args.hosted_preview:
+        parser.error("The hosted preview requires the complete rehearsal")
     os.umask(0o077)
     with tempfile.TemporaryDirectory(prefix="rowdalf-qualification-") as folder:
         work = Path(folder).resolve()
+        if args.tutorial_only:
+            run("tests/qualification/install.py", work, "--release", "--json-only")
+            run("tests/qualification/tutorial.py", work, "-v", "Tutorial.test_worked_example",
+                "Tutorial.test_replacement_requires_a_stop",
+                "Tutorial.test_recover_in_a_separate_isolated_enrollment")
+            sys.exit(0)
         options = ["--json-only"] if args.json_only else []
         formats = ["json"] if args.json_only else FORMATS
         run("tests/query_oracle/check_oracle.py")

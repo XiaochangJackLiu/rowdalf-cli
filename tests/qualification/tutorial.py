@@ -13,6 +13,7 @@ from check_paired import DISCOVER, request, visits
 from driver import Blocked, DENIED, encode
 from exploration import provision
 from fence import BoundaryLost, history
+from fixtures import ROOT
 from install import digest, sha
 from lesson import Lesson, REQUESTS, Stopped, material
 from paired import CoverageGap
@@ -92,7 +93,8 @@ def exercise(work, condition, case):
             novel, = [code for code, _ in pairs["rows"] if code not in codes]
             assert novel == "ZX"
             assert ask(visits(novel), op="validate")["terminology"] == ["absent_from_version"]
-            assert ask(visits(novel))["rows"] == ([["Week 4", 4]] if case == "lesson" else [["Week 2", 2]])
+            new_rows = ask(visits(novel))["rows"]
+            assert new_rows == ([["Week 4", 4]] if case == "lesson" else [["Week 2", 2]])
         assert ask(visits("AST"), op="validate", mode="reference")["terminology"] == ["declared"]
         absent = ask(visits("AST"), deny=withheld)
         if not withheld:
@@ -110,11 +112,35 @@ def exercise(work, condition, case):
         child = ask(follow, token=handle["result_ref"], mode="reference")
         assert child["kind"] == "reference" and child != handle
         verify_audit(lesson)
+        if condition == "A":
+            print(f"{case} · Observed parameters {pairs['rows']}", flush=True)
+            print(f"ZX absent from the released version, observed {new_rows}", flush=True)
+            print(f"AST declared, authorized visits {absent['rows']}", flush=True)
+            print(f"ALT in numeric order {ordered['rows']}", flush=True)
+            print("Individual results and identifiers denied", flush=True)
         return lesson.count, skill, ordered
 
 
 class Tutorial(unittest.TestCase):
     def test_worked_example(self):
+        # Check the literal JSON shown in the guide. No document is ever
+        # executed as shell input, including on a pull-request runner.
+        guide = (ROOT / "docs/plans/phase-2-tutorial.md").read_text().splitlines()
+        prefix, suffix = r"printf '%s\n' '", "' | ./rowdalf"
+        examples = []
+        for line in guide:
+            if line.startswith("printf "):
+                self.assertTrue(line.startswith(prefix) and line.endswith(suffix))
+                raw = line[len(prefix):-len(suffix)]
+                self.assertNotIn("'", raw)
+                examples.append(raw)
+        self.assertEqual(examples, [encode(request("A", expr, op=op, mode=mode)).replace("'", r"\u0027")
+                         for expr, op, mode in [(DISCOVER, "query", "values"),
+                                                (visits("ZX"), "validate", "values"),
+                                                (visits("ZX"), "query", "values"),
+                                                (visits("AST"), "query", "values"),
+                                                (visits("ALT"), "query", "values"),
+                                                (("SELECT AVAL FROM ADLB", ""), "query", "reference")]])
         with ThreadPoolExecutor(3) as pool:
             for case in ("lesson", "changed"):
                 jobs = [pool.submit(exercise, WORK, c, case) for c in "ABC"]

@@ -4,7 +4,7 @@
 
 An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. Restricted SQL is the primary agent interface.
 
-**Start with the [private installation](phase-2-controller.md) and [qualification record](phase-2-checks.md).** The [pre-implementation review](phase-2-design-review.md) preserves the original questions. PR Review closed the four design findings at `953a0a5`. The owner authorized implementation. Independent deployment and assessment remain open.
+**Start with the [worked laboratory example](phase-2-tutorial.md), [private installation](phase-2-controller.md) and [qualification record](phase-2-checks.md).** The [pre-implementation review](phase-2-design-review.md) preserves the original questions. PR Review closed the four design findings at `953a0a5`. The owner authorized implementation. Independent deployment and assessment remain open.
 
 **First milestone.** Use a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
