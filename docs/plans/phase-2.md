@@ -39,7 +39,7 @@ The product direction is settled. The milestone boundaries below are recommendat
 - Clinical adjudication, automatic reconstruction of a missing SAP, complex statistics, dataset derivations and production of tables, listings, figures or apps. The agent may draft downstream code. A trusted environment runs it.
 - Disclosure of patient-level facts by any route, including a unique combination, an identifying subset, free text or the difference between two answers.
 
-SQL syntax, additional predicates, joins and basic aggregates are potential extensions. They do not need to ship together. Native builds, archive promotion and publication remain in their existing release process.
+Support for [multi-dataset queries](../design/DS-00013-query-engine.md#multi-dataset-queries) is required. Compare [DataFusion, Polars and DuckDB](../design/DS-00013-query-engine.md#execution-engine-comparison) in Phase 2. Test a one-to-many ADSL to ADAE join, missing keys, duplicate subjects, invalidated inputs and disclosure of relationships. Keep joins disabled in the first single-dataset milestone. SQL syntax, additional predicates and basic aggregates remain open. They do not need to ship together. Native builds, archive promotion and publication remain in their existing release process.
 
 ## Approved designs
 

@@ -86,6 +86,7 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 | [Study tutorial](features/F-00012/F-00012-study-tutorial.md) and [independent assessment](features/F-00017/F-00017-programming-evaluation.md) | Test the installed CLI on an [exploratory task](design/DS-00012-observed-evaluation.md). Compare dynamic programs and immediate evidence separately. |
 | [Organization defaults](features/F-00018/F-00018-organization-defaults.md), [onboarding](features/F-00014/F-00014-study-onboarding.md) and [semantic view](features/F-00016/F-00016-study-semantics.md) | Reuse current controls and approved definitions. Keep existing workspaces as regression cases. |
 | [Automatic registration by path](features/F-00019/F-00019-source-registration.md) | Retain the direction. The same query engine should work through both bindings. |
+| [Multi-dataset queries](design/DS-00013-query-engine.md#multi-dataset-queries) | Required after the single-dataset milestone. Evaluate candidate engines in Phase 2 with an ADSL to ADAE join. Review timing and disclosure separately before enabling joins. |
 | [Basic aggregation](features/F-00010/F-00010-teae-by-arm.md) | Evaluate grouped counts after distinct queries. Review repeated and complementary releases separately. |
 | [Knowledge packages](features/F-00020/F-00020-knowledge-packages.md) and [agent updates](features/F-00021/F-00021-knowledge-updates.md) | Proposed deferral. Existing lookups stay useful. Package sharing and writes are independent of query delivery. |
 

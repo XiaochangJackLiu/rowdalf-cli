@@ -20,7 +20,8 @@ Rowdalf is a local, read-only query engine for SDTM and ADaM. An agent chooses a
 2. **Automate the routine work.** Register an eligible directory automatically on first use and recheck authority on every request. A trusted policy owner resolves exceptional access decisions.
 3. **Disclose observed information under explicit policy.** Keep records and profiles private. An agent can request an authorized fact about the current cut. Without a separate grant, withhold it. A classification or clinical definition cannot grant access. Changing only patient observations must not change the authorized meaning, ordering or availability of a declaration.
 4. **Make uncertainty useful.** Distinguish a physical fact, a suggested interpretation and a confirmed declaration. If a rule is unresolved, identify the missing evidence and continue work that does not depend on it.
-5. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
+5. **Relate clinical datasets.** [Multi-dataset queries](design/DS-00013-query-engine.md#multi-dataset-queries) are required in the product. Keep linkage keys private and authorize the relationship and result together. The current CLI supports a single dataset per query.
+6. **Keep execution separate.** Rowdalf supports governed data queries. Statistical analysis, report generation, script execution and host access controls belong to separately authorized components. The CLI must remain usable without an execution service.
 
 ## One agent from setup to programming
 
@@ -101,7 +102,7 @@ When only `MILD` occurs, a fixed table may still require rows for `MODERATE` and
 | Rowdalf | Register directories, read clinical files, resolve definitions, release authorized observations, enforce policy and audit decisions. Keep private profiles, candidate domains, frequencies, raw mappings and change diagnostics off all model paths. |
 | Study team and policy owner | Establish the permitted scope, resolve clinical ambiguity and authorize exceptional disclosures. Agent requests cannot grant new authority. |
 | Deployment owner and future access and execution gateway | Restrict direct access to files, credentials, processes and real execution output. Govern access to approved documents and runtime feedback. The separate gateway is outside this repository. |
-| Downstream programs | Derive populations, join datasets, perform statistics and produce deliverables in the trusted environment. A Rowdalf handle grants no direct access to patient rows. |
+| Downstream programs | Derive populations, assemble analysis datasets, perform statistics and produce deliverables in the trusted environment. A Rowdalf handle grants no direct access to patient rows. |
 
 These are virtual responsibilities. A single person can maintain the policy and clinical standards. Separate people or teams can also share the work.
 

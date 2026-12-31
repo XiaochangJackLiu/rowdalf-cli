@@ -13,11 +13,11 @@ approval: null
 
 ## Query capabilities
 
-**Current** means the version 1 development CLI. **First milestone** is the proposed Phase 2 extension. **Later** identifies candidates that require a separate decision. SQL names describe operations. The CLI does not currently parse SQL, and the choice of query language remains open.
+**Current** means the version 1 development CLI. **First milestone** is the proposed Phase 2 extension. **Later** covers the required join capability and candidates for separate decisions. SQL names describe operations. The CLI does not currently parse SQL, and the choice of query language remains open.
 
 | Operation | Current | First milestone | Later candidates |
 | --- | --- | --- | --- |
-| `FROM` | One bound dataset or one prior result | Same | Joins across datasets |
+| `FROM` | One bound dataset or one prior result | Same | Required multi-dataset joins |
 | `SELECT` | Explicit, ordered list of unique field names | Same | Aliases and computed expressions |
 | `WHERE` | One typed equality per request | Zero or more typed equalities in one request | `IN`, `!=`, `<`, `<=`, `>`, `>=`, `BETWEEN` |
 | Logical conditions | Refinement retains earlier filters | All conditions combined with `AND` | `OR`, `NOT` and nested conditions |
@@ -39,7 +39,7 @@ Reject all operations outside the supported set. A saved query or a predefined s
 
 1. Parse a single statement with an existing Rust parser such as [sqlparser](https://docs.rs/sqlparser/latest/sqlparser/). Translate only explicitly supported syntax into the same typed plan as structured requests. Reject any unhandled clause, expression or additional statement. Resolve only bound datasets and authorized handles. Parsing establishes syntax alone.
 2. Apply Rowdalf's checks to the entire plan, including inherited filters. Keep delivery mode separate. Equivalent SQL and structured requests must have the same field dependencies, authorization, outputs and audit treatment. Never pass agent SQL directly to a database.
-3. For the first milestone, reuse the existing readers and bounded Rust execution for selection, distinct tuples and sorting. If grouping or joins enter scope, compare this path against a mature engine such as [Apache DataFusion](https://datafusion.apache.org/) using its Rust API over approved Arrow batches. Construct operations from the checked plan. Compare type fidelity, missing values, memory, temporary files, latency and binary size before adopting a backend.
+3. Keep the existing clinical readers. Compare the three execution engines below using the same authorized fields and checked plan. Keep disclosure, audit and source verification in Rowdalf.
 
 No parser or new execution engine has been selected. The public syntax and the execution backend can change independently.
 
@@ -235,11 +235,60 @@ No implicit date parsing, locale conversion, case folding, string-to-number conv
 
 Keep the [existing error categories](../../src/gateway/mod.rs). Malformed or unsupported syntax fails independently of the dataset. Hidden and absent fields receive the same denial. Reject expired, revoked or incompatible references. Recheck the source before delivery. A resource limit or incomplete scan cannot yield a successful result. Specify and test bounds for predicates, distinct keys, memory, elapsed time and output bytes before enabling the extension.
 
+## Multi-dataset queries
+
+**Required capability.** An agent must eventually be able to relate records across clinical datasets. The first milestone remains single-dataset. Its parser must reject joins until the controls below are implemented and reviewed. Supporting several datasets does not imply permission to link arbitrary sources or studies.
+
+### Which body systems occur by treatment among safety subjects with a TEAE?
+
+Suppose the approved analysis uses actual period 1 treatment from ADSL and treatment-emergent events from ADAE. The agent is preparing table sections. It needs the distinct treatment and body-system pairs, with no subject keys in the response.
+
+```sql
+SELECT DISTINCT s.TRT01A, e.AEBODSYS
+FROM ADSL AS s
+INNER JOIN ADAE AS e
+  ON s.STUDYID = e.STUDYID AND s.USUBJID = e.USUBJID
+WHERE s.SAFFL = 'Y' AND e.TRTEMFL = 'Y'
+ORDER BY TRT01A, AEBODSYS
+```
+
+This example assumes compatible deliveries and an approved subject key. For a different study, confirm the relationship and treatment period. An inner join omits subjects with no qualifying events. It cannot supply a safety denominator or all planned table sections.
+
+**Proposed first join.** Support a single inner equality join over a declared one-to-many relationship. Prove the relationship on the bound inputs before applying user filters or `DISTINCT`. A valid ADSL subject can have zero or many ADAE records. Every ADAE record in this example must map to exactly one ADSL subject.
+
+- Bind both source revisions and authorize the relationship, key use, filters, projections and output together. Reject a partial key, incompatible types or implicit normalization. For this example, withhold the answer if a key is missing, a subject is duplicated or an event has no matching subject. Keep diagnostics private. Review any data-dependent refusal as a potential disclosure.
+- Allow subject keys only for the approved internal linkage. An agent cannot filter on their values or receive them through output, errors, logs or a handle. Distinct pairs may themselves reveal sensitive associations. Apply [disclosure checks](DS-00011-observed-sets.md "DS-00011") to the relationship and earlier answers.
+- Carry both inputs and all dependencies through refinement, audit and delivery. If either input changes or loses authorization, invalidate the result. Test this even when the final projection uses just one side.
+
+## Execution engine comparison
+
+Use the same checked plan for all candidates. Evaluate a mature backend before building general join machinery in Rowdalf. Keep version 1 as a compatibility baseline.
+
+| Candidate | Integration to test | Key question for the Rust prototype |
+| --- | --- | --- |
+| [Apache DataFusion](https://docs.rs/datafusion/latest/datafusion/dataframe/struct.DataFrame.html) | Construct DataFrame operations over authorized Arrow batches. | Can we feed bounded batches from each clinical reader and prevent intermediate data from spilling to disk? |
+| [Polars](https://docs.rs/polars/latest/polars/prelude/struct.LazyFrame.html) | Construct a LazyFrame plan with explicit predicates, projections and [join validation](https://docs.polars.io/api/python/stable/reference/lazyframe/api/polars.LazyFrame.join.html). | Which Rust execution modes enforce the intended cardinality, and what copies or materialization does each reader require? |
+| [DuckDB](https://docs.rs/duckdb/latest/duckdb/vtab/arrow/index.html) | Bind approved batches and generate operations from trusted plan nodes. | Can we limit external access and temporary storage while keeping the native CLI easy to distribute? |
+
+### What the synthetic comparison showed
+
+The [optional comparison](../../tests/engine_comparison.py) uses fixed synthetic Arrow inputs and Python bindings for DataFusion 52.3.0, Polars 2.2.0 and DuckDB 1.4.4. Run `uv run --python 3.13 tests/engine_comparison.py` from the repository root. This experiment uses fixed SQL as a diagnostic and also constructs DataFusion and Polars plans programmatically. No user SQL or clinical files enter the test.
+
+| Case | Observed behavior | Implication |
+| --- | --- | --- |
+| Two events for one subject and one for another | All three SQL paths returned three matches and two distinct pairs, including with reversed input order. | Repeated qualifying events are legitimate. |
+| Duplicate the ADSL record for the first subject | The raw joins grew from three to five matches while the two distinct pairs stayed identical. Polars LazyFrame with explicit `validate="1:m"` rejected the duplicate. | Validate uniqueness before deduplication. A correct-looking answer can hide an invalid join. |
+| Reuse a subject code across synthetic studies | Dropping the study component produced two extra matches. | Require every component of the declared key. |
+| Missing keys on both sides or an unmatched event | Inner joins silently omitted these records. Polars uniqueness validation alone also allowed them. | Check completeness and referential integrity separately. |
+| Compare text codes `01` and `1` with numeric literal `1` | DuckDB SQL matched both. DataFusion SQL and Polars SQL matched only `1`. Polars LazyFrame rejected the comparison. Quoting the text literal matched only `1` in all three SQL paths. | Reject mismatched literal types in Rowdalf before execution, regardless of backend. |
+
+**Selection remains open.** Compare DataFusion and Polars first in Rust, with DuckDB as a reference. Exercise identical synthetic RDS, SAS7BDAT, XPT and Dataset-JSON inputs through Rowdalf's readers. Measure end-to-end cold CLI latency, peak memory, temporary files and stripped binary size on Ubuntu and Apple Silicon. Include source verification, reader conversion, high-cardinality input, cancellation and bounded failure. Require identical authorized answers and safe failure behavior before considering speed. These Python checks provide no native performance, disclosure or packaging qualification.
+
 ## Later decisions
 
 - **Filters.** Prioritize membership and explicit missing tests if clinical cases require them. Specify empty lists, null behavior under negation, typed bounds, inclusive ranges and escaping before adding compound or pattern predicates.
 - **Counts.** A row count includes every matching record. A column count excludes missing cells. A distinct column count counts unique nonmissing values. For repeated events these can differ from a subject count. Review the grouping keys, missing groups, zero matches and disclosure across earlier results before adding them.
-- **Joins.** Keep multi-dataset analysis downstream until key semantics, cardinality, missing keys and combined disclosure have a separate design.
+- **Joins.** Start with the proposed ADSL to ADAE relationship. Defer outer joins, chained joins, many-to-many relationships and cross-study linkage until each has a reviewed use case.
 - **Outside scope.** Arbitrary SQL execution, data or schema changes, external file access through queries, user-defined functions, script execution and clinical statistical analysis. Read-only access to clinical sources still allows internal audit and reference state.
 
 ## Acceptance cases
