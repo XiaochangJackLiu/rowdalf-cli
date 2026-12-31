@@ -3,8 +3,10 @@ schema: 3
 uid: D-00003
 type: decision
 slug: controlled-observations
-state: proposed
-approval: null
+state: accepted
+approval:
+  commit: c0b82ee85b0f69fb085550489e5c289ce52ac456e160c50898139f367639dac1
+  blob: c34c2e3e795a2f57c8025d44a287630f016dcac2ed54a527b9ab562f25e004cb
 ---
 
 # Gate observed ADLB answers on independent authority

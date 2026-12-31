@@ -53,17 +53,17 @@
 - [DS-00007 Apply central rules before autonomous study setup](design/DS-00007-organization-policy.md "DS-00007") — draft
 - [DS-00009 Evaluate one agent from study setup to a clinical draft](design/DS-00009-single-agent-pilot.md "DS-00009") — draft
 - [DS-00010 Resolve, share and update clinical knowledge through the agent API](design/DS-00010-knowledge-api.md "DS-00010") — draft
-- [DS-00011 Authorize clinical query actions and results](design/DS-00011-observed-sets.md "DS-00011") — draft
+- [DS-00011 Authorize clinical query actions and results](design/DS-00011-observed-sets.md "DS-00011") — active
 - [DS-00012 Evaluate exploratory clinical queries](design/DS-00012-observed-evaluation.md "DS-00012") — draft
 - [DS-00013 Query Engine Specification](design/DS-00013-query-engine.md "DS-00013") — draft
 - [DS-00014 Clinical query and result risk catalog](design/DS-00014-query-result-risks.md "DS-00014") — draft
-- [DS-00015 Clinical disclosure risk matrix and human review](design/DS-00015-disclosure-risk-matrix.md "DS-00015") — draft
+- [DS-00015 Clinical disclosure risk matrix and human review](design/DS-00015-disclosure-risk-matrix.md "DS-00015") — active
 
 ## Decisions
 
 - [D-00001 Separate build checks from binary distribution](decisions/D-00001-separate-publication.md "D-00001") — accepted
 - [D-00002 Separate agent-managed setup from disclosure authority](decisions/D-00002-agent-managed-setup.md "D-00002") — accepted
-- [D-00003 Gate observed ADLB answers on independent authority](decisions/D-00003-controlled-observations.md "D-00003") — proposed
+- [D-00003 Gate observed ADLB answers on independent authority](decisions/D-00003-controlled-observations.md "D-00003") — accepted
 
 ## Terms
 

@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00015
 type: design
 slug: disclosure-risk-matrix
-state: draft
-approval: null
+state: active
+approval:
+  commit: c0b82ee85b0f69fb085550489e5c289ce52ac456e160c50898139f367639dac1
+  blob: 1113ca7606b32108800bb0b49e7c0f256ac304997be318b7ca6e974074058e3b
 ---
 
 # Clinical disclosure risk matrix and human review

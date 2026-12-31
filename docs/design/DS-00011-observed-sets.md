@@ -3,8 +3,10 @@ schema: 3
 uid: DS-00011
 type: design
 slug: observed-sets
-state: draft
-approval: null
+state: active
+approval:
+  commit: c0b82ee85b0f69fb085550489e5c289ce52ac456e160c50898139f367639dac1
+  blob: 698b0a6fb957007a92b8a0474959a3b1c0a38f3016c62519a5e5e0209a208694
 ---
 
 # Authorize clinical query actions and results
