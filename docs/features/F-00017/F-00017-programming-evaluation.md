@@ -20,6 +20,9 @@ evidence:
 - stage: delivery
   commit: 9c5921cd289a97a94a583bb69666c029ca214b16a00a5b738a08f99a26bbf2db
   path: tests/qualification/check_paired.py
+- stage: delivery
+  commit: 94e48deefc7dba456e80970e5ba9b85cd7c8a85d4b5c3a1f427f4aea6ed6220a
+  path: tests/qualification/check_grading.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -68,3 +71,7 @@ All 18 paired comparison tests passed, including 49 practice requests per condit
 ### Delivery 4
 
 The installed pilot comparison uses provisioned laboratory inputs. It separates the earlier setup exercise from the scored task. All 15 pairs of deliberately corrupted observations stopped before preparation or forwarding. Twelve offline client rehearsals used public examples. No participant received an observation.
+
+### Delivery 5
+
+Twenty synthetic grading tests passed. The per-case minimum preserves programming credit for reviewed uncertainty, blocks incomplete evidence and rejects material unsupported claims. No participant was graded.

@@ -11,6 +11,9 @@ evidence:
 - stage: delivery
   commit: 4101963dd178b0fce38d33db8d339b7803da3549cc665f982b7d940ede59cb06
   path: src/gateway/v2/controller.rs
+- stage: delivery
+  commit: 94e48deefc7dba456e80970e5ba9b85cd7c8a85d4b5c3a1f427f4aea6ed6220a
+  path: tests/qualification/controls.py
 ---
 
 # Query clinical datasets under disclosure policy
@@ -42,3 +45,7 @@ An agent can ask a new read-only question about SDTM or ADaM and refine it using
 ### Delivery 1
 
 A clean synthetic installation passed 37 stages on Apple Silicon. All 880 ADLB comparisons and 540 isolated ADAE decisions matched. Independent deployment and held-out disclosure checks remain open.
+
+### Delivery 2
+
+All 26 installed failure controls passed. After registration, a mismatched cut suspended protected enrollment in Dataset-JSON and SAS7BDAT. Reconnection and one-sided restoration did not authorize reuse. The causes of the two older incidents remain unknown.
