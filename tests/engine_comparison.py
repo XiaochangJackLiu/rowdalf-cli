@@ -9,6 +9,11 @@
 # ///
 """Optional synthetic comparison. Run with uv run --python 3.13 tests/engine_comparison.py."""
 
+from pathlib import Path
+import json
+import subprocess
+import sys
+
 import datafusion as df
 import duckdb
 import polars as pl
@@ -130,9 +135,54 @@ def compare_code_types():
         raise AssertionError("Polars comparison behavior changed")
 
 
+def compare_reference_joins():
+    """Cross-check all fixed future-join cases, without accepting SQL as input."""
+    oracle = Path(__file__).with_name("query_oracle") / "oracle.py"
+
+    def vectors(*args):
+        return json.loads(subprocess.check_output([sys.executable, "-IB", oracle, *args]))
+
+    cases = vectors("requests")["cases"]
+    expected = vectors("expected", "--suite", "join")
+    assert set(expected) == {key for key in cases if key.startswith("join.")}
+    assert len(expected) == 8
+    for key, want in expected.items():
+        case = cases[key]
+        subjects = case["ADSL"]
+        events = case["ADAE"]
+        keys = [tuple(s[:2]) for s in subjects]
+        # Reject incomplete declarations, non-unique parents and *all* orphans,
+        # including those eliminated by the later analysis flag.
+        partial = key == "join.partial"
+        valid = (not partial and all(all(pair) for pair in keys)
+                 and len(set(keys)) == len(keys)
+                 and all(tuple(event[:2]) in keys for event in events))
+        assert want["integrity"] == ("pass" if valid else "reject"), key
+        tables = {
+            "adsl": pa.table(dict(zip(KEYS + ["trt01a", "saffl"], zip(*subjects)))),
+            "adae": pa.table(dict(zip(KEYS + ["aebodsys", "trtemfl"], zip(*events)))),
+        }
+        fusion = df.SessionContext()
+        lazy = {}
+        with duckdb.connect(":memory:") as db:
+            for name, table in tables.items():
+                db.register(name, table)
+                fusion.register_record_batches(name, [table.to_batches()])
+                lazy[name] = pl.from_arrow(table).lazy()
+            ctx = pl.SQLContext(lazy)
+            for query, rows in [(DISTINCT, [tuple(row) for row in want["raw_distinct"]]),
+                                (COUNT, [(want["raw_matches"],)])]:
+                if partial:
+                    query = query.replace("s.studyid = e.studyid AND ", "")
+                assert db.execute(query).fetchall() == rows, ("duckdb", key)
+                assert fusion_rows(fusion.sql(query)) == rows, ("datafusion", key)
+                assert ctx.execute(query).collect().rows() == rows, ("polars", key)
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("run without -O to check assertions")
+    compare_reference_joins()
     compare_code_types()
     for step in (1, -1):
         s, e = SUBJECTS[::step], EVENTS[::step]
