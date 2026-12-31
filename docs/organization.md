@@ -67,6 +67,24 @@ The global policy defines [groups of clinical roles](design/DS-00011-observed-se
 
 Routine queries within policy run autonomously. Clinical definitions, package updates and source-specific knowledge cannot expand permissions. The exact policy syntax is open.
 
+### How do result rules vary by query?
+
+The central policy owner chooses [result rules by clinical role and query context](design/DS-00011-observed-sets.md#result-rules-by-clinical-role-and-query-context). For example, an organization might authorize complete visit mappings for approved laboratory parameters while requiring additional checks for adverse event terms. Neither policy grants access to patient rows.
+
+The following standalone sketch illustrates one rule in the proposed global `~/.rowdalf/config.toml`. It assumes trusted role bindings, a verified subject key and a separate grant for the full operation. The current CLI cannot load it.
+
+```toml
+[[policy.result_rules]]
+dataset = "ADAE"
+project_roles = ["preferred_term"]
+filter_equals = { treatment_emergent_flag = "Y" }
+result = "distinct"
+minimum_distinct_subjects_per_tuple = 5
+on_failure = "withhold_all"
+```
+
+Here the synthetic minimum applies to each term among treatment-emergent events. Five is illustrative. This rule does not cover the same query filtered by treatment arm. A source may increase the minimum or forbid delivery. Even when every term passes, Rowdalf must still check the consequences of this answer together with earlier releases. A withheld answer never means that no adverse events occurred.
+
 ### Can a newly delivered field qualify automatically?
 
 Yes, under a [centrally authorized rule](design/DS-00011-observed-sets.md#conditional-automatic-role-assignment). The following is a separate illustration of a future global policy in `~/.rowdalf/config.toml`. It assumes the source and dataset are already authorized. The current CLI does not accept this syntax.

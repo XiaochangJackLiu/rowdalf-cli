@@ -222,6 +222,8 @@ Validate syntax and types against the same plan used for execution. Reject unkno
 4. Sort by the requested keys in order, then by remaining projected fields in projection order. With no explicit keys use projection order. Sort ascending with missing values last for each key. Filter and deduplicate before sorting. A later query specifies its own order.
 5. Return a protected reference or the complete authorized tuple set. An authorized empty result retains its columns and has `rows: []`. A denial or failed scan is never an empty success. Do not truncate, silently drop disallowed tuples or return a partial page.
 
+The [result policy](DS-00011-observed-sets.md "DS-00011") may require private contributor checks by role and scope. Preserve the information needed for those checks before `DISTINCT` collapses tuples. Keep identifiers and internal counts out of the reply. A configured minimum cannot authorize an otherwise prohibited answer.
+
 ### Types and missing values
 
 Use the native reader's decoded values. Apply the same comparisons across RDS, SAS7BDAT, XPT v5/v8 and CDISC Dataset-JSON 1.1. Record any difference or unsupported type in reader qualification.

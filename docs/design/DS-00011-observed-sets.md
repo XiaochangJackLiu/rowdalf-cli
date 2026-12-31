@@ -72,6 +72,34 @@ Adding `TRT01A` requires additional authorization. The same is true if treatment
 
 Apply the same reasoning across requests. If the agent can enumerate every parameter and ask for visits one parameter at a time, it can reconstruct the parameter-to-visit mapping. Assess that whole relationship when authorizing the group. If separate answers would reveal a prohibited combination, withhold the affected disclosure even when each request fits a group on its own.
 
+## Result rules by clinical role and query context
+
+**Selected model.** The organization configures result handling by clinical role and query context. Mandatory patient protection, audit and revocation apply to every rule. A source may tighten restrictions. An agent cannot select a more permissive rule, reduce a minimum or change the audience. A compute grant alone never authorizes an observed answer.
+
+Match the complete plan to the trusted scope, including the source and cut, audience, projected roles, filters and their values, order, inherited conditions and any linkage. Apply every applicable restriction. If no rule covers the combination, or a required check is unresolved, withhold the answer. Do not combine separate grants to satisfy a more specific request.
+
+| Example question | Illustrative result rule |
+| --- | --- |
+| Which visits occur for a laboratory parameter? | Permit complete visit pairs under the approved parameter filter when presence, absence and the reconstructed schedule are all authorized. |
+| Which treatment labels appear in the safety population? | A grant for planned arms from the protocol does not authorize this observation. Require a grant for the actual treatment and population relationship. |
+| Which preferred terms occur among treatment-emergent events? | A rule may require a minimum number of distinct subjects per returned term. An added treatment filter changes the scope and needs its own coverage. |
+
+### Rare adverse events
+
+```sql
+SELECT DISTINCT AEDECOD
+FROM ADAE
+WHERE TRTEMFL = 'Y'
+```
+
+Suppose a synthetic policy requires at least five distinct participants per term. Five matching records from one participant contribute one. Count contributors privately for each complete projected tuple after all filters, before eliminating duplicates. Use a verified subject key in the approved scope, with explicit internal permission to use it. Missing or unreliable keys, incomplete scans and unavailable history cannot pass the check. The agent receives no subject identifiers, counts or failing terms from this check. Five is an example for testing. There is no universal product threshold.
+
+**Proposed first milestone.** For an exact `DISTINCT` request, return the complete authorized answer or withhold it. If even one term fails a required check, withhold the entire result. Dropping just that term could cause the programmer to treat an incomplete list as exhaustive. Partial or coarsened answers would need a separate contract with explicit semantics. Never substitute a declaration or a protected reference for a requested list.
+
+- An empty answer confirms that no records matched. Return it only if absence is independently authorized. A withheld answer makes no such claim.
+- Before enabling a rule, consider the observable difference between success, empty success and refusal. If that difference could reveal a protected fact, withhold the whole class of questions across the affected cases, including apparently safe ones. A generic error alone cannot protect that difference.
+- Evaluate a follow-up restricted to an arm alongside previous answers, related filters and earlier cuts. Passing each minimum independently is insufficient. If the combined disclosure cannot be justified, withhold it. Do not suggest which filter to remove based on private findings.
+
 ## Check both the request and the answer
 
 1. **Before execution**, bind caller, source revision and policy. Validate names, types, actions, filters, ordering, outputs and their combination. Expand inherited predicates from handles. Reject a subject filter even if the final projection omits the identifier. Keep validation independent of whether records match.
