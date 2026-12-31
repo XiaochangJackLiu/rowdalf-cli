@@ -44,7 +44,7 @@ The [decision](../decisions/D-00003-controlled-observations.md) permits two rela
 
 ### 3. Which facts are safe for this audience?
 
-The [five disclosure checks](../patient-disclosure.md) distinguish what can be measured from what a recipient can infer. The proposed variable attributes are `identifier` and `patient_specific`. Organizations control uses at the variable level. The design direction is to assess combinations dynamically, without requiring an operator list per variable or an exhaustive list of combinations. This does not relax the approved relationship checks. Keep study-specific restrictions such as blinding in organizational policy.
+The [five disclosure checks](../patient-disclosure.md) distinguish what can be measured from what a recipient can infer. The [consolidated policy design](../design/DS-00016-variable-classification.md) uses three independent attributes, `identifier`, `patient_specific` and `quasi_identifier`. Organizations control uses at the variable level. The design direction is to assess combinations dynamically, without requiring an operator list per variable or an exhaustive list of combinations. This does not relax the approved relationship checks. Keep study-specific restrictions such as blinding in organizational policy.
 
 The [ADAE tutorial policy](../defining-risk.md) cannot supply the ADLB policy. Before designing the policy resolver, clinical and disclosure owners need to complete one versioned synthetic policy for the two questions.
 

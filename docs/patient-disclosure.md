@@ -21,9 +21,9 @@ This case needs neither counts nor a patient-specific output column. Asking whet
 
 ## What the organization supplies
 
-The proposed variable attributes are `identifier` and `patient_specific`. The organization assigns them and permits uses such as projection, filtering and ordering. Keep unknown classifications explicit. A classification of `patient_specific = false` on a visit label cannot guarantee that its **occurrence** is safe. Block agent targeting by identifier even when the identifier is omitted from the output. Private subject linkage for a required check needs independent authority.
+The [consolidated policy design](design/DS-00016-variable-classification.md) uses three independent attributes, `identifier`, `patient_specific` and `quasi_identifier`. The organization assigns them and permits uses such as projection, filtering and ordering. Keep unknown classifications explicit. A classification of `patient_specific = false` on a visit label cannot guarantee that its **occurrence** is safe. Block agent targeting by identifier even when the identifier is omitted from the output. Private subject linkage for a required check needs independent authority.
 
-The organization can restrict a study further, including for blinding. Built-in controls focus on patient-level disclosure. No clinical interpretation model, third sensitivity flag, operator-by-variable permission table or list of all field combinations is assumed. A permission to filter still leaves the response subject to assessment. The [current delivery contract](design/DS-00011-observed-sets.md) requires authorization of the complete relationship. Broader composition would need a reviewed policy revision.
+The organization can restrict a study further, including for blinding. Built-in controls focus on patient-level disclosure. No clinical interpretation model, separate sensitivity flag, operator-by-variable permission table or list of all field combinations is assumed. A permission to filter still leaves the response subject to assessment. The [current delivery contract](design/DS-00011-observed-sets.md) requires authorization of the complete relationship. Broader composition would need a reviewed policy revision.
 
 ## Five checks and their limits
 

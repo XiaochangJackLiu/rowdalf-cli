@@ -31,3 +31,5 @@ An agent can ask a new read-only question about SDTM or ADaM and refine it using
 - [Clinical query and result risk catalog](../../design/DS-00014-query-result-risks.md "DS-00014")
 
 - [Clinical disclosure risk matrix and human review](../../design/DS-00015-disclosure-risk-matrix.md "DS-00015")
+
+- [Variable classification and query disclosure policy](../../design/DS-00016-variable-classification.md "DS-00016")
