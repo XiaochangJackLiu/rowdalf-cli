@@ -211,6 +211,15 @@ fn role_assignment_is_schema_bound_and_cannot_create_a_grant() {
     }
     proof.declarations.remove("PARAMCD");
     assert!(prepare(&cfg, &s, VISITS, &grant, &proof).is_err());
+    let invalid = VISITS.replace("'ALT'", "7");
+    assert_eq!(
+        prepare(&cfg, &s, &invalid, &grant, &proof).err(),
+        Some(Failure::Evidence)
+    );
+    assert!(matches!(
+        prepare(&cfg, &s, &invalid, &grant, &assurance()),
+        Err(Failure::Type(_))
+    ));
     grant.compute.remove("PARAMCD");
     assert!(prepare(&cfg, &s, VISITS, &grant, &assurance()).is_err());
 }

@@ -109,6 +109,7 @@ impl Write for Buffer {
 
 pub(super) struct Plan<'a> {
     source: &'a Source,
+    #[cfg(test)]
     pub schema: Schema,
     bounds: Bounds,
     start: Instant,
@@ -141,6 +142,7 @@ impl Step {
 }
 
 impl<'a> Plan<'a> {
+    #[cfg(test)]
     pub fn bind(
         source: &'a Source,
         steps: &[Step],
@@ -149,6 +151,19 @@ impl<'a> Plan<'a> {
         bounds: &Bounds,
         start: Instant,
     ) -> Result<Self> {
+        Self::bind_under(source, steps, visible, evidence, bounds, start, |_| Ok(()))
+            .map(|(p, ())| p)
+    }
+
+    pub fn bind_under<T>(
+        source: &'a Source,
+        steps: &[Step],
+        visible: &BTreeSet<String>,
+        evidence: Option<Evidence<'_>>,
+        bounds: &Bounds,
+        start: Instant,
+        authorize: impl FnOnce(&Schema) -> Result<T>,
+    ) -> Result<(Self, T)> {
         bounds.check()?;
         bounds.deadline(start)?;
         let last = steps.last().ok_or(Failure::Denied)?;
@@ -203,6 +218,9 @@ impl<'a> Plan<'a> {
             }
         }
         let indices: Vec<_> = selected.into_iter().collect();
+        // Resolve clinical authority on this exact schema before returning
+        // even a type hint. Hidden role bindings must not change diagnostics.
+        let authorized = authorize(&schema)?;
         for &i in &indices {
             if !matches!(
                 schema.fields[i].data_type,
@@ -248,20 +266,24 @@ impl<'a> Plan<'a> {
         };
         let projection = slots(&last.columns)?;
         bounds.deadline(start)?;
-        Ok(Self {
-            source,
-            schema,
-            start,
-            remaining,
-            bounds: *bounds,
-            indices,
-            predicates,
-            group,
-            projection,
-            ordering,
-            required,
-            key,
-        })
+        Ok((
+            Self {
+                source,
+                #[cfg(test)]
+                schema,
+                start,
+                remaining,
+                bounds: *bounds,
+                indices,
+                predicates,
+                group,
+                projection,
+                ordering,
+                required,
+                key,
+            },
+            authorized,
+        ))
     }
 
     #[cfg(test)]

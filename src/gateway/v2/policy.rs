@@ -751,64 +751,73 @@ impl Policy {
             key: &e.private_distinct_key,
             required: &required,
         });
-        let plan = Plan::bind(source, steps, &visible, evidence, &self.limits, started)?;
-        let binding = classify::Rules {
-            profiles: &self.profiles,
-            rules: &self.rules,
-            roles: &self.roles,
-            auto: &self.activate,
-        }
-        .resolve(
-            &self.binding.dataset,
-            &plan.schema,
-            &a.declarations,
-            &r.attributes,
-        )?;
-        let dims = binding.dimensions(steps)?;
-        if !dims.within(
-            self.limits.max_patient_specific_dimensions,
-            self.limits.max_quasi_identifier_dimensions,
-        ) || !dims.within(
-            r.max_patient_specific_dimensions,
-            r.max_quasi_identifier_dimensions,
-        ) {
-            return Err(Failure::Denied);
-        }
-        if values {
-            for (field, role, family) in LAB {
-                if binding.roles.get(field).map(String::as_str) != Some(role)
-                    || !plan
-                        .schema
-                        .fields
-                        .iter()
-                        .any(|f| f.name == field && Family::of(f.data_type) == Some(family))
-                    || field == "USUBJID" && !binding.fields[field].identifier
-                    || field == "AVAL" && !binding.fields[field].patient_specific
-                {
-                    return Err(Failure::Evidence);
+        let (plan, (binding, route, compute)) = Plan::bind_under(
+            source,
+            steps,
+            &visible,
+            evidence,
+            &self.limits,
+            started,
+            |schema| {
+                let binding = classify::Rules {
+                    profiles: &self.profiles,
+                    rules: &self.rules,
+                    roles: &self.roles,
+                    auto: &self.activate,
                 }
-            }
-        }
-        let floor = steps
-            .iter()
-            .flat_map(Step::names)
-            .filter_map(|n| self.role_floors.get(&binding.roles[n]))
-            .copied()
-            .max()
-            .unwrap_or(1);
-        let route = Route {
-            role_floor: level(floor)?,
-            output,
-            singleton: self.limits.singleton_action,
-            computation: a.computation,
-            combined: a.combined,
-            inherited,
-            minimum,
-            empty,
-            compute: scope.grant(Stage::Compute, r, a.review_available)?,
-            delivery: scope.grant(Stage::Deliver, r, a.review_available)?,
-        };
-        let compute = route.before(receipt)?;
+                .resolve(
+                    &self.binding.dataset,
+                    schema,
+                    &a.declarations,
+                    &r.attributes,
+                )?;
+                let dims = binding.dimensions(steps)?;
+                if !dims.within(
+                    self.limits.max_patient_specific_dimensions,
+                    self.limits.max_quasi_identifier_dimensions,
+                ) || !dims.within(
+                    r.max_patient_specific_dimensions,
+                    r.max_quasi_identifier_dimensions,
+                ) {
+                    return Err(Failure::Denied);
+                }
+                if values {
+                    for (field, role, family) in LAB {
+                        if binding.roles.get(field).map(String::as_str) != Some(role)
+                            || !schema
+                                .fields
+                                .iter()
+                                .any(|f| f.name == field && Family::of(f.data_type) == Some(family))
+                            || field == "USUBJID" && !binding.fields[field].identifier
+                            || field == "AVAL" && !binding.fields[field].patient_specific
+                        {
+                            return Err(Failure::Evidence);
+                        }
+                    }
+                }
+                let floor = steps
+                    .iter()
+                    .flat_map(Step::names)
+                    .filter_map(|n| self.role_floors.get(&binding.roles[n]))
+                    .copied()
+                    .max()
+                    .unwrap_or(1);
+                let route = Route {
+                    role_floor: level(floor)?,
+                    output,
+                    singleton: self.limits.singleton_action,
+                    computation: a.computation,
+                    combined: a.combined,
+                    inherited,
+                    minimum,
+                    empty,
+                    compute: scope.grant(Stage::Compute, r, a.review_available)?,
+                    delivery: scope.grant(Stage::Deliver, r, a.review_available)?,
+                };
+                let compute = route.before(receipt)?;
+                Ok((binding, route, compute))
+            },
+        )?;
         let terminology = if request.op == Op::Validate {
             step.predicates
                 .iter()
