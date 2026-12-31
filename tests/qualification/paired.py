@@ -64,7 +64,49 @@ def refusal(expected):
     return "denied"
 
 
-def inspect(study, expected, observed, records, ticket, conversation, expires):
+def check_assessment(study, expected, receipt, summary, reserved):
+    """Check private facts for this replica only, before comparing public bytes."""
+    complete = summary is not None
+    require(receipt["scan_started"] is expected.scan and receipt["complete"] is complete,
+            "wrong scan state")
+    require(canonical(receipt["summary"]) == canonical(summary), "wrong protected assessment")
+    require(study.trace.count("assess") == int(complete)
+            and canonical(study.summaries) == canonical([summary] if complete else []),
+            "wrong supervisor assessment")
+    finding = dict(floor=0, verified=True, exposure=False) if complete else None
+    require(canonical(receipt["finding"]) == canonical(finding), "wrong signed finding")
+    markers = ["R10"] if reserved else []
+    if expected.scan:
+        markers.extend(("R08", "R09"))
+        if expected.plan.output == "values":
+            markers.extend(("R01", "R02", "R03", "R04", "R05"))
+    if complete:
+        markers.extend(("R06", "R07"))
+    require([k for k in receipt["catalog"] if k.startswith("R")] == sorted(markers),
+            "incorrect result checks")
+    if expected.status != 0:
+        return
+    # These ordinary practice permissions are fixed. A released definition
+    # is its own decision and cannot replace the decision for a query.
+    def decision(stage, action, feasibility=False, level="Minimal", **fields):
+        return dict(stage=stage, action=action, feasibility=feasibility, grade=level,
+                    floor=level, evidence="Pass", exposure=False, **fields)
+
+    stages = [decision("compute", "Execute"), decision("deliver", "Release", True)]
+    definitions = []
+    if expected.action == "validation":
+        for term in json.loads(expected.wire)["result"]["terminology"]:
+            if term != "unverified":
+                stages.append(decision("deliver", "Release", level="NoNewRisk", component="definition"))
+                definitions = [sha(encode(["PARAMCD", "2"]).encode())]
+    else:
+        stages.append(decision("deliver", "Release"))
+    require(canonical(receipt["assessments"]) == canonical(stages)
+            and receipt["definitions"] == definitions and receipt["failure"] is None,
+            "incorrect decision for a successful reply")
+
+
+def inspect(study, expected, observed, records, ticket, conversation, expires, summary):
     """Check authenticated history before allowing even a matching pair of replies."""
     status, wire = observed
     bound = study.binding
@@ -115,13 +157,8 @@ def inspect(study, expected, observed, records, ticket, conversation, expires):
         require("handoff" in study.trace and "compute" in study.trace, "handoff missing")
     require(terminal["status"] == status and terminal["response_digest"] == sha(wire), "audit differs")
     receipt = terminal["receipt"]
-    require(receipt["scan_started"] is expected.scan, "scan differs")
-    require(receipt["complete"] is expected.scan and receipt["policy"] == "adlb-exploration-1",
-            "incomplete or stale decision")
-    if expected.scan:
-        require(receipt["summary"] is not None and receipt["finding"] == dict(
-            floor=0, verified=True, exposure=False) and "assess" in study.trace,
-            "missing protected result assessment")
+    require(receipt["policy"] == "adlb-exploration-1", "stale decision")
+    check_assessment(study, expected, receipt, summary, len(records) == 2)
     result = dict(status=status, wire=wire, scan=receipt["scan_started"])
     if expected.action == "reference":
         require(isinstance(recipe, dict), "missing reference")
@@ -208,6 +245,7 @@ class Paired:
         return (left, right), values
 
     def _observe(self, index, expected, data):
+        summary = (self.pair.left, self.pair.right)[index].assessment(expected)
         study = self.studies[index]
         before = self.heads[index]
         require(study.head == before, "unexpected history before dispatch")
@@ -221,7 +259,7 @@ class Paired:
         self.bindings[index].live(ticket)
         records = study.records()[before["revision"]:]
         require(study.head["revision"] == before["revision"] + len(records), "unanchored decision")
-        checked = inspect(study, expected, observed, records, ticket, self.conversation, self.expires)
+        checked = inspect(study, expected, observed, records, ticket, self.conversation, self.expires, summary)
         self.bindings[index].append(ticket, *observed)
         self.heads[index] = study.head
         self.timings.append((index, elapsed))

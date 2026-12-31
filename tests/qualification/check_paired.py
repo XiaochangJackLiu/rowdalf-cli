@@ -391,6 +391,53 @@ class Rehearsal(unittest.TestCase):
                 self.assertEqual(p.calls, [])
                 self.assertEqual(p.handles, {})
 
+    def test_independent_assessment_precedes_forwarding(self):
+        questions = (
+            ("empty", request("A", visits("ALT"), mode="values")),
+            ("support", request("A", visits("ALT"), mode="values")),
+            ("supervisor", request("A", visits("AST"), mode="values")),
+            ("both", request("A", visits("AST"), mode="values")),
+            ("catalog", request("A", DISCOVER, mode="values")),
+            ("grade", request("A", DISCOVER, mode="values")),
+            ("reference", request("A", visits("AST"))),
+            ("spurious", request("A", DISCOVER, op="validate")),
+        )
+        for fault, question in questions:
+            with self.subTest(fault=fault), Paired(WORK, "A") as p:
+                study = p.studies[1]
+                original = study.records
+                seen = []
+
+                def corrupted():
+                    entries = original()
+                    rc = entries[-1]["Finish"]["receipt"]
+                    if fault == "catalog":
+                        rc["catalog"].remove("R05")
+                    elif fault == "grade":
+                        rc["assessments"][-1]["grade"] = "Prohibited"
+                    elif fault == "supervisor":
+                        study.summaries[0]["empty"] = False
+                    elif fault == "spurious":
+                        study.summaries.append(dict(empty=True, support_met=None))
+                    elif fault == "support":
+                        rc["summary"]["support_met"] = False
+                    else:
+                        rc["summary"]["empty"] = not rc["summary"]["empty"]
+                        if fault in ("both", "reference"):
+                            study.summaries[0] = dict(rc["summary"])
+                    return entries
+
+                def send(status, wire):
+                    seen.append(status)
+                    return len(wire)
+
+                with patch.object(study, "records", corrupted):
+                    self.assertRaises(Mismatch, p.ask, question, forward=send)
+                self.assertEqual(seen, [])
+                self.assertTrue(p.halted)
+                self.assertEqual(p.calls, [])
+                self.assertEqual(p.handles, {})
+
 
 if __name__ == "__main__":
     WORK = Path(sys.argv.pop(1)).resolve()
