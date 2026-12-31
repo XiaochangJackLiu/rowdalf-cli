@@ -182,7 +182,8 @@ class Rehearsal(unittest.TestCase):
                 self.assertEqual(len(p.timings), 2)
 
     def test_lost_authority_during_second_replica_never_forwards(self):
-        for fault in ("disconnect", "suspend", "cut", "clinical", "checkpoint", "audit", "interrupted"):
+        for fault in ("disconnect", "suspend", "cut", "clinical", "checkpoint", "audit", "interrupted",
+                      "replacement", "identity", "ambiguous"):
             with self.subTest(fault=fault), Paired(WORK, "A") as p:
                 first, second = p.studies
                 original = second.worker
@@ -195,6 +196,17 @@ class Rehearsal(unittest.TestCase):
                         first.suspended.touch()
                     elif fault == "cut":
                         first.file.write_bytes(first.file.read_bytes() + b" ")
+                    elif fault == "replacement":
+                        other = first.file.with_suffix(".new")
+                        other.write_bytes(first.file.read_bytes())
+                        other.replace(first.file)
+                    elif fault == "identity":
+                        # Identical bytes, path and inode. The change time alone differs.
+                        stamp = first.file.stat()
+                        os.utime(first.file, ns=(stamp.st_atime_ns, stamp.st_mtime_ns - 1))
+                        self.assertNotEqual(first.file.stat().st_ctime_ns, stamp.st_ctime_ns)
+                    elif fault == "ambiguous":
+                        first.file.with_name("AdLb.XpT").touch()
                     elif fault == "clinical":
                         (first.root / "clinical.toml").write_text("epoch=2\n")
                     elif fault == "checkpoint":
@@ -208,7 +220,7 @@ class Rehearsal(unittest.TestCase):
                 question = request("A", DISCOVER, mode="values")
                 with patch.object(second, "worker", between):
                     with self.assertRaises(Blocked if fault == "interrupted" else BoundaryLost):
-                        p.ask(question, forward=lambda *v: sent.append(v))
+                        p.ask(question, forward=lambda status, wire: sent.append(status) or len(wire))
                 self.assertEqual(sent, [])
                 self.assertRaises(CoverageGap, p.ask, question)
                 for study in (first, second):

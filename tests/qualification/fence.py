@@ -38,6 +38,18 @@ def fingerprint(path, *, private=True):
         return hashlib.file_digest(reader, "sha256").hexdigest()
 
 
+def member(path):
+    """Resolve the same single, registered member even between replica calls."""
+    matches = [p for p in path.parent.iterdir() if p.stem.lower() == path.stem.lower()
+               and p.suffix.lower() in (".rds", ".json", ".sas7bdat", ".xpt")]
+    verify(matches == [path])
+    device, inode = protected(path)
+    state = path.lstat()
+    verify((state.st_dev, state.st_ino) == (device, inode))
+    seconds, nanos = divmod(state.st_ctime_ns, 1_000_000_000)
+    return dict(file=[str(path), device, inode, seconds, nanos], catalog=None)
+
+
 def history(study):
     path = study.root / "state/audience.sqlite3"
     protected(path)
@@ -96,11 +108,15 @@ class Binding:
         study = self.study
         registry = study.workspace / "state/registry.sqlite3"
         with closing(sqlite3.connect(registry.as_uri() + "?mode=ro", uri=True)) as db:
-            rows = list(db.execute("SELECT revision,epoch,digest,event,uid FROM activations "
+            rows = list(db.execute("SELECT revision,epoch,digest,event,uid,snapshot FROM activations "
                                    "JOIN authority USING(epoch)"))
         verify(len(rows) == 1)
-        revision, epoch, digest, key, uid = rows[0]
+        revision, epoch, digest, key, uid, snapshot = rows[0]
         verify(revision == 1 and epoch == study.binding["epoch"] and uid == os.geteuid())
+        asset = json.loads(snapshot)["assets"][study.binding["dataset"]]
+        verify(asset["content"] == self.files[study.file])
+        self.member = asset["files"]
+        verify(self.member == member(study.file))
         result = dict(epoch=epoch, kind="activation", revision=revision)
         wire = (encode(dict(result=result, version=1)) + "\n").encode()
         lines = self.journal.splitlines(keepends=True)
@@ -154,6 +170,7 @@ class Binding:
         verify(json.loads(s.interlock.read_bytes()) == dict(ready=head))
         verify(s.head == head == history(s))
         verify(self.audit.read_bytes() == self.journal)
+        verify(member(s.file) == self.member)
         verify(all(fingerprint(p, private=p != s.binary) == h for p, h in self.files.items()))
         if ticket is not None:
             path = s.external / ticket["submission"]
@@ -162,6 +179,7 @@ class Binding:
 
     def live(self, ticket):
         s = self.study
+        verify(member(s.file) == self.member)
         verify(s.recipient == self.recipient)
         verify(time.time() < s.deployment["expires"] and time.monotonic() < self.deadline)
         verify(not os.path.lexists(s.suspended) and not os.path.lexists(s.root / "state/suspended"))
