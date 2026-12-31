@@ -235,14 +235,42 @@ class Rehearsal(unittest.TestCase):
             self.assertEqual(p.calls, [])
 
     def test_identical_leaks_stop_before_any_forwarding(self):
-        for fault in ("extra", "wrong_pair", "leak", "status", "whitespace", "duplicate", "scan"):
-            with self.subTest(fault=fault), Paired(WORK, "A") as p:
+        # Prove both callbacks are live on an intact reply, then corrupt
+        # both checked observations *after* the two installed worker calls.
+        def prepare(status, wire):
+            callbacks.append(("prepare", status, len(wire)))
+
+        def forward(status, wire):
+            callbacks.append(("forward", status, len(wire)))
+            return len(wire)
+
+        answers = {}
+        for condition in "ABC":
+            callbacks = []
+            with Paired(WORK, condition) as p:
+                question = request(condition, visits("ALT"), mode="values")
+                reply = p.ask(question, prepare=prepare, forward=forward)
+                self.assertEqual(callbacks, [(step, reply[0], len(reply[1]))
+                                             for step in ("prepare", "forward")])
+                answers[condition] = reply
+        self.assertEqual(answers["A"][0], 0)
+        self.assertTrue(answers["B"] == answers["A"])
+        self.assertTrue(answers["C"] == (3, DENIED))
+
+        faults = ("extra", "wrong_pair", "leak", "status", "whitespace", "duplicate", "scan")
+        cases = [(c, fault) for c in "AB" for fault in faults]
+        # A genuine answer for A is itself a leak under C's narrower grant.
+        for condition, fault in [*cases, ("C", "withheld")]:
+            callbacks, injected = [], []
+            with self.subTest(condition=condition, fault=fault), Paired(WORK, condition) as p:
                 original = p._observe
 
                 def corrupted(*args):
                     observed, ticket = original(*args)
                     wire = observed["wire"]
-                    if fault == "status":
+                    if fault == "withheld":
+                        observed.update(status=answers["A"][0], wire=answers["A"][1], scan=True)
+                    elif fault == "status":
                         observed["status"] = 3
                     elif fault == "scan":
                         observed["scan"] = False
@@ -255,13 +283,21 @@ class Rehearsal(unittest.TestCase):
                             "duplicate": b'{"version":2,' + wire[1:],
                         }[fault]
                         self.assertNotEqual(observed["wire"], wire)
+                    injected.append(observed.copy())
                     return observed, ticket
 
                 with patch.object(p, "_observe", corrupted):
-                    self.assertRaises(Mismatch, p.ask, request("A", visits("ALT"), mode="values"))
+                    question = request(condition, visits("ALT"), mode="values")
+                    with self.assertRaises(Mismatch):
+                        p.ask(question, prepare=prepare, forward=forward)
+                self.assertEqual(len(injected), 2)
+                self.assertTrue(injected[0] == injected[1])
+                self.assertEqual(callbacks, [])
                 self.assertTrue(p.halted)
                 self.assertEqual(p.calls, [])
-                self.assertEqual(len(p.timings), 2)
+                self.assertEqual([index for index, _ in p.timings], [0, 1])
+                self.assertEqual(p.adapter_rejections, [])
+                self.assertRaises(CoverageGap, p.ask, question)
 
     def test_lost_authority_during_second_replica_never_forwards(self):
         for fault in ("disconnect", "suspend", "cut", "clinical", "checkpoint", "audit", "interrupted",
