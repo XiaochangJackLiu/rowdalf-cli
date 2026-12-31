@@ -3,6 +3,7 @@ import argparse
 import concurrent.futures
 import collections
 import contextlib
+from functools import cache
 import json
 from pathlib import Path
 import subprocess
@@ -62,6 +63,27 @@ def configure(study, context):
     study.assurance.update(update[context])
 
 
+@cache
+def pilot_facts():
+    path = ROOT / "tests/query_oracle/pilot_assessments.py"
+    data = subprocess.check_output([sys.executable, "-IB", path], stdin=subprocess.DEVNULL)
+    facts = json.loads(data, object_pairs_hook=strict)
+    assert len(facts) == 88 and facts.keys() == oracle("expected", "--suite", "pilot").keys()
+    return facts
+
+
+def check_facts(study, name, receipt, finding):
+    def typed(value):
+        return json.dumps(value, sort_keys=True, allow_nan=False)
+
+    facts = pilot_facts()[name]
+    complete = facts is not None
+    assert receipt["complete"] is complete and study.trace.count("assess") == int(complete)
+    assert typed(receipt["summary"]) == typed(facts)
+    assert typed(study.summaries) == typed([facts] if complete else [])
+    assert typed(receipt["finding"]) == typed(finding if complete else None)
+
+
 def request(study, name, case, interface):
     raw = case["request"] if interface == "sql" else pipeline(name)
     fault = case["context"] == "private_after_reservation"
@@ -85,10 +107,6 @@ def request(study, name, case, interface):
         plan = records[0]["Reserve"]["evidence"]
         receipt = records[1]["Finish"]["receipt"]
         assert receipt["scan_started"] and "R08" in receipt["catalog"]
-        assert receipt["complete"] == ("assess" in study.trace)
-        if receipt["complete"]:
-            assert study.summaries == [receipt["summary"]]
-            assert receipt["finding"] == opts["finding"]
         outcome = records[1]["Finish"]["outcome"]
         if "Delivered" in outcome:
             assert status == 0 and "assess" in study.trace and "handoff" in study.trace
@@ -100,6 +118,7 @@ def request(study, name, case, interface):
         else:
             assert "Refused" in outcome
             action = "withhold_after_scan_started"
+    check_facts(study, name, receipt, opts["finding"])
     if action != "values":
         assert (status, wire) == (3, DENIED)
         reply = None
@@ -136,6 +155,7 @@ def group(work, suffix, items, expected):
 
 
 def compare(work, formats, workers=3):
+    pilot_facts()
     cases = oracle("requests")["cases"]
     jobs = collections.defaultdict(list)
     for name, case in cases.items():

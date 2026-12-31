@@ -27,6 +27,11 @@ if __name__ == "__main__":
         run("tests/query_oracle/check_oracle.py")
         run("tests/query_oracle/check_adae.py")
         run("tests/query_oracle/check_reference.py")
+        exports = b"".join(subprocess.check_output(
+            [sys.executable, "-IB", "tests/query_oracle/oracle.py", *args], cwd=ROOT)
+            for args in (["requests"], ["expected", "--suite", "pilot"]))
+        subprocess.run([sys.executable, "-IB", "tests/query_oracle/check_pilot_assessments.py", "--frozen"],
+                       cwd=ROOT, check=True, input=exports)
         run("tests/qualification/install.py", work, "--release", *options)
         if args.hosted_preview:
             run("tests/qualification/legacy.py", work, args.hosted_preview.resolve())
