@@ -6,6 +6,7 @@ import uuid
 
 from compare import expected_bytes
 from driver import Audience, DEFINITION, DENIED, ORGANIZATION, encode
+from exploration import catalog
 from fixtures import FORMATS, oracle
 from install import sha
 from pipeline import adapt, strict
@@ -117,7 +118,8 @@ class Transcript:
         self.refs = []
         self.results = []
 
-    def query(self, pair, expected, *, token=None, op="query", mode="reference", supplied=None):
+    def query(self, pair, expected, *, token=None, op="query", mode="reference", supplied=None,
+              inherited=("ANL03FL", "Y")):
         data = request(self.interface, pair, op, token, mode)
         if supplied:
             data["command"].update(supplied)
@@ -153,16 +155,35 @@ class Transcript:
             assert token in self.refs
             lineage = reservation["evidence"]["lineage"]
             assert lineage["keys"][-1] == sha(token.encode())
-            assert lineage["steps"][0]["predicates"][0]["column"] == "ANL03FL"
-            assert lineage["steps"][0]["predicates"][0]["value"] == "Y"
+            assert lineage["steps"][0]["predicates"][0]["column"] == inherited[0]
+            assert lineage["steps"][0]["predicates"][0]["value"] == inherited[1]
         self.refs.append(ref)
         self.results.append((status, wire.replace(ref.encode(), f"ref{len(self.refs)}".encode()),
                              recipe["step"], self.refs.index(token) if token else None))
         return ref
 
 
-def scenario(work, fmt, variant, case, interface):
+def flag_catalog(fmt):
+    # An independent metadata grant covers the name and storage type of
+    # the flag. It cannot reveal the private pass/fail result or confer a role.
+    metadata = catalog(False)
+    fields = metadata["describe"]["fields"]
+    if fmt == "rds":
+        fields[0]["data_type"] = "factor"
+    if fmt in ("sas7bdat", "v5.xpt", "v8.xpt"):
+        fields[-1]["data_type"] = "number"
+    fields.append(dict(name="ANL03FL", data_type="string"))
+    return metadata
+
+
+def scenario(work, fmt, variant, case, interface, prior=None):
     with study(work, fmt, variant, case) as a:
+        if case == "private":
+            # Enrollment computes both real managed projections and refuses
+            # if either differs from these independently approved bytes.
+            metadata = flag_catalog(fmt)
+            a.deployment["catalog_digest"] = sha(json.dumps(
+                metadata, sort_keys=True, separators=(",", ":")).encode())
         a.enroll()
         activation = a.records()[0]["Enroll"]["activation"]
         active = case in ("schema", "narrower") and variant == "eligible"
@@ -172,6 +193,12 @@ def scenario(work, fmt, variant, case, interface):
         else:
             assert not activation["private_domains"]
         test = Transcript(a, interface)
+        if case == "private":
+            assert prior
+            for op in ("validate", "query"):
+                test.query(CHILD, DENIAL, token=prior, op=op)
+            # Issue an unrelated handle before asking about the flag.
+            stable = test.query(SCHEDULE, "reference")
         allow = active and case != "narrower"
         test.query(FLAG, VALID if allow else DENIAL, op="validate")
         test.query(INVALID, TYPE if allow else DENIAL)
@@ -200,12 +227,20 @@ def scenario(work, fmt, variant, case, interface):
         # Unrelated grants survive denial of the new field.
         test.query(SCHEDULE, "reference")
         test.query(DISCOVER, expected_bytes(KEY["pilot.routine.discover"]), mode="values")
+        if case == "private":
+            a.connect()
+            for op in ("validate", "query"):
+                test.query(("SELECT AVISIT FROM RESULT_REF WHERE ANL03FL = 'Y'",
+                            "RESULT_REF | where ANL03FL = 'Y' | select AVISIT"),
+                           DENIAL, token=stable, op=op)
+            test.query(("SELECT AVISIT FROM RESULT_REF", "RESULT_REF | select AVISIT"),
+                       "reference", token=stable, inherited=("PARAMCD", "ALT"))
         if parent:
             path = a.root / "clinical.toml"
             path.write_text('epoch=1\ndeny_compute=["ADLB.ANL03FL"]\n')
             test.query(CHILD, DENIAL, token=parent)
             assert a.suspended.exists()
-        return test.results
+        return test.results, parent
 
 
 KEY = oracle("expected", "--suite", "pilot")
@@ -216,16 +251,23 @@ def run(work, fmt):
                  ("eligible", "missing"), ("eligible", "conflict"), ("eligible", "narrower")]
     scenarios += [(name, "private") for name in ("eligible", "nonconforming", "missing", "all_missing")]
     protected = None
+    prior = {}
     total = 0
     for variant, case in scenarios:
-        sql, pipeline = (scenario(work, fmt, variant, case, interface) for interface in ("sql", "pipeline"))
+        pair = {}
+        for interface in ("sql", "pipeline"):
+            pair[interface], parent = scenario(work, fmt, variant, case, interface, prior.get(interface))
+            if parent:
+                prior[interface] = parent
+        sql, pipeline = pair["sql"], pair["pipeline"]
         assert sql == pipeline
         total += 2 * len(sql)
         if case == "private":
             if protected is None:
                 protected = sql
             assert protected == sql
-    print(fmt, len(scenarios), "activation cases,", total, "requests and paired references", flush=True)
+    print(fmt, len(scenarios), "activation cases,", total, "requests and paired references,"
+          " 8 protected discovery and description comparisons", flush=True)
 
 
 if __name__ == "__main__":
