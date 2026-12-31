@@ -418,6 +418,28 @@ class Reference(unittest.TestCase):
                         self.assertIsNone(e.plan)
                         self.assertIsNone(o.assessment(e))
 
+    def test_real_literal_boundaries(self):
+        tiny = float.fromhex("0x1p-1074")
+        cases = (("1e9999", None), ("-1E+9999", None), ("1e-324", None),
+                 ("-0.01e-9999", None), ("1.7976931348623159e308", None),
+                 ("0.0", 0.0), ("-0e9999", -0.0), ("0.000E-9999", 0.0),
+                 ("5e-324", tiny), ("-5e-324", -tiny), ("2.0", 2.0),
+                 ("2e0", 2.0), ("1.7976931348623157e308", sys.float_info.max))
+        for b, o in ((False, self.a), (True, self.b)):
+            for literal, value in cases:
+                for validate in (True, False):
+                    with self.subTest(pipeline=b, literal=literal, validate=validate):
+                        e = o.expect(req(self.integer_filter(literal, b), b=b, validate=validate))
+                        self.assertIsNone(o.assessment(e))
+                        if value is None:
+                            self.diagnostic(e, "unsupported_operation")
+                            self.assertIsNone(e.plan)
+                        else:
+                            self.diagnostic(e, "expected_integer")
+                            parsed = e.plan.step.predicates[0][1]
+                            self.assertIs(type(parsed), float)
+                            self.assertEqual(parsed.hex(), value.hex())
+
     def test_integer_padding_at_request_limit(self):
         for b, o in ((False, self.a), (True, self.b)):
             raw = json.dumps(req(self.integer_filter("2", b), b=b)).encode()
@@ -477,8 +499,6 @@ class Reference(unittest.TestCase):
         for expr in ("1.25", "-3e-2", "TRUE"):
             e = self.a.expect(req("SELECT PARAM FROM ADLB WHERE PARAMCD=" + expr))
             self.assertEqual((e.status, e.scan, e.action), (2, False, "expected_text"))
-        with self.assertRaises(ref.CoverageGap):
-            self.a.expect(req("SELECT PARAM FROM ADLB WHERE AVISITN=1e9999"))
         statement = req(VIS, values=True, validate=True)
         self.assertEqual(ref.Oracle([], codelist=["ALT"]).expect(statement).wire,
                          ref.Oracle(ROWS, codelist=["ALT"]).expect(statement).wire)

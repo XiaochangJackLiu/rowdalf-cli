@@ -276,9 +276,11 @@ class _Parser:
         if kind == "number":
             if any(c in raw for c in ".Ee"):
                 value = float(raw)
-                if not math.isfinite(value) or (not value and any(
-                        c in "123456789" for c in raw.lower().split("e")[0])):
-                    raise CoverageGap("numeric literal range")
+                # Only the significand distinguishes exact zero from underflow.
+                significand = raw.lower().partition("e")[0]
+                if not math.isfinite(value) or (value == 0.0 and any(
+                        c in "123456789" for c in significand)):
+                    raise _Reject("unsupported_operation")
                 # A real literal has no compatible visible field in this profile.
                 # Do not coerce it to an integer even when it is integral.
                 return -value if negative else value

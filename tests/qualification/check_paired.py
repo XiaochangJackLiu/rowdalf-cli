@@ -179,6 +179,28 @@ class Rehearsal(unittest.TestCase):
                 self.assertEqual(p.adapter_rejections, [])
                 self.assertEqual(len(p.timings), 4 * len(cases))
 
+    def test_real_range_is_distinct_from_an_integer_type_error(self):
+        # A representable real never becomes an integer, even at exact zero.
+        # The reference and receipt checks also require no membership scan.
+        cases = {
+            "unsupported_operation": ("1e9999", "-1E+9999", "1e-324", "-0.01e-9999",
+                                      "1.7976931348623159e308"),
+            "expected_integer": ("0.0", "-0e9999", "0.000E-9999", "5e-324", "-5e-324",
+                                 "2.0", "2e0", "1.7976931348623157e308"),
+        }
+        for condition in "AB":
+            with self.subTest(condition=condition), Paired(WORK, condition) as p:
+                for expected, literals in cases.items():
+                    for literal in literals:
+                        pair = (f"SELECT AVISITN FROM ADLB WHERE AVISITN = {literal}",
+                                f"ADLB | where AVISITN = {literal} | select AVISITN")
+                        for op in ("validate", "query"):
+                            status, wire = p.ask(request(condition, pair, op=op))
+                            self.assertEqual((status, json.loads(wire)),
+                                             (2, {"version": 2, "error": expected}))
+                self.assertEqual(p.adapter_rejections, [])
+                self.assertEqual(len(p.timings), 4 * sum(map(len, cases.values())))
+
     def test_sql_diagnostics(self):
         with Paired(WORK, "A") as p:
             for sql in ("SELEC A FROM T", "SELECT FROM ADLB", "SELECT PARAM FRM ADLB",

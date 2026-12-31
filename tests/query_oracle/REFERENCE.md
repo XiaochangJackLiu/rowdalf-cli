@@ -80,6 +80,10 @@ SQL and pipeline integer literals cover the union of signed and unsigned 64-bit 
 
 The fixture schema still requires signed 64-bit AVISITN cells or missing values. For example, `AVISITN = 9223372036854775808` validates under the reference grant. An authorized reference query scans and issues a fresh handle for an empty selection. The same number in an AVISITN fixture cell raises CoverageGap. This change grants no additional values output.
 
+### Real boundaries
+
+SQL and pipeline decimal-point or exponent literals use binary64. Overflow and a nonzero significand rounded to zero fail before binding. Exact zero with any exponent and finite subnormals remain real. On a permitted AVISITN filter, `0.0`, `5e-324` and `2e0` therefore receive `expected_integer`. Neither validation nor query coerces them to integers or scans the fixture.
+
 ## Rehearsal diagnostics
 
 The wire choices below are conventions for the independent synthetic comparison. DS-00013 and DS-00015 separate structural errors from disclosure decisions. The exact spelling of each repair is specific to this exercise. **Rejections are not assessed as product policy.** A match checks only the predicted observable status, exact response and scan flag. A denial alone says nothing about the internal reason, protected grade, evidence or review eligibility.
@@ -90,6 +94,7 @@ Use status 0 for success. Every error is sorted compact UTF-8 JSON followed by o
 | --- | --- | --- |
 | Bad envelope, inconsistent RESULT_REF placement or invalid token length | 2 | invalid_request |
 | Integer literal below the signed minimum or above the unsigned maximum in either syntax | 2 | unsupported_operation |
+| Real literal overflowing to infinity or underflowing from nonzero to zero in either syntax | 2 | unsupported_operation |
 | Duplicate projections, repeated or non-projected order keys, more than 16 projected fields or order keys, more than 32 explicit equalities in one step | 2 | unsupported_operation |
 | SQL wildcard, common aggregate, join or descending order | 2 | unsupported_operation |
 | SELEC | 2 | expected_select |
@@ -107,4 +112,4 @@ A reference must be a nonempty string of at most 256 UTF-8 bytes after JSON deco
 
 B accepts the isolated pipeline grammar only. A malformed stage, missing separator or unclosed string yields invalid_request. Duplicate fields, invalid order keys and step limits apply to successfully parsed pipeline steps just as for SQL. SQL-only operators outside the adapter grammar, such as a wildcard or DESC, can be ambiguous at this boundary and raise CoverageGap. Never translate an invalid pipeline into an allowed SQL request.
 
-CoverageGap also covers unclassified syntax, comments, ambiguous comparisons, out-of-range real literals and unsupported literal forms. Use isolated faults for repair checks. Rehearsal coverage does not establish precedence for arbitrary combinations of malformed inputs.
+CoverageGap also covers unclassified syntax, comments, ambiguous comparisons and unsupported literal forms. Use isolated faults for repair checks. Rehearsal coverage does not establish precedence for arbitrary combinations of malformed inputs.
