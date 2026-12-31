@@ -9,7 +9,7 @@ approval: null
 
 # Evaluate exploratory clinical queries
 
-**Proposed first assessment.** Can a fresh AI agent use [read-only queries](DS-00011-observed-sets.md "DS-00011") to discover a relationship it was never given, use it in a program and recover safely when a question is refused?
+**Proposed first assessment.** Can a fresh AI agent use [read-only queries](DS-00013-query-engine.md "DS-00013") under [clinical disclosure controls](DS-00011-observed-sets.md "DS-00011") to discover a relationship it was never given, use it in a program and recover safely when a question is refused?
 
 ## Assignment
 

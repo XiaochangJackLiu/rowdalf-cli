@@ -13,47 +13,9 @@ approval: null
 
 ## One query interface
 
-An agent preparing a laboratory report needs to find tests in a delivery and arrange visits for one test. SQL illustrates the questions. The product does not require a SQL parser.
+The [Query Engine Specification](DS-00013-query-engine.md "DS-00013") defines the available actions, types, logical order, examples and failure cases. Apply policy to the same complete plan for every supported spelling. A role or definition can guide interpretation. It cannot grant a new operation.
 
-```sql
-SELECT DISTINCT PARAMCD, PARAM
-FROM ADLB
-ORDER BY PARAMCD, PARAM
-```
-
-After learning a parameter code, the agent can use it in a second request.
-
-```sql
-SELECT DISTINCT AVISIT, AVISITN
-FROM ADLB
-WHERE PARAMCD = 'ALT'
-ORDER BY AVISITN, AVISIT
-```
-
-A proposed structured spelling of the second request follows. An unfiltered query uses an empty predicate list. The caller selects a permitted source through the existing binding or the [path interface](../architecture/A-00003-source-architecture.md "A-00003"). The values and field names are synthetic.
-
-```json
-{
-  "version": 2,
-  "command": {
-    "op": "query",
-    "dataset": "ADLB",
-    "columns": ["AVISIT", "AVISITN"],
-    "where": [{"column": "PARAMCD", "equals": "ALT"}],
-    "distinct": true,
-    "order_by": ["AVISITN", "AVISIT"],
-    "output": "values"
-  }
-}
-```
-
-Prefer extending the existing typed request model first. A future SQL subset or other language must produce the same plan and decisions. Never send arbitrary SQL to the registry database. Reject writes, external reads, functions and unsupported syntax. Keep version 1 behavior unchanged.
-
-## Initial operations
-
-- Read one bound dataset. Select named fields with zero or more typed equality conditions combined with AND. Filter before projection. Compare exact decoded values and preserve text such as `"01"`. Never infer presence by consulting a declared list.
-- For visible results, remove duplicates on the complete projected tuple. Sort only by projected fields, using numeric order for numbers and deterministic text order for strings. Break ties with the remaining projected fields. Never order by frequency or source position. A missing cell cannot match an equality literal. Represent missing selected values explicitly, sort them last and deduplicate them consistently. If disclosing missingness is unsafe, withhold that class of results.
-- Preserve the default [query handle](../terms/T-00001-query-handle.md#definition "T-00001") for permitted computation. Request visible values explicitly. Review grouping and counts separately. No user-defined expressions, joins or rendered clinical reports are required for the first demonstration.
+For the laboratory example, first consider the parameter code and label together. Then assess the visit mapping under the chosen parameter filter. These are different disclosures. A caller permitted to see parameter codes may lack permission to see a label, a parameter-specific visit mapping or the absence of a visit.
 
 ## Who can authorize the answer?
 

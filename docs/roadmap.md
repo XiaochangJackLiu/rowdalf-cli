@@ -82,7 +82,7 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 | Work | Disposition |
 | --- | --- |
-| [Clinical queries](features/F-00023/F-00023-observed-disclosure.md) and [query design](design/DS-00011-observed-sets.md) | First priority. Authorize the actions, field combinations and output of a query, including earlier filters and disclosures. |
+| [Clinical queries](features/F-00023/F-00023-observed-disclosure.md) and [engine specification](design/DS-00013-query-engine.md#query-capabilities) | First priority. Authorize the actions, field combinations and output of a query, including earlier filters and disclosures. |
 | [Study tutorial](features/F-00012/F-00012-study-tutorial.md) and [independent assessment](features/F-00017/F-00017-programming-evaluation.md) | Test the installed CLI on an [exploratory task](design/DS-00012-observed-evaluation.md). Compare dynamic programs and immediate evidence separately. |
 | [Organization defaults](features/F-00018/F-00018-organization-defaults.md), [onboarding](features/F-00014/F-00014-study-onboarding.md) and [semantic view](features/F-00016/F-00016-study-semantics.md) | Reuse current controls and approved definitions. Keep existing workspaces as regression cases. |
 | [Automatic registration by path](features/F-00019/F-00019-source-registration.md) | Retain the direction. The same query engine should work through both bindings. |
@@ -103,4 +103,4 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Next steps
 
-Review the [query contract](design/DS-00011-observed-sets.md) and [earlier decisions](plans/phase-2.md#approved-designs). Follow the [implementation order](plans/phase-2.md#implementation-order) and [qualification handoff](plans/phase-2-checks.md#independent-review-handoff). Keep held-out inputs and answer keys private. The [register](index.md) records review status and evidence.
+Review the [query engine](design/DS-00013-query-engine.md), [disclosure controls](design/DS-00011-observed-sets.md) and [earlier decisions](plans/phase-2.md#approved-designs). Follow the [implementation order](plans/phase-2.md#implementation-order) and [qualification handoff](plans/phase-2-checks.md#independent-review-handoff). Keep held-out inputs and answer keys private. The [register](index.md) records review status and evidence.

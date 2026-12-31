@@ -6,7 +6,7 @@
 
 The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/52750180161) passed documentation history, Ubuntu 24.04 and macOS 15. It exercised the workspace implementation. The three TOML examples in the workspace walkthrough matched the synthetic provisioner and passed the local two-study check. The current CLI still requires a workspace and contains clinical naming rules.
 
-No result below qualifies the proposed [query extension](../design/DS-00011-observed-sets.md). Record the candidate, policy, skill, platform and fixture versions for each new check.
+No result below qualifies the [proposed engine operations](../design/DS-00013-query-engine.md#acceptance-cases) or [new disclosure rules](../design/DS-00011-observed-sets.md). Record the candidate, policy, skill, platform and fixture versions for each new check.
 
 | Pending evidence | Required comparison |
 | --- | --- |

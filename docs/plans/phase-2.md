@@ -2,7 +2,7 @@
 
 **Scope review · 31 December 2026** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
 
-An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. SQL is one possible spelling. The [query design](../design/DS-00011-observed-sets.md) defines the behavior independently of syntax.
+An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. The choice of language remains open.
 
 **Recommendation.** Make the first milestone a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
@@ -59,7 +59,7 @@ Give a fresh agent an unfamiliar laboratory reporting task and let it decide whi
 
 ## Review gate
 
-- [ ] Review the [query contract](../design/DS-00011-observed-sets.md), permitted output boundary and changes to prior decisions before enabling release.
+- [ ] Review the [engine contract](../design/DS-00013-query-engine.md), [disclosure controls](../design/DS-00011-observed-sets.md) and changes to prior decisions before enabling release.
 - [ ] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
 - [ ] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.
 - [ ] Demonstrate that only authorized facts affect the response. Test denied and repeated queries, same-leak controls, errors, timing and secondary channels. Any confirmed patient disclosure blocks qualification.

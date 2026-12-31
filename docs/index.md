@@ -46,6 +46,7 @@
 - [DS-00010 Resolve, share and update clinical knowledge through the agent API](design/DS-00010-knowledge-api.md "DS-00010") — draft
 - [DS-00011 Authorize clinical query actions and results](design/DS-00011-observed-sets.md "DS-00011") — draft
 - [DS-00012 Evaluate exploratory clinical queries](design/DS-00012-observed-evaluation.md "DS-00012") — draft
+- [DS-00013 Query Engine Specification](design/DS-00013-query-engine.md "DS-00013") — draft
 
 ## Decisions
 
