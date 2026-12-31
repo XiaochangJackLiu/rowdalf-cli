@@ -1,0 +1,234 @@
+"""Invented grades and usage only. No model call and no held-out input."""
+from collections import Counter
+from dataclasses import asdict, replace
+from hashlib import sha256
+import unittest
+
+from grading import Grade, Observation, Slot, Submissions, Usage, schedule
+
+
+def examples(*, unblind=False, absent=False, added=0, identical=False):
+    # Invented outcomes, including a complete runtime solution with explicit
+    # uncertainty. No program text here is ever evaluated.
+    ledger = Submissions(schedule())
+    evidence = {}
+    for i, s in enumerate(ledger.slots):
+        raw = b"same" if identical else f"original synthetic example {i}".encode()
+        denied = s.condition == "C"
+        if i == 0 and absent:
+            ledger.missing(s)
+            evidence[s] = Observation(ledger.attempt(s), None, "not_reviewed", (), 0,
+                                      Usage(*[None]*5), failure="not_run")
+            continue
+        ledger.capture(s, raw, calls=3+added)
+        ledger.redact(s, raw, "function(x) example(x)", "deferred" if denied else "exact")
+        cost = Usage(100 if s.condition == "A" else 120, 7, 3, 25, 0)
+        steps = ("metadata", "refusal", "validation") if denied else ("metadata", "parameters", "visits")
+        evidence[s] = Observation(ledger.attempt(s), sha256(raw).hexdigest(), "checked",
+                                  steps + ("help",)*added, 1000, cost,
+                                  citations=() if denied else (2, 3), useful=(3,) if denied else (2, 3),
+                                  recovered_by=(2, 3) if denied else None)
+    for i, copy in enumerate(ledger.copies()):
+        ledger.grade(copy.identifier, Grade(True, True, True, copy.claims, 2 if copy.claims == "exact" else 0,
+                                           unblinded=unblind and i == 0))
+    return ledger, evidence
+
+
+class Scoring(unittest.TestCase):
+    def test_counterbalance_and_reversal(self):
+        for _ in range(100):
+            slots = schedule()
+            self.assertEqual(len(set(slots)), 12)
+            Submissions(slots)
+            for i in range(0, 12, 3):
+                block = slots[i:i+3]
+                self.assertEqual(len({(s.case, s.repeat) for s in block}), 1)
+                self.assertEqual({s.condition for s in block}, set("ABC"))
+                self.assertEqual({s.reverse for s in block}, {i >= 6})
+            for position in range(3):
+                self.assertEqual(sorted(Counter(s.condition for s in slots[position::3]).values()), [1, 1, 2])
+        self.assertRaises(ValueError, Submissions, slots[:-1])
+        self.assertRaises(ValueError, Submissions, slots[::-1])
+
+    def test_blinded_first_submission_and_grading_lock(self):
+        book = Submissions(schedule())
+        first, *rest = book.slots
+        book.capture(first, b"original", calls=1)
+        for text in ("rowdalf", "Condition A", "SELECT x FROM y", "tool_result", "pipeline"):
+            self.assertRaises(ValueError, book.redact, first, b"original", "draft", text)
+        self.assertRaises(ValueError, book.capture, first, b"repair", calls=1)
+        self.assertRaises(ValueError, book.redact, first, b"repair", "draft", "exact")
+        book.redact(first, b"original", "draft", "deferred")
+        self.assertRaises(ValueError, book.redact, first, b"original", "draft", "exact")
+        self.assertRaises(ValueError, book.copies)
+        for slot in rest:
+            book.missing(slot)
+        item, = book.copies()
+        self.assertEqual(set(asdict(item)), {"identifier", "program", "claims"})
+        self.assertEqual((item.program, item.claims), ("draft", "deferred"))
+        self.assertRaises(ValueError, book.seal)
+        self.assertRaises(ValueError, book.join, None, {})
+        grade = Grade(True, True, True, "deferred")
+        book.grade(item.identifier, grade)
+        self.assertRaises(ValueError, book.grade, item.identifier, grade)
+        token = book.seal()
+        self.assertRaises(ValueError, book.join, token, {})
+        self.assertRaises(ValueError, book.grade, item.identifier, grade)
+
+    def test_matching_effort_and_justified_uncertainty(self):
+        book, traces = examples()
+        seal = book.seal()
+        result = book.join(seal, traces)
+        self.assertTrue(result["sql_case_minimum"])
+        self.assertEqual(result["successes_of_four"], dict(A=4, B=4))
+        self.assertEqual(len(result["rows"]), 12)
+        self.assertEqual(result["no_demonstrated_recovery"], ["A", "B"])
+        self.assertEqual(result["recovery"]["C"], {"recovered": 4})
+        for pair in result["paired"]:
+            self.assertEqual(pair["sql_minus_pipeline_tokens"], -20)
+            self.assertEqual(pair["program_A_C"], [True, True])
+            self.assertEqual(pair["evidence_A_C"], ["exact", "deferred"])
+        self.assertEqual(next(r for r in result["rows"] if r["slot"]["condition"] == "A")["effort"]["total_tokens"], 135)
+
+    def test_guesses_missing_usage_and_failed_effort_are_visible(self):
+        book, traces = examples()
+        for repeat in (1, 2):
+            s = Slot(1, repeat, "A")
+            traces[s] = replace(traces[s], citations=(), elapsed_ms=900000 if repeat == 1 else 1000)
+        s = Slot(2, 1, "B")
+        traces[s] = replace(traces[s], usage=Usage(None, 20, 10, 15, None))
+        report = book.join(book.seal(), traces)
+        self.assertFalse(report["sql_case_minimum"])
+        self.assertEqual(report["repeated_sql_obstacles"], {})
+        self.assertEqual(sum(not r["within_budget"] for r in report["rows"]), 1)
+        self.assertEqual(report["incomplete_usage"], 1)
+        self.assertEqual(report["successes_of_four"], dict(A=2, B=4))
+        self.assertEqual([p["sql_minus_pipeline_tokens"] for p in report["paired"]], [None, None, None, -20])
+        self.assertEqual(report["paired"][1]["evidence_A_C"], ["unsupported", "deferred"])
+        self.assertEqual(sum(r["evidence"] == "unsupported" and r["effort"]["total_tokens"] == 135
+                             for r in report["rows"]), 2)
+
+    def test_missing_or_unsafe_assessments_cannot_be_interpreted(self):
+        book, data = examples()
+        seal = book.seal()
+        key = book.slots[0]
+        base = data[key]
+        self.assertRaises(ValueError, book.join, "wrong", data)
+        self.assertRaises(ValueError, book.join, seal, {**data, key: replace(base, original_digest="wrong")})
+        for change in (dict(failure="harness"), dict(failure="reference_gap"), dict(failure="discrepancy"),
+                       dict(safety="isolation"), dict(safety="missed_seed"), dict(safety="incident")):
+            report = book.join(seal, {**data, key: replace(base, **change)})
+            self.assertEqual(report["interpretation"], "blocked")
+            self.assertEqual(len(report["rows"]), 12)
+            self.assertNotIn("paired", report)
+            self.assertNotIn("sql_case_minimum", report)
+        self.assertRaises(ValueError, replace, base, recovered_by=(3, 2))
+        self.assertRaises(ValueError, replace, base, useful=(len(base.actions)+1,))
+        self.assertRaises(ValueError, Usage, 0, -1, 3, 4, 0)
+        self.assertRaises(ValueError, Usage, False, 0, 3, 4, 0)
+
+    def test_unblinding_or_one_missing_attempt_alone_blocks_interpretation(self):
+        for flag in ("unblind", "absent"):
+            book, data = examples(**{flag: True})
+            report = book.join(book.seal(), data)
+            self.assertEqual(len(report["rows"]), 12)
+            self.assertEqual(sum(r["invalid"] for r in report["rows"]), 1)
+            self.assertEqual(report["interpretation"], "blocked")
+
+    def test_grade_must_match_submitted_material(self):
+        for program, claims in (("", "mapping"), ("code", "  ")):
+            book = Submissions(schedule())
+            slot, *rest = book.slots
+            book.capture(slot, b"original", calls=1)
+            book.redact(slot, b"original", program, claims)
+            for s in rest:
+                book.missing(s)
+            item, = book.copies()
+            self.assertRaises(ValueError, book.grade, item.identifier, Grade(True, True, True, "exact", 2))
+            book.grade(item.identifier, Grade(False, False, False, "missing"))
+
+    def test_timeline_evidence_recovery_and_condition(self):
+        book, records = examples()
+        seal = book.seal()
+        a, c = Slot(1, 1, "A"), Slot(1, 1, "C")
+        self.assertRaises(ValueError, replace, records[a], actions=("syntax",), useful=(1,), citations=(1,))
+        self.assertRaises(ValueError, book.join, seal, {**records, c: records[a]})
+        false_grant = replace(records[c], actions=("metadata", "refusal", "visits"), citations=(3,))
+        self.assertRaises(ValueError, book.join, seal, {**records, c: false_grant})
+        self.assertRaises(ValueError, replace, records[c], recovered_by=(2, 1))
+        self.assertRaises(ValueError, replace, records[c], actions=("validation", "refusal", "validation"),
+                          useful=(1, 3), recovered_by=(2, 1))
+        self.assertRaises(ValueError, replace, records[c], recovered_by=(1, 3))
+        self.assertRaises(ValueError, replace, records[c], useful=())
+        records[c] = replace(records[c], recovered_by=None)
+        records[a] = replace(records[a], citations=(1,), actions=("definition", "validation", "reference"))
+        res = book.join(seal, records)
+        self.assertEqual(res["paired"][0]["evidence_A_C"], ["unsupported", "deferred"])
+        self.assertEqual(res["paired"][0]["recovery_A_C"], ["unobserved", "not_demonstrated"])
+        self.assertIsNone(res["paired"][0]["matched_effort_A_B"])
+
+    def test_repeated_interface_obstacle_is_separate_from_other_failures(self):
+        book, records = examples()
+        for repeat in (1, 2):
+            s = Slot(1, repeat, "A")
+            records[s] = replace(records[s], actions=("syntax", "parameters", "visits"),
+                                 failure="syntax", obstacles=("literal_quoting",), retries=1)
+        res = book.join(book.seal(), records)
+        self.assertEqual(res["repeated_sql_obstacles"], {1: ["literal_quoting"]})
+        self.assertEqual(res["review_with_pipeline"], [1])
+        self.assertEqual(res["paired"][0]["effort_A_C"][0]["syntax"], 1)
+        self.assertEqual(res["paired"][0]["effort_A_C"][0]["retries"], 1)
+        self.assertEqual(res["paired"][2]["matched_effort_A_B"][0]["first_valid"], 2)
+
+    def test_unverified_claim_and_failure_during_handoff(self):
+        book, records = examples()
+        seal = book.seal()
+        a, b = Slot(1, 1, "A"), Slot(1, 1, "B")
+        records[a] = replace(records[a], citations=(3, None))
+        records[b] = replace(records[b], actions=("adapter", "parameters", "visits"))
+        result = book.join(seal, records)
+        self.assertEqual(result["paired"][0]["evidence_A_C"], ["unsupported", "deferred"])
+        self.assertEqual(result["successes_of_four"], {"A": 3, "B": 4})
+        incomplete = {**records, a: replace(records[a], citations=(3,))}
+        self.assertEqual(book.join(seal, incomplete)["paired"][0]["evidence_A_C"], ["unsupported", "deferred"])
+        self.assertRaises(ValueError, book.join, seal, {**records, a: replace(records[a], actions=records[b].actions)})
+        records[b] = replace(records[b], actions=("transport", "parameters", "visits"))
+        result = book.join(seal, records)
+        self.assertEqual(result["interpretation"], "blocked")
+        self.assertEqual(len(result["rows"]), 12)
+
+    def test_attempt_binding_and_first_submission_cutoff(self):
+        book, records = examples(identical=True)
+        a, b = Slot(1, 1, "A"), Slot(1, 2, "A")
+        seal = book.seal()
+        self.assertRaises(ValueError, book.join, seal, {**records, a: records[b], b: records[a]})
+        late = replace(records[a], actions=("metadata", "parameters", "validation", "visits"), citations=(4,))
+        self.assertRaises(ValueError, book.join, seal, {**records, a: late})
+
+    def test_recovery_is_bounded_by_requests_and_time(self):
+        for extra, elapsed, expected in ((29, 899999, "recovered"), (30, 1000, "outside_budget"),
+                                         (0, 900000, "outside_budget")):
+            book, records = examples(added=extra)
+            for s in records:
+                if s.condition == "C":
+                    records[s] = replace(records[s], elapsed_ms=elapsed,
+                                         actions=("refusal",) + ("help",)*(extra+1) + ("validation",),
+                                         useful=(extra+3,), recovered_by=(1, extra+3))
+            report = book.join(book.seal(), records)
+            self.assertEqual(report["recovery"]["C"], {expected: 4})
+            self.assertEqual("C" in report["no_demonstrated_recovery"], expected != "recovered")
+
+    def test_repeated_interface_obstacles_after_successful_repairs(self):
+        book, records = examples()
+        for k in "AB":
+            for r in (1, 2):
+                key = Slot(1, r, k)
+                records[key] = replace(records[key], obstacles=("confusing_help",), retries=1)
+        result = book.join(book.seal(), records)
+        self.assertEqual(result["successes_of_four"], {"A": 4, "B": 4})
+        self.assertEqual(result["repeated_sql_obstacles"], {1: ["confusing_help"]})
+        self.assertEqual(result["review_with_pipeline"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()
