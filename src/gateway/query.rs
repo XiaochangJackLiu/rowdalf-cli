@@ -9,7 +9,7 @@ use crate::{Equality, Scalar};
 use rusqlite::{OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) enum Cell {
     Missing,
     Text(String),
@@ -19,7 +19,7 @@ pub(super) enum Cell {
 }
 
 impl Cell {
-    fn into_json(self) -> Result<serde_json::Value> {
+    pub(super) fn into_json(self) -> Result<serde_json::Value> {
         use serde_json::{Number, Value};
         Ok(match self {
             Self::Missing => Value::Null,

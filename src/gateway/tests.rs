@@ -574,4 +574,4 @@ fn full_sids_scope_grants_sessions_handles_and_audit() {
 mod managed;
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-mod query_inputs;
+pub(super) mod query_inputs;

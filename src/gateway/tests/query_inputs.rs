@@ -7,7 +7,7 @@ use crate::gateway::{
     source::{Binding, Format},
 };
 
-pub(super) const FORMATS: [(&str, Format); 5] = [
+pub(in crate::gateway) const FORMATS: [(&str, Format); 5] = [
     ("json", Format::DatasetJson),
     ("rds", Format::Rds),
     ("sas7bdat", Format::Sas7bdat),

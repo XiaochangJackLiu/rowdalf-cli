@@ -666,3 +666,6 @@ pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod v2;
