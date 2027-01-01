@@ -9,7 +9,9 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 import unittest
+from unittest.mock import patch
 import uuid
 
 from driver import Audience, Blocked, CLEAN, DEFINITION, DENIED, ORGANIZATION, WORKSPACE, encode, proof
@@ -258,6 +260,44 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                 self.assertFalse(any(claim == r[k]["spent"] for r in a.records()
                                      for k in ("Reserve", "Finish") if k in r))
 
+    def test_expiry_at_compute_hold_handoff_is_not_a_confirmed_denial(self):
+        # Change only the simulated supervisor clock or its local deadline.
+        # Do not extend or rewrite any ticket, or change the worker clock.
+        for phase, fault, reason in (("handoff", "wall", "ticket expired"),
+                                     ("handoff", "elapsed", "deadline elapsed"),
+                                     ("confirm_hold", "wall", "ticket expired"),
+                                     ("confirm_hold", "elapsed", "deadline elapsed")):
+            with self.subTest(phase=phase, fault=fault):
+                a = self.study(review=True)
+                ticket = a.ticket(VISITS)
+                key = ticket["submission"]
+                saved = (a.external / key).read_bytes()
+
+                def expire(at):
+                    if at == phase:
+                        self.assertTrue(a.live(ticket))
+                        if fault == "wall":
+                            clock.time.return_value = ticket["until"]
+                            self.assertLess(time.monotonic(), a.deadlines[key])
+                        else:
+                            a.deadlines[key] = time.monotonic()
+                            self.assertLess(time.time(), ticket["until"])
+
+                with patch("driver.time", wraps=time) as clock:
+                    with self.assertRaises(Blocked) as stop:
+                        a.worker(VISITS, ticket, fault=expire)
+                self.assertEqual(a.trace[-1], phase)
+                self.assertEqual((a.external / key).read_bytes(), saved)
+                records = a.records()
+                self.assertEqual(records[-1]["Finish"]["outcome"], "HoldCompute")
+                self.assertEqual(a.head["revision"], len(records))
+                self.assertNotIn("Connected", records)
+                self.assertEqual(scans(a), 0)
+                self.assertRaisesRegex(Blocked, "dispatch unresolved", a.worker, VISITS, ticket)
+                self.assertEqual(a.records(), records)
+                self.assertEqual(str(stop.exception), f"supervisor rejected {phase} ({reason})")
+        self.hold("compute")  # Fresh live ticket returns DENIAL and records Connected.
+
     def test_failed_hold_handoff_cannot_be_resumed(self):
         for stage in ("compute", "deliver"):
             for phase in ("reject:handoff", "during_write", "reject:confirm_hold", "confirm_hold"):
@@ -269,7 +309,11 @@ terms=[{code="ALT",meaning="Alanine"},{code="AST",meaning="Aspartate"}]
                     else:
                         a, t = self.hold("compute")
                         auth = a.approval(t, "compute")
-                    self.assertRaises(Blocked, a.worker, VISITS, t, review=auth, fault=phase)
+                    # An injected transport stop with an otherwise live ticket
+                    # must not be explained as an expiry.
+                    with self.assertRaises(Blocked) as stop:
+                        a.worker(VISITS, t, review=auth, fault=phase)
+                    self.assertNotIn("supervisor rejected", str(stop.exception))
                     self.assertIn("Finish", a.records()[-1])
                     reconcile_injected_stop(a, phase)
                     self.assertTrue(a.live(t))

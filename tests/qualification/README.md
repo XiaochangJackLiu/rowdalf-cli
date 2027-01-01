@@ -17,9 +17,19 @@ Add `--comparison` to the short or full run to rehearse both [comparison questio
 
 The [installed checks](check_comparison.py) require the exact manifest, a separately pinned reference, explicit findings, the assigned policy, the recipient and one use of each replica. A practice route must refuse a comparison member even if the caller supplies a path object. Both interfaces and the withheld condition run in both replica orders. A comparison failure stops the exercise. The disposable witness has no authority over a live session. No participant, endpoint or charge is involved. Never use a hosted run for scoring.
 
+## Check the prospective scoring rule
+
+The [grading rehearsal](GRADING.md) runs in the normal suite. For an optional [exhaustive comparison](check_grading_matrix.py) of the four matched SQL pairs, run
+
+```sh
+python3.13 -B tests/qualification/check_grading_matrix.py
+```
+
+This varies the A mappings and A and C program outcomes across all four pairs. It repeats each combination with material clinical errors added to A, holding all data claims fixed. The only inputs are invented judgments and usage. It uses no worker, model or past submission.
+
 ## Keep a private record
 
-For an assessment run use a clean, dedicated Git checkout. Add `--evidence` with a new filename inside an operator-owned directory outside the checkout. The directory must exclude group and other access. For example, after preparing the fixture writers, run
+For an assessment run use a clean, dedicated Git checkout. Keep the host awake for the procedure. If it suspends, preserve any stopped run and review the wall and elapsed times before using the evidence. Never extend an existing ticket or resume an uncertain dispatch. Add `--evidence` with a new filename inside an operator-owned directory outside the checkout. The directory must exclude group and other access. For example, after preparing the fixture writers, run
 
 ```sh
 umask 077

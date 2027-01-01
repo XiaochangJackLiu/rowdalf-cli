@@ -351,6 +351,7 @@ class Audience:
         deadline = started + self.worker_seconds
         result = None
         frozen = None
+        rejection = None
         session = ""
         nonces = set()
         workspace = call["deployment"]["binding"]["workspace"]
@@ -421,6 +422,7 @@ class Audience:
                         nonces.add(nonce)
                         command = event["command"]
                         action = command["action"]
+                        rejection = None
                         if result is not None:
                             assert result == (3, DENIED)
                             assert (action in ("advance", "suspend") or
@@ -471,8 +473,12 @@ class Audience:
                                 break
                             if callable(fault):
                                 fault(phase)
-                            answer = (not self.suspended.exists() and self.live(ticket)
-                                      and fault != "reject:" + phase)
+                            # Preserve the actual supervisor decision privately. Checking
+                            # again after the worker exits could misattribute a later expiry.
+                            inactive = "suspended" if self.suspended.exists() else self.inactive_reason(ticket)
+                            answer = inactive is None and fault != "reject:" + phase
+                            if action == "verify" and phase in ("handoff", "confirm_hold") and inactive:
+                                rejection = f"supervisor rejected {phase} ({inactive})"
                             if fault == "reject:" + phase:
                                 self.injected_stop = fault
                             if action == "assess":
@@ -501,6 +507,8 @@ class Audience:
                     raise Blocked("worker allocation aborted")
                 assert not stdout and not stderr, "unexpected secondary channel"
                 if proc.returncode or result is None:
+                    if rejection:
+                        raise Blocked(rejection)
                     raise Blocked(f"worker withheld response after {self.trace}")
                 if time.monotonic() > deadline:
                     raise Blocked("worker deadline")

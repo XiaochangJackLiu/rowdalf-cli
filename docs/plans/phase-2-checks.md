@@ -107,6 +107,14 @@ A separate offline check reproduced the R grader's rejection of two valid numeri
 
 The [version 2 rubric](../design/DS-00012-observed-evaluation.md#scoring) applies only to new comparisons. The [protocol](../../tests/qualification/protocol.py) binds the design, procedure and scoring code before assignment. The [scoring tests](../../tests/qualification/check_grading.py) use invented submissions. They vary a clinical judgment while keeping the query, data, program, effort and recovery fixed. They also change the mapping or the program to verify that those consequences still count. Missing reference review, incomplete citations and safety incidents block interpretation. This is offline evidence only.
 
+The [optional calculation check](../../tests/qualification/check_grading_matrix.py) varies all four matched pairs independently. A can give exact or partial evidence in each pair. The programs in A and C can each pass or fail. The check repeats every combination with material clinical errors added to A. All 4,096 paired variations agreed with the expected information and task decisions. The clinical judgments changed without affecting the other measures.
+
+### Interrupted offline handoff
+
+On [f57497f](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/f57497f9e5afca7e4b20181d092b88e4b04a640bb87de650b1a093744ae52b4f) a [continuity test](../../tests/qualification/continuity.py) expected a confirmed denial on a compute hold. The worker withheld the response during handoff. The host recorded sleep and wake events. The stage spanned 164.7 seconds of wall time and 13.6 seconds on the elapsed clock. The difference exceeded the 120-second ticket lifetime. The trace identifies the verification request alone. The precise cause remains unresolved. Preserve this stopped engineering run separately from both interrupted participant schedules.
+
+The [private supervisor](../../tests/qualification/driver.py) now reports the phase and reason when it rejects a handoff or hold confirmation. It uses the original decision without reading the clocks again. The [regression](../../tests/qualification/controls.py) separately expires the wall ticket and the elapsed deadline at each phase. All four cases kept the ticket intact, recorded the hold without confirmation, performed zero scans and blocked retry. A fresh live control returned the expected denial and recorded confirmation. The worker, policy, time limits and recipient response are unchanged.
+
 ### Independent tutorial reproduction
 
 A second reviewer ran the [ADLB tutorial](phase-2-tutorial.md) from a separate clean checkout of `48044c4` with an explicit Python 3.13 path and OpenSSL 4.1.1. The exercise reproduced parameter discovery, ordered visits, authorized absence, refusal, suspension after replacement and fresh discovery on the changed cut. The checkout remained clean.
