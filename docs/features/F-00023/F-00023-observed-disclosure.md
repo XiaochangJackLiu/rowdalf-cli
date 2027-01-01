@@ -23,6 +23,12 @@ evidence:
 - stage: delivery
   commit: 766690040e6ee1e81bc1f53b5dc7377552ac840fe8e86bc89c5208e56dd5edd7
   path: tests/qualification/controls.py
+- stage: delivery
+  commit: 17e3504e34a4d49947ec81dfe2c32309729ab1f6f5277ec78d8aab6fb5c07dc9
+  path: src/gateway/v2/installed/tests.rs
+- stage: delivery
+  commit: dee077b27c1f073190bf9b4b4c53e335fd3660ab64ebfe0a211870fa5ffd539c
+  path: src/gateway/v2/tests.rs
 ---
 
 # Query clinical datasets under disclosure policy
@@ -70,3 +76,11 @@ The second blind comparison found no unauthorized disclosure on the restricted s
 ### Delivery 5
 
 The offline comparison procedure passed 43 stages with 184 synthetic inputs. Four injected expiry cases at handoff or confirmation left the hold unconfirmed, scanned nothing and blocked retry. The live control recorded a confirmed denial. The earlier interrupted engineering run remains unresolved. Deployment is still open.
+
+### Delivery 6
+
+The worker tests cover recipient binding, configuration and source changes, suspension after a lost acknowledgement and the ordinary audit fields. All four passed on Apple Silicon under three file creation masks.
+
+### Delivery 7
+
+A missing grant denies computation or withholds delivery even when evidence is favorable. Confirmed exposure still blocks. The separate domain check returns no conformance when the scan stops after the first row.

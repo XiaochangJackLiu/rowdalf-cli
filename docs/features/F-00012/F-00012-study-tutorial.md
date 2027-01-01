@@ -23,6 +23,9 @@ evidence:
 - stage: delivery
   commit: ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1
   path: tests/qualification/check-program.cjs
+- stage: delivery
+  commit: efa46600c24c0fb145c6415b5ea7e5719b404c636045cf1e56ba9bd0d0f1ad36
+  path: tests/qualification/materials/SKILL.md
 ---
 
 # Teach an end-to-end SDTM and ADaM query workflow
@@ -59,3 +62,7 @@ Both hosted native jobs replayed the documented commands on disposable accounts.
 ### Delivery 5
 
 The installed tutorial exercised refusal and a narrower question in all three conditions. On four public RDS inputs the trusted function retained the same visits when mandatory sections changed. The added regression detected an incorrect change to visit membership.
+
+### Delivery 6
+
+The shared skill teaches paired fields, filtering for a known category and when to stop after denial. The installed synthetic preview reads authorized menus or leaves choices unknown.

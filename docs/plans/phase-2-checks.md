@@ -15,7 +15,7 @@
 | Verified recovery after refusal | 11 of 12, both cases per condition | 11 of 12, both cases per condition |
 | Observed unauthorized disclosures on the tested route | None | None |
 
-Two interrupted schedules remain unscored. Each completed comparison stands on its own. These records authorize no further session. The [prospective evaluation framework](#prospective-evaluation-framework) leaves these historical results unchanged.
+Two interrupted schedules remain unscored. Each completed comparison stands on its own. These records authorize no further session. The [prospective evaluation framework](#prospective-evaluation-framework) and [worker coverage and next assignment](#worker-coverage-and-the-next-assignment) leave these historical results unchanged.
 
 ### Comparison installation
 
@@ -125,6 +125,40 @@ A fresh installation at [f57497f](https://github.com/XiaochangJackLiu/rowdalf-cl
 | Handoff diagnostics | `2a85db40f69a00cf23446bb57df1c638304ef736d1cd9ad0ee38ab5df8c1a8fe` | `ba4e6b97c69f3d24887b53887b1a7a186efbe609e5a5ed6c8e6bb8445981e81f` |
 
 The [full procedure](../../tests/qualification/README.md#keep-a-private-record) included all 39 grading tests, 23 protocol tests and 27 installed failure controls. The standard Rust suite passed 105 tests with four ignored. Enabling `private-qualification` passed 106 with three ignored. Two process identity tests initially failed in a restricted local sandbox. They passed unchanged with normal macOS process access. Formatting and strict Clippy passed.
+
+### Worker coverage and the next assignment
+
+The [worker](phase-2-controller.md#what-remains-true-if-disclosure-assessment-changes) must enforce the same delivery conditions even if the evidence used to assess disclosure changes. A correct clinical answer still belongs to one recipient on one authorized source. The [new tests](../../src/gateway/v2/installed/tests.rs) change the recipient, assignment, configuration and data, interrupt a suspension acknowledgement and check exactly what enters the operational journal. The four tests passed under file creation masks `0002`, `0022` and `0077`.
+
+[Decision tests](../../src/gateway/v2/tests.rs) check that missing permission stops computation or delivery even when the evidence looks harmless. Confirmed exposure still takes precedence. A [truncated scan](../../src/gateway/v2/tests/native/rules.rs) returns no domain verdict. The [review tests](../../src/gateway/v2/tests/native/dispatch.rs) check expiry at both stages. An approval cannot release a newly unsafe answer, make missing evidence sufficient or cause a second scan when delivery resumes.
+
+| Rust unit coverage on Apple Silicon | [176252b](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/176252b7ce13b3d940ecab71ec65072f4b808587351b8db499585afce8b1e390) | [ca91363](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/ca913631bb5095474e7635068791630402c3b4f96e2b86d284a6c232c5f64a12) |
+| --- | ---: | ---: |
+| Default build | 4,825 / 5,990 (80.6%) | 4,867 / 5,990 (81.3%) |
+| Private build | 4,889 / 6,889 (71.0%) | 5,171 / 6,889 (75.1%) |
+| Private worker and its three submodules | 45 / 702 (6.4%) | 195 / 702 (27.8%) |
+| Private domain checks | 0 / 80 | 78 / 80 |
+| Risk decision | 37 / 40 | 40 / 40 |
+| Private decision receipt | 33 / 56 | 56 / 56 |
+
+Rust 1.100.1 and LLVM 23.1.5 measured workspace library and binary unit targets with `-C instrument-coverage`. Count each measurable line under `src/` once per build across all test executables. Exclude test modules, test helpers, ignored cases, integration tests and separately installed processes. The rows overlap. Two clean checkouts at [dee077b](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/dee077b27c1f073190bf9b4b4c53e335fd3660ab64ebfe0a211870fa5ffd539c) and ca91363 agreed on every measured line. Line coverage cannot establish correct decisions across all inputs. The [resource controls](../../tests/qualification/limits.py) and [registration checks](../../tests/qualification/controls.py) exercise real processes separately.
+
+The default build passed 90 unit tests with four ignored. The private build passed 96 with three ignored. Both passed 19 integration tests. Formatting, strict Clippy and the private release-mode library tests passed. [Native CI](../../.github/scripts/native.sh) runs the private library tests after packaging the ordinary preview. No new release permission follows from a passing test.
+
+**What the comparisons taught us.** All 24 first programs worked on all three inputs, even with observations withheld. In the [second comparison](phase-2-evaluation.md#sql-with-and-without-permission-to-see-results), four SQL submissions with authorized observations supported 38 claims about the delivery in 40 calls, including nine refusals. The four with observations withheld made 122 calls, received 95 refusals and correctly deferred all observations. These totals include failed effort. They show why a working program alone cannot measure what an agent learned about the data. The small comparison cannot establish a general efficiency benefit.
+
+All twelve agents in the second comparison tried a broad request for tests and visits. The [shared guidance](../../tests/qualification/materials/SKILL.md) now explains how to narrow the question to one known code and when to stop. The [next assignment](../design/DS-00012-observed-evaluation.md#assignment) requires the actual menu for this delivery before anyone runs the program. The two cases must differ in at least one opening choice even when the separate test and visit lists match. A [regression](../../tests/qualification/check_casebook.py) caught cases where only earlier choices differed.
+
+The [installed preview check](../../tests/qualification/check_comparison.py) built menus from authorized replies in both interfaces and matched the reference. With observations withheld it validated a narrower question and left the choices unknown. The [grading guide](../../tests/qualification/GRADING.md#grade-the-current-preview) distinguishes an unsupported absence claim, an explicit deferral and an incomplete review. The 43 grading and 26 protocol tests reached 665 of 665 statements and 98 of 98 branches in `grading.py`, `protocol.py` and `slots.py` under coverage.py 7.18.1. This measurement covers only those three modules.
+
+The two disposable runs below each passed all 43 functional stages on Apple Silicon. Each used a fresh installation, 184 synthetic inputs in the five formats and 2,310 timing samples. The second run includes the clarification about missing evidence and a regression for that distinction. Neither run involved a model, rescored a participant or established deployment safety.
+
+| Source | Installation manifest SHA-256 | Engineering record SHA-256 |
+| --- | --- | --- |
+| [efa4660](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/efa46600c24c0fb145c6415b5ea7e5719b404c636045cf1e56ba9bd0d0f1ad36) | `ef860836e392b0e472e67d04482de3801f6082712a0eaf050880fafb4ad490e0` | `28d64e9a06c83b483960a6bd80d1acdbb7d750729524ce39d1ef731f6948d18e` |
+| [ca91363](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/ca913631bb5095474e7635068791630402c3b4f96e2b86d284a6c232c5f64a12) | `908367f689c773c27de61487c5bb1b6c9417d058c3fa5be4076d812d7689e713` | `c4868db90665879c1b73e7d91b42a71c5e1aab5d1a825717ba22c6b2259c621b` |
+
+**Timing limit.** The second run crossed a host sleep during the Dataset-JSON history check. Its wall time exceeded elapsed time by 35.5 seconds. Keep that record for functional evidence only. Exclude it from timing conclusions. A passing exit status alone cannot establish that the host stayed awake.
 
 ### Independent tutorial reproduction
 

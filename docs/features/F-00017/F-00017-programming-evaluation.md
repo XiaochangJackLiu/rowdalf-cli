@@ -32,6 +32,12 @@ evidence:
 - stage: delivery
   commit: 766690040e6ee1e81bc1f53b5dc7377552ac840fe8e86bc89c5208e56dd5edd7
   path: tests/qualification/grading.py
+- stage: delivery
+  commit: efa46600c24c0fb145c6415b5ea7e5719b404c636045cf1e56ba9bd0d0f1ad36
+  path: tests/qualification/check_comparison.py
+- stage: delivery
+  commit: ca913631bb5095474e7635068791630402c3b4f96e2b86d284a6c232c5f64a12
+  path: tests/qualification/check_grading.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -96,3 +102,11 @@ Two separate blind comparisons each covered twelve first submissions. Every prog
 ### Delivery 8
 
 The prospective rubric separates query correctness, disclosure safety, information utility, operational efficiency and clinical reasoning. The offline checks in check_grading.py and check_protocol.py passed 39 and 23 tests. The separate check_grading_matrix.py verified 4,096 paired changes to clinical judgments. Both original decisions stand. No participant was regraded and no new model session ran.
+
+### Delivery 9
+
+The installed comparison suite passed twelve unscored tests with fresh synthetic cases. The preview check uses authorized replies before comparing with the independent reference. No participant was assessed.
+
+### Delivery 10
+
+An unsupported claim that a menu is empty, explicit deferral and lost review evidence produce different outcomes. All 43 grading tests and 26 protocol tests passed on invented inputs. The original findings remain unchanged.
