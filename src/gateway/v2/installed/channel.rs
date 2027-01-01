@@ -157,3 +157,19 @@ impl Channel {
         proof.verify(&self.reviewer, b"rowdalf.review.v1\n")
     }
 }
+
+#[cfg(test)]
+pub(super) fn disconnected_pair() -> (Channel, UnixStream) {
+    let (worker, supervisor) = UnixStream::pair().unwrap();
+    // Retain the outgoing request but prevent any acknowledgement.
+    supervisor.shutdown(std::net::Shutdown::Write).unwrap();
+    let channel = Channel {
+        socket: BufReader::new(worker),
+        issuer: [0; 32],
+        reviewer: [1; 32],
+        domain: "unit",
+        session: String::new(),
+        state: None,
+    };
+    (channel, supervisor)
+}

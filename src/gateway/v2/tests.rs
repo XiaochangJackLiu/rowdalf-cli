@@ -86,6 +86,56 @@ fn sql_integers_preserve_decimal_value_and_literal_class() {
 }
 
 #[test]
+fn only_public_repair_hints_can_differ_from_the_uniform_denial() {
+    use Failure::*;
+    for (failure, code) in [
+        (InvalidRequest, "invalid_request"),
+        (Unsupported, "unsupported_operation"),
+        (Syntax(Hint::Select), "expected_select"),
+        (Syntax(Hint::Identifier), "expected_identifier"),
+        (Syntax(Hint::From), "expected_from"),
+        (Syntax(Hint::By), "expected_by"),
+        (Syntax(Hint::Equality), "expected_equality"),
+        (Syntax(Hint::Literal), "expected_literal"),
+        (Syntax(Hint::Malformed), "syntax_error"),
+        (Type("factor"), "expected_text"),
+        (Type("string"), "expected_text"),
+        (Type("number"), "expected_number"),
+        (Type("integer"), "expected_integer"),
+        (Type("boolean"), "expected_boolean"),
+    ] {
+        let (status, bytes) = failure.reply();
+        assert_eq!(status, 2);
+        assert_eq!(
+            bytes,
+            format!("{{\"error\":\"{code}\",\"version\":2}}\n").as_bytes()
+        );
+        assert!(wire::is_error(status, bytes));
+        assert!(!wire::is_error(3, bytes));
+    }
+    for failure in [
+        Prohibited,
+        Type("private"),
+        Denied,
+        Stale,
+        SourceChanged,
+        Evidence,
+        MissingKey,
+        Limit,
+        Scan,
+        Interrupted,
+        Unavailable,
+        Duplicate,
+        ReviewClosed,
+    ] {
+        assert_eq!(failure.reply(), (3, ledger::DENIED));
+    }
+    assert!(wire::is_error(3, ledger::DENIED));
+    assert!(!wire::is_error(2, ledger::DENIED));
+    assert!(!wire::is_error(3, b"{\"error\":\"stale\",\"version\":2}\n"));
+}
+
+#[test]
 fn syntax_and_unsupported_and_prohibited_are_distinct() {
     for (q, hint) in [
         ("SELEC DISTINCT X FROM T", Hint::Select),
@@ -162,4 +212,4 @@ fn syntax_and_unsupported_and_prohibited_are_distinct() {
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
-mod native;
+pub(super) mod native;

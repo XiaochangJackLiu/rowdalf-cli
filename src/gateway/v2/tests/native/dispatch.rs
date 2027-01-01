@@ -10,6 +10,7 @@ struct Private {
     head: Head,
     replace_at: Option<(&'static str, PathBuf, usize)>,
     now: u64,
+    confirm_at: Option<u64>,
     halt: Option<&'static str>,
     findings: Finding,
     audit: Vec<String>,
@@ -22,6 +23,7 @@ impl Default for Private {
             head: Head::genesis("one"),
             replace_at: None,
             now: 5,
+            confirm_at: None,
             halt: None,
             findings: clean(),
             audit: vec![],
@@ -55,6 +57,11 @@ impl Session for Private {
         }
         if &self.head != h || self.halt == Some(at) {
             return Err(Failure::Stale);
+        }
+        if at == "confirm_hold"
+            && let Some(now) = self.confirm_at
+        {
+            self.now = now;
         }
         Ok(())
     }
@@ -356,6 +363,99 @@ fn reviewed_computation_and_delivery_need_separate_live_permission() {
     }
     assert_eq!(SCANS.get(), start + 1);
     assert_eq!(study.transport.head.revision, 11);
+}
+
+#[test]
+fn both_holds_require_confirmation_strictly_before_ticket_expiry() {
+    for (stage, field, scans) in [
+        (risk::Stage::Compute, "compute", 0),
+        (risk::Stage::Deliver, "delivery", 1),
+    ] {
+        for confirmed in [9, 10, 11] {
+            let mut study = Study::new(source(fixture("adlb.json"), Format::DatasetJson, "ADLB").0);
+            let cfg = definition()
+                .replace(&format!("{field}_floor = 1"), &format!("{field}_floor = 3"))
+                .replace("delivery_review = false", "delivery_review = true")
+                .replace("compute_review = false", "compute_review = true");
+            study.policy = load(&cfg).unwrap();
+            study.assurance.review_available = true;
+            let input = query(VISITS).to_string().into_bytes();
+            let mut t = ticket(&input, &study.member, "first");
+            // Isolate the ticket deadline from the later installation and review deadlines.
+            t.until = 10;
+            study.transport.confirm_at = Some(confirmed);
+            let start = SCANS.get();
+            let result = study.submit(&input, t.clone(), None);
+            assert_eq!(study.transport.now, confirmed);
+            assert_eq!(study.transport.audit, ["hold"]);
+            assert_eq!(SCANS.get(), start + scans);
+            if confirmed < t.until {
+                assert_eq!(result.unwrap().0, 3);
+                let approval = review(&study.transport, stage, "live");
+                let status = study.submit(&input, t, Some(approval)).unwrap().0;
+                assert_eq!(status, if stage == risk::Stage::Compute { 3 } else { 0 });
+                assert_eq!(SCANS.get(), start + 1);
+                continue;
+            }
+            assert_eq!(result, Err(Failure::Stale));
+            // Only the uniform denial crossed the protected handoff. A late
+            // confirmation cannot turn it into a resumable approval.
+            assert_eq!(study.transport.payloads, [(3, ledger::DENIED.to_vec())]);
+
+            // Even with an apparently live clock after reopening, the missing
+            // confirmation must independently prevent resuming the held request.
+            study.transport.confirm_at = None;
+            study.transport.now = t.until - 1;
+            let approval = review(&study.transport, stage, "unconnected");
+            assert_eq!(
+                study.submit(&input, t.clone(), Some(approval)).unwrap().0,
+                3
+            );
+            assert_eq!(study.transport.audit, ["hold", "review_closed"]);
+            assert_eq!(study.submit(&input, t, None).unwrap().0, 3);
+            assert_eq!(SCANS.get(), start + scans);
+            assert_eq!(
+                study.transport.payloads,
+                vec![(3, ledger::DENIED.to_vec()); 3]
+            );
+        }
+    }
+}
+
+#[test]
+fn delivery_review_cannot_override_new_exposure_or_missing_evidence() {
+    for (verified, exposure) in [(true, true), (false, false), (false, true)] {
+        let mut study = Study::new(source(fixture("adlb.json"), Format::DatasetJson, "ADLB").0);
+        let cfg = definition()
+            .replace("delivery_floor = 1", "delivery_floor = 3")
+            .replace("delivery_review = false", "delivery_review = true");
+        study.policy = load(&cfg).unwrap();
+        study.assurance.review_available = true;
+        let input = query(VISITS).to_string().into_bytes();
+        let t = ticket(&input, &study.member, "first");
+        let before = SCANS.get();
+        assert_eq!(study.submit(&input, t.clone(), None).unwrap().0, 3);
+        assert_eq!(study.transport.audit, ["hold"]);
+        assert_eq!(SCANS.get(), before + 1);
+
+        // A reviewer approved the original bytes. The current check still
+        // has to pass, and a later attempt cannot reopen the same hold.
+        let approval = review(&study.transport, risk::Stage::Deliver, "decision");
+        study.transport.findings.verified = verified;
+        study.transport.findings.exposure = exposure;
+        assert_eq!(
+            study.submit(&input, t.clone(), Some(approval)).unwrap().0,
+            3
+        );
+        study.transport.findings = clean();
+        let retry = review(&study.transport, risk::Stage::Deliver, "retry");
+        assert_eq!(study.submit(&input, t, Some(retry)).unwrap().0, 3);
+        assert_eq!(
+            study.transport.payloads,
+            vec![(3, ledger::DENIED.to_vec()); 3]
+        );
+        assert_eq!(SCANS.get(), before + 1);
+    }
 }
 
 #[test]

@@ -688,3 +688,6 @@ fn bound(
     }
     .dispatch(log, &mut live)
 }
+
+#[cfg(test)]
+mod tests;

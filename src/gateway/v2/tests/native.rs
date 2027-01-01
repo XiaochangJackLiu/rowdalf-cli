@@ -345,3 +345,11 @@ mod rules;
 mod dispatch;
 
 mod budgets;
+
+#[cfg(feature = "private-qualification")]
+pub(in crate::gateway::v2) fn lab_assignment() -> (policy::Binding, policy::Assurance) {
+    (
+        rules::load(rules::definition()).unwrap().binding,
+        rules::assurance(),
+    )
+}

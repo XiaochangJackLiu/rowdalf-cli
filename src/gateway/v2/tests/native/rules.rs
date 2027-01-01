@@ -225,6 +225,69 @@ fn role_assignment_is_schema_bound_and_cannot_create_a_grant() {
     assert!(prepare(&cfg, &s, VISITS, &grant, &assurance()).is_err());
 }
 
+#[cfg(feature = "private-qualification")]
+#[test]
+fn private_domain_conformance_never_grants_a_query_or_reports_samples() {
+    let base = definition().replace("PARAMCD = \"test-code\"", "");
+    let policy = load(
+        &(base
+            + r#"
+[[query.activate]]
+datasets = ["ADLB"]
+variables = ["PARAMCD"]
+type = "string"
+role = "test-code"
+domain = { allowed = ["ALT", "ZX"], allow_missing = true }
+"#),
+    )
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("adlb.json");
+    let columns = json!(["USUBJID", "PARAMCD", "PARAM", "AVISIT", "AVISITN", "AVAL"]);
+    for (code, expected) in [
+        (json!("ALT"), true),
+        (json!("OTHER"), false),
+        (Value::Null, false),
+    ] {
+        let rows = json!([
+            ["S1", code, "Test", "Day 2", 2, 1.0],
+            ["S2", null, "Test", "Day 2", 2, 1.0]
+        ]);
+        std::fs::write(&path, document("ADLB", &columns, &rows).to_string()).unwrap();
+        let (member, _) = source(path.clone(), Format::DatasetJson, "ADLB");
+        let mut proof = assurance();
+        let fields = access();
+        let before = SCANS.get();
+        let evidence = policy
+            .activation(&member, &fields, &proof, Instant::now(), |_| Ok(()))
+            .unwrap();
+        let mut expected_record = json!({
+            "policy":"adlb-synthetic-1",
+            "roles":{"USUBJID":"private-support-key", "PARAM":"test-label",
+                     "AVISIT":"visit-label", "AVISITN":"visit-position", "AVAL":"private-measurement"},
+            "profiles":{"USUBJID":["participant_key"], "PARAMCD":["descriptor"],
+                        "PARAM":["descriptor"], "AVISIT":["descriptor"],
+                        "AVISITN":["descriptor"], "AVAL":["observation"]},
+            "private_domains":{"PARAMCD":expected}
+        });
+        assert_eq!(evidence, expected_record);
+        assert_eq!(
+            prepare(&policy, &member, VISITS, &fields, &proof),
+            Err(Failure::Evidence)
+        );
+        assert_eq!(SCANS.get(), before + 1);
+
+        // Without a trusted declaration the worker should not even run the check.
+        proof.declarations.remove("PARAMCD");
+        let skipped = policy
+            .activation(&member, &fields, &proof, Instant::now(), |_| Ok(()))
+            .unwrap();
+        expected_record["private_domains"] = json!({});
+        assert_eq!(skipped, expected_record);
+        assert_eq!(SCANS.get(), before + 1);
+    }
+}
+
 #[test]
 fn independent_dimension_and_review_routes() {
     let book = oracle(&["requests"]);
