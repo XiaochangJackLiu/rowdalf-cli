@@ -179,6 +179,9 @@ class Binding:
 
     def live(self, ticket):
         s = self.study
+        if s.comparison is not None:
+            s.comparison.check()
+            verify(s.recipient == s.comparison.assignment.recipient)
         verify(member(s.file) == self.member)
         verify(s.recipient == self.recipient)
         verify(time.time() < s.deployment["expires"] and time.monotonic() < self.deadline)

@@ -126,6 +126,9 @@ struct Dispatch {
     review: Option<Signed>,
     // Private negative controls can only interrupt or further restrict.
     interrupt: bool,
+    #[cfg(target_os = "macos")]
+    #[serde(default)]
+    allocation_abort: bool,
 }
 
 impl Deployment {
@@ -219,6 +222,8 @@ struct Live<'a> {
     tx: &'a Transaction<'a>,
     journal: Journal,
     interrupt: bool,
+    #[cfg(target_os = "macos")]
+    allocation_abort: bool,
     restricted_ancestor: Option<u8>,
     recipient: &'a str,
     until: u64,
@@ -297,6 +302,10 @@ impl Session for Live<'_> {
     }
     fn row_monitor(&self) -> fn(usize) -> Result<()> {
         if self.interrupt {
+            #[cfg(target_os = "macos")]
+            if self.allocation_abort {
+                return process::allocation_abort;
+            }
             process::interrupt
         } else {
             memory
@@ -581,6 +590,8 @@ fn bound(
         tx: &tx,
         journal: Journal::open(&path)?,
         interrupt: call.interrupt,
+        #[cfg(target_os = "macos")]
+        allocation_abort: call.allocation_abort,
         restricted_ancestor: match call.operation {
             Operation::ExerciseAncestor(d) if review.is_none() && (1..=31).contains(&d) => Some(d),
             Operation::ExerciseAncestor(_) => return Err(Failure::Denied),

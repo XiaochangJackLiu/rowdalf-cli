@@ -55,6 +55,7 @@ class Records(unittest.TestCase):
             result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=PairedResult).run(Injected())
             error = subprocess.CalledProcessError(result.exit_code(), ["PRIVATE_SEED"])
             self.assertEqual(failures("check_paired", error), labels)
+            self.assertEqual(failures("check_comparison", error), labels)
             self.assertEqual(failures("installation", error), ["unresolved"])
             self.assertNotIn("PRIVATE_SEED", json.dumps(labels))
 

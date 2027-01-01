@@ -39,20 +39,28 @@ def sign(key, message):
         return openssl("pkeyutl", "-sign", "-rawin", "-inkey", key, "-in", fp.name).hex()
 
 
-def build(work, *, native=True, release=False):
+def build(work, *, native=True, release=False, comparison=False):
     if not __debug__:
         raise RuntimeError("Assertions must be enabled")
     os.umask(0o077)
-    work.mkdir(mode=0o700, exist_ok=True)
-    if work.is_relative_to(ROOT) or work.stat().st_mode & 0o077:
+    if work.is_relative_to(ROOT) or work.resolve() != work or comparison and not release:
+        raise ValueError("Comparison requires a new private release installation")
+    work.mkdir(mode=0o700, exist_ok=not comparison)
+    if work.stat().st_mode & 0o077 or work.stat().st_uid != os.geteuid():
         raise ValueError("Use a private temporary directory outside the checkout")
     # Never pick up files dropped into an old control directory. Admit only
-    # the output of this build's fresh public generator.
+    # the output of this build's generators. Never enroll a supplied path.
     inputs = Path(tempfile.mkdtemp(dir=work, prefix="public-")) / "inputs"
     files = generate(inputs, native)
-    hashes = {str(p.relative_to(inputs)): digest(p) for p in sorted(files)}
     keys = work / "private"
     keys.mkdir(exist_ok=True)
+    if comparison:
+        import casebook
+        files.extend(casebook.generate(inputs, keys))
+        book = dict(casebook.seal(inputs, keys), native=native)
+    hashes = {str(p.relative_to(inputs)): digest(p) for p in sorted(files)}
+    if comparison and set(book["later"].values()).intersection(hashes.values()):
+        raise ValueError("Scoring input cannot be queried")
     issuer = public_key(keys / "supervisor.pem")
     reviewer = public_key(keys / "reviewer.pem")
     assert issuer != reviewer
@@ -86,9 +94,21 @@ def build(work, *, native=True, release=False):
                     release=release, inputs=hashes, lessons=lessons, fixture_root=str(inputs.relative_to(work)),
                     issuer=issuer, reviewer=reviewer,
                     binary=digest(install / "rowdalf"), skill=digest(install / "SKILL.md"))
-    (work / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    if comparison:
+        manifest["comparison"] = book
+    with (work / "manifest.json").open("x" if comparison else "w") as fp:
+        fp.write(json.dumps(manifest, indent=2) + "\n")
     print("Installed private worker", manifest["binary"], "with", len(hashes), "synthetic inputs")
 
 
 if __name__ == "__main__":
-    build(Path(sys.argv[1]).resolve(), native="--json-only" not in sys.argv, release="--release" in sys.argv)
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--json-only", action="store_true")
+    parser.add_argument("--release", action="store_true")
+    parser.add_argument("--comparison", action="store_true",
+                        help="Generate fresh cases for a private, unlaunched comparison")
+    args = parser.parse_args()
+    build(args.destination.resolve(), native=not args.json_only, release=args.release,
+          comparison=args.comparison)

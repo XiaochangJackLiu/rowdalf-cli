@@ -14,7 +14,8 @@ from fixtures import FORMATS, ROOT, oracle
 from install import digest, sha
 
 
-REFERENCES = ("oracle.py", "adae.py", "reference.py", "pilot_assessments.py", "adae_assessments.py")
+REFERENCES = ("oracle.py", "adae.py", "reference.py", "pilot_assessments.py", "adae_assessments.py",
+              "visit_reference.py")
 
 
 def require(value):
@@ -25,7 +26,8 @@ def require(value):
 def failures(suite, exc):
     if isinstance(exc, KeyboardInterrupt):
         return ["interrupted"]
-    if isinstance(exc, subprocess.CalledProcessError) and suite in ("check_paired", "tutorial", "worked_example"):
+    if isinstance(exc, subprocess.CalledProcessError) and suite in (
+            "check_paired", "check_comparison", "tutorial", "worked_example"):
         if exc.returncode in (81, 82, 83):
             flags = exc.returncode - 80
             return [kind for mask, kind in ((1, "reference_gap"), (2, "discrepancy")) if flags & mask]
@@ -159,13 +161,14 @@ class Evidence:
         self.prefix.extend(raw)
         self.check_destination()
 
-    def start(self, mode, hosted):
+    def start(self, mode, hosted, *, comparison=False):
         require(mode in ("tutorial", "json", "full") and type(hosted) is bool)
         self.source = source_pin()
         revision, clean, files = self.source
         require(clean or self.stream is None)
         content = {k: v[0] for k, v in files.items()}
-        self.write("started", version=1, scope="public-synthetic-only", mode=mode, hosted_preview=hosted,
+        scope = "unscored-synthetic-comparison" if comparison else "public-synthetic-only"
+        self.write("started", version=1, scope=scope, mode=mode, hosted_preview=hosted,
                    revision=revision, clean=clean, tracked_sha256=sha(json.dumps(content, sort_keys=True).encode()),
                    system=platform.system(), arch=platform.machine(), python=platform.python_version(),
                    reference={name: content["tests/query_oracle/" + name] for name in REFERENCES})

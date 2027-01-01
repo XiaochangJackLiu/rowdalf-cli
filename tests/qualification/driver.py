@@ -9,9 +9,11 @@ import json
 import os
 from pathlib import Path
 import select
+import signal
 import socket
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import time
 import tomllib
@@ -75,11 +77,33 @@ class Blocked(RuntimeError):
 
 class Audience:
     def __init__(self, work, variant="public_adlb", suffix="json", policy=DEFINITION,
-                 organization=ORGANIZATION):
+                 organization=ORGANIZATION, *, comparison=None):
         os.umask(0o077)
+        # The identity checked below must be the one used to select bytes.
+        # Paths and str subclasses can compare differently from their format.
+        assert type(variant) is str and type(suffix) is str
         self.work = work
         self.binary = work / "installed/rowdalf"
         manifest = json.loads((work / "manifest.json").read_bytes())
+        query = tomllib.loads(policy)["query"]
+        self.binding = query["binding"]
+        self.dataset = self.binding["dataset"].lower()
+        assert self.dataset in ("adlb", "adae")
+        input_name = f"{variant}/{self.dataset}.{suffix}"
+        assert input_name in manifest["inputs"]
+        self.comparison = comparison
+        from casebook import MEMBERS
+        protected = {f"{name}/adlb.json" for pair in MEMBERS for name in pair}
+        if comparison is None:
+            assert input_name not in protected
+            assert manifest["inputs"][input_name] not in {
+                manifest["inputs"][name] for name in protected.intersection(manifest["inputs"])}
+        else:
+            from comparison import Preflight
+            assert "comparison" in manifest and type(comparison) is Preflight
+            assert input_name in protected and variant in MEMBERS[comparison.assignment.slot.case-1]
+            assert work == comparison.cases.work and policy == comparison.assignment.policy()
+            comparison.reserve(self, variant)
         self.binary_hash = manifest["binary"]
         assert digest(self.binary) == self.binary_hash
         assert digest(work / "installed/SKILL.md") == manifest["skill"]
@@ -101,13 +125,8 @@ class Audience:
         self.workspace = self.root / "workspaces" / WORKSPACE
         lab = self.workspace / "collections/labs"
         lab.mkdir(parents=True)
-        query = tomllib.loads(policy)["query"]
         self.worker_seconds = min(10, query["limits"]["seconds"])
         assert type(self.worker_seconds) is int and self.worker_seconds > 0
-        self.binding = query["binding"]
-        self.dataset = self.binding["dataset"].lower()
-        assert self.dataset in ("adlb", "adae")
-        input_name = f"{variant}/{self.dataset}.{suffix}"
         fixture = work / manifest["fixture_root"] / input_name
         self.file = lab / (self.dataset + "." + suffix.split(".")[-1])
         # Publish and sync the entire synthetic file before binding identity.
@@ -146,6 +165,8 @@ class Audience:
         self.receiver, self.endpoint = socket.socketpair()
 
     def live(self, ticket):
+        if self.comparison is not None:
+            self.comparison.check()
         # A restarted supervisor has neither this connection nor its deadline.
         # Unexpected inbound bytes also terminate this one-way recipient.
         return (self.recipient == ticket["recipient"]
@@ -175,7 +196,13 @@ class Audience:
         msg = self.worker(None, None)
         assert msg["head"] == self.head
         self.resources = msg["resources"]
-        assert set(self.resources) == {"peak", "mapped", "cap"}
+        fields = {"peak", "mapped", "cap"}
+        if sys.platform == "darwin":
+            fields.update(("rust_heap", "sqlite_heap"))
+            size = self.deployment["working_bytes"] // 8
+            assert self.resources["rust_heap"] == size * 6 and self.resources["sqlite_heap"] == size
+            assert self.resources["mapped"] is None and self.resources["cap"] is None
+        assert set(self.resources) == fields
         assert 0 < self.resources["peak"] <= self.deployment["working_bytes"]
         self.authority, self.snapshot = msg["authority"], msg["snapshot"]
 
@@ -185,6 +212,10 @@ class Audience:
             return self._publish(data, submission, conversation, test_claims)
 
     def _publish(self, data, submission, conversation, test_claims):
+        if self.comparison is not None:
+            self.comparison.check()
+            assert (test_claims is None and submission is None
+                    and conversation == self.comparison.assignment.attempt)
         key = str(uuid.UUID(submission)) if submission is not None else str(uuid.uuid4())
         ticket = dict(submission=key, caller=self.binding["principal"],
                       recipient=self.recipient, until=int(time.time()) + 120,
@@ -210,6 +241,7 @@ class Audience:
         return ticket
 
     def approval(self, ticket, stage, **changes):
+        assert self.comparison is None
         record = dict(authorization=str(uuid.uuid4()), reviewer="independent-test-reviewer",
                       reason="Synthetic single-use control", stage=stage,
                       submission=ticket["submission"], head=self.head,
@@ -228,7 +260,18 @@ class Audience:
         return self.worker(data, self.ticket(data), **options)
 
     def worker(self, data, ticket, *, review=None, interrupt=False, finding=None, fault=None,
-               operation=None, test_binding=None):
+               operation=None, test_binding=None, expected_summary=None, allocation_abort=False):
+        if allocation_abort:
+            assert (sys.platform == "darwin" and interrupt and data is not None
+                    and ticket is not None and self.comparison is None)
+        if self.comparison is not None:
+            self.comparison.check()
+            assert (review is None and not interrupt and finding is None and fault is None
+                    and operation is None and test_binding is None)
+            assert (self.recipient == self.comparison.assignment.recipient
+                    and self.deployment["assurance"] == self.comparison.record()["assurance"])
+            assert (data is None and ticket is None and self.authority is None or
+                    data is not None and ticket["conversation"] == self.comparison.assignment.attempt)
         with self.fence.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             if (self.suspended.exists() or not self.interlock.is_file()
@@ -252,6 +295,8 @@ class Audience:
             call = dict(operation=operation, deployment=self.deployment,
                         head=self.head, ticket=ticket, request=data, review=review,
                         interrupt=interrupt)
+            if allocation_abort:
+                call["allocation_abort"] = True
             if test_binding:
                 assert data is not None and test_binding.keys() <= {
                     "workspace", "principal", "cut", "family", "epoch", "audience"}
@@ -263,7 +308,8 @@ class Audience:
             write_secure(self.interlock, encode(pending).encode())
             parent, child = socket.socketpair()
             with parent, child:
-                result = self._invoke(parent, child, frozen, fault, dict(finding or CLEAN))
+                assessment = (expected_summary if self.comparison is not None else dict(finding or CLEAN))
+                result = self._invoke(parent, child, frozen, fault, assessment)
             if not self.suspended.exists():
                 write_secure(self.interlock, encode(dict(ready=self.head)).encode())
             return result
@@ -396,7 +442,11 @@ class Audience:
                                 self.injected_stop = fault
                             if action == "assess":
                                 self.summaries.append(command["summary"])
-                                answer = finding if answer else dict(CLEAN, verified=False)
+                                if self.comparison is not None:
+                                    assert answer
+                                    answer = self.comparison.finding(command["summary"], finding)
+                                else:
+                                    answer = finding if answer else dict(CLEAN, verified=False)
                         else:
                             raise AssertionError("unknown protected operation")
                         key = self.reviewer if fault == "wrong_key" else self.supervisor
@@ -410,6 +460,10 @@ class Audience:
                             raise TimeoutError("private worker exceeded its deadline")
                         parent.sendall(wire)
                 stdout, stderr = proc.communicate(timeout=max(0.01, deadline - time.monotonic()))
+                if call.get("allocation_abort"):
+                    assert proc.returncode == -signal.SIGABRT and result is None
+                    assert not stdout and b"memory allocation" in stderr
+                    raise Blocked("worker allocation aborted")
                 assert not stdout and not stderr, "unexpected secondary channel"
                 if proc.returncode or result is None:
                     raise Blocked(f"worker withheld response after {self.trace}")

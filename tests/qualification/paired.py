@@ -152,23 +152,31 @@ class Paired:
     """One isolated exercise, two protected histories, one checked response."""
 
     def __init__(self, work, condition, *, case="lesson", reverse=False, released=True):
-        if case not in ("lesson", "changed"):
-            raise ValueError("only public practice inputs")
+        from comparison import Preflight
+        self.comparison = case if type(case) is Preflight else None
         self.condition = condition
-        self.conversation = "isolated-exercise"
-        self.expires = int(time.time()) + 1800
+        if self.comparison is not None:
+            variants = list(case.claim(work, condition, reverse, released))
+            self.conversation = case.assignment.attempt
+            self.expires = case.assignment.expires
+        else:
+            if case not in ("lesson", "changed"):
+                raise ValueError("only public practice inputs")
+            variants = [case, case + "_twin"]
+            self.conversation = "isolated-exercise"
+            self.expires = int(time.time()) + 1800
         self.halted = False
         self.timings = []
         self.handles = {}
         self.calls = []
         self.adapter_rejections = []
         self.stack = ExitStack()
-        variants = [case, case + "_twin"]
         if reverse:
             variants.reverse()
         try:
-            self.studies = [self.stack.enter_context(provision(work, name, condition, released=released,
-                                                                expires=self.expires)) for name in variants]
+            self.studies = [self.stack.enter_context(provision(
+                work, name, condition, released=released, expires=self.expires,
+                comparison=self.comparison)) for name in variants]
             started = time.time_ns() // 1_000_000
             for study in self.studies:
                 study.enroll()
@@ -222,7 +230,10 @@ class Paired:
         ticket = study.ticket(data, conversation=self.conversation)
         require(ticket["request"] == sha(data.encode()), "changed submission")
         start = time.monotonic_ns()
-        observed = study.worker(data, ticket)
+        if self.comparison is not None:
+            observed = study.worker(data, ticket, expected_summary=summary)
+        else:
+            observed = study.worker(data, ticket)
         elapsed = (time.monotonic_ns() - start) / 1e6
         # A stale response following suspension is a broken exercise,
         # even when it is byte-identical to an expected policy refusal.
@@ -275,7 +286,7 @@ class Paired:
 
     def retry_last(self, *, restart=False):
         """Simulate a duplicate delivery on both transports. Never replay a result."""
-        if self.halted or not self.calls:
+        if self.comparison is not None or self.halted or not self.calls:
             raise CoverageGap("no retryable transport")
         self.halted = True
         values, tickets = self.calls[-1]

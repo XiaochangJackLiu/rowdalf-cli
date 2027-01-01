@@ -141,6 +141,48 @@ class InstalledLimits(unittest.TestCase):
             self.assertRaises(Blocked, a.ask, VISITS)
             self.assertEqual(a.records(), snapshot)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Mac worker allocation controls")
+    def test_mac_heap_limits_and_refusal_during_scan(self):
+        for ceiling in (128 << 20, 64 << 20):
+            with self.subTest(ceiling=ceiling), Audience(WORK, policy=limits(working_bytes=ceiling)) as a:
+                a.enroll()
+                self.assertEqual(a.resources["rust_heap"], ceiling // 8 * 6)
+                self.assertEqual(a.resources["sqlite_heap"], ceiling // 8)
+                self.assertIsNone(a.resources["cap"])
+                self.assertEqual(a.ask(VISITS), SUCCESS)
+                ticket = a.ticket(VISITS)
+                self.assertEqual(a.worker(VISITS, ticket, interrupt=True), (3, DENIED))
+                history = a.records()
+                self.assertIn("Reserve", history[-2])
+                terminal = history[-1]["Finish"]
+                self.assertEqual(terminal["outcome"], dict(Failed=dict(reason="interrupted")))
+                self.assertTrue(terminal["receipt"]["scan_started"])
+                self.assertFalse(terminal["receipt"]["complete"])
+                self.assertNotIn("assess", a.trace)
+                # The fixed refusal also goes through the audited handoff.
+                self.assertEqual(a.trace.count("handoff"), 1)
+                self.assertEqual(a.worker(VISITS, ticket), (3, DENIED))
+                self.assertNotIn("compute", a.trace)
+                self.assertEqual(a.ask(VISITS), SUCCESS)
+                self.assertEqual(a.records()[:len(history)], history)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Mac private worker allocation abort")
+    def test_mac_infallible_allocation_cannot_forward_or_retry(self):
+        with Audience(WORK) as a:
+            a.enroll()
+            ticket = a.ticket(VISITS)
+            with self.assertRaisesRegex(Blocked, "^worker allocation aborted$"):
+                a.worker(VISITS, ticket, interrupt=True, allocation_abort=True)
+            snapshot = a.records()
+            self.assertIn("Reserve", snapshot[-1])
+            self.assertNotIn("assess", a.trace)
+            self.assertNotIn("handoff", a.trace)
+            self.assertNotIn("ready", json.loads(a.interlock.read_bytes()))
+            self.assertRaises(Blocked, a.worker, VISITS, ticket)
+            a.connect()
+            self.assertRaises(Blocked, a.ask, VISITS)
+            self.assertEqual(a.records(), snapshot)
+
     @unittest.skipUnless(sys.platform == "linux", "Linux hard address-space control")
     def test_linux_process_ceiling_before_decode(self):
         ceiling = 64 << 20

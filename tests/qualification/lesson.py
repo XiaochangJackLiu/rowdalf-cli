@@ -74,6 +74,8 @@ class Lesson:
         return handoff(self.pair.bindings, self.pair.heads, (None, None))
 
     def _check(self):
+        if self.pair.comparison is not None:
+            self.pair.comparison.check()
         if time.monotonic() >= self.deadline:
             raise Stopped("elapsed budget reached")
         verify(self.context == self._binding())

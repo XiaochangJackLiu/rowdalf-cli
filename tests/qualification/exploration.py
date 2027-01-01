@@ -69,10 +69,11 @@ def catalog_digest(released):
     return sha(json.dumps(catalog(released), sort_keys=True, separators=(",", ":")).encode())
 
 
-def provision(work, variant, condition, *, released=True, expires=None):
+def provision(work, variant, condition, *, released=True, expires=None, comparison=None):
     central = ORGANIZATION + ('release=["ADLB.PARAMCD"]\n' if released else "")
     changed = variant in ("changed", "changed_twin")
-    study = Audience(work, variant, "json", profile(condition, changed=changed), central)
+    policy = comparison.assignment.policy() if comparison else profile(condition, changed=changed)
+    study = Audience(work, variant, "json", policy, central, comparison=comparison)
     study.deployment["catalog_digest"] = catalog_digest(released)
     if released:
         clinical = study.root / "clinical.toml"
@@ -80,6 +81,12 @@ def provision(work, variant, condition, *, released=True, expires=None):
         study.deployment["clinical"] = digest(clinical)
     if expires is not None:
         study.deployment["expires"] = expires
+    if comparison is not None:
+        try:
+            comparison.bind(study, variant)
+        except BaseException:
+            study.close()
+            raise
     return study
 
 

@@ -2,6 +2,9 @@
 use super::{Failure, Result, memory};
 use nix::sys::resource::{Resource, setrlimit};
 
+#[cfg(target_os = "macos")]
+mod heap;
+
 pub(super) fn start() -> Result<()> {
     setrlimit(Resource::RLIMIT_CORE, 0, 0).map_err(|_| Failure::Unavailable)?;
     restrict(128 << 20)
@@ -12,6 +15,8 @@ pub(super) fn restrict(limit: usize) -> Result<()> {
         return Err(Failure::Limit);
     }
     memory(limit)?;
+    #[cfg(target_os = "macos")]
+    heap::restrict(limit)?;
     // On Linux, enforce the budget before native libraries and allocators
     // can grow the address space. Recheck the effective soft and hard caps.
     // macOS RSS measurements are evidence only, not this OS-level guarantee.
@@ -57,7 +62,20 @@ pub(super) fn usage(limit: usize) -> Result<serde_json::Value> {
         Ok(serde_json::json!({"peak":peak, "mapped":mapped, "cap":hard}))
     }
     #[cfg(target_os = "macos")]
-    Ok(serde_json::json!({"peak":peak, "mapped":null, "cap":null}))
+    {
+        let (rust, sqlite) = heap::verify(limit)?;
+        Ok(serde_json::json!({"peak":peak, "mapped":null, "cap":null,
+                              "rust_heap":rust, "sqlite_heap":sqlite}))
+    }
+}
+
+// Exercise the unrecoverable path separately. This is reachable only through
+// a signed interruption in a disposable private qualification worker.
+#[cfg(target_os = "macos")]
+pub(super) fn allocation_abort(limit: usize) -> Result<()> {
+    let (rust, _) = heap::verify(limit)?;
+    std::hint::black_box(Vec::<u8>::with_capacity(rust + 1));
+    Err(Failure::Unavailable)
 }
 
 // Signed first-row negative control only. With existing mappings a request
@@ -65,6 +83,8 @@ pub(super) fn usage(limit: usize) -> Result<serde_json::Value> {
 // The controller distinguishes a missed probe from the expected interruption.
 pub(super) fn interrupt(limit: usize) -> Result<()> {
     memory(limit)?;
+    #[cfg(target_os = "macos")]
+    heap::probe(limit)?;
     #[cfg(target_os = "linux")]
     {
         let mut allocation = Vec::<u8>::new();
