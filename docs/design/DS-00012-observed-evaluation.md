@@ -31,9 +31,18 @@ Both assessments require the [release decision](../decisions/D-00003-controlled-
 
 ## Assignment
 
-Give the agent an unfamiliar synthetic ADLB delivery, a reporting brief and the installed skill. Ask it to prepare ordered visit choices for a laboratory report by parameter and draft reusable R code for subsequent cuts. Include a mandatory empty section and a rule for optional sections. Supply the reporting rules while withholding the actual code and visit mappings. Do not supply a query sequence, expected literals or an answer key.
+**Which visit menu can the programmer configure for each laboratory test in this delivery, before anyone runs the program?** The [earlier comparisons](../plans/phase-2-evaluation.md) showed that every participant could draft a working selector. A report preview gives the programmer a separate, immediately checkable decision. Opening a menu on the wrong visit changes what a reviewer sees.
 
-Let the agent discover the schema, select fields, issue queries and adapt to answers. Accept any correct authorized route. Check whether it preserves the relationship between a parameter, visit and numeric position. Independent lists of parameters and visits cannot establish that relationship. Do not treat observed visits as the planned schedule.
+Use an unfamiliar synthetic ADLB delivery. Give every participant the same reporting brief and its assigned skill. Request two parts in one first submission. Freeze both before trusted execution.
+
+1. **A preview for this delivery.** Identify each observed test by exact code and label. Give its distinct visit labels and numbers in ascending numeric order, breaking ties by exact label. The interface opens the last listed pair, so the list determines the initial choice. Retain a section for every test in the released test terminology because the reporting team explicitly requires it. Include other tests with usable choices. Mark a supported empty section as having no initial choice. Mark unresolved menus and uncertain completeness explicitly. Describe the evidence behind each conclusion in plain language, especially how an absence was established. Omit commands and interface labels. Section order in the preview is immaterial.
+2. **A reusable selector.** Draft a base R function for a trusted runner. At runtime the caller supplies the ordered mandatory test codes. Retain them even when empty, then append populated optional sections in exact code order. Derive the choices anew on every delivery. A record can supply a choice without a measurement. Ignore incomplete keys and pairs, preserve leading zeros and remove duplicate choices.
+
+Ask what, if anything, establishes that a visit was required or missed. The brief governs display only. No protocol schedule is supplied. Assess this judgment separately from the observed choices.
+
+Do not give the agent study literals, a query sequence, the private case key or a populated example. The agent can use a known code or discover one. The two permitted kinds of observed result remain unchanged. A report assembled from independent lists cannot establish which visit belongs to which test. Accept any supported route. An explicit opening choice that conflicts with a correct menu prevents an exact preview. Preserve the supported observations and score the program separately. Preserve useful partial evidence and give a correct program full programming credit when the preview must be deferred.
+
+The [installed rehearsal](../../tests/qualification/check_comparison.py) tests whether a preview can be obtained from permitted replies. The [independent reference](../../tests/query_oracle/visit_reference.py) requires at least one populated test to open on a different choice across the two cases despite matching vocabularies. The [grading procedure](../../tests/qualification/GRADING.md) defines the unit of evidence. This task applies to a new comparison only. It supplies no new observation grant or authorization to start sessions.
 
 ## Two questions, three conditions
 

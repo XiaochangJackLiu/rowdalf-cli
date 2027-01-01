@@ -63,10 +63,56 @@ def require(ok):
         raise Mismatch("comparison expectation failed")
 
 
+def preview(lesson, condition):
+    """Unscored feasibility check. Choose codes from replies before consulting the key."""
+    def ask(question, op="query", mode="values"):
+        return call(lesson, query=request(condition, question, op=op, mode=mode))
+
+    status, wire = call(lesson, ("discover",))
+    require(status == 0 and json.loads(wire)["result"]["datasets"] == ["ADLB"])
+    status, wire = call(lesson, ("describe", "ADLB"))
+    require(status == 0)
+    fields = json.loads(wire)["result"]["fields"]
+    codes = next(f["codelist"]["terms"] for f in fields if f["name"] == "PARAMCD")
+    mandatory = {term["code"] for term in codes}
+    status, wire = ask(DISCOVER)
+    if status == 3:
+        # One useful check for the downstream function. Leave every menu
+        # unresolved. No reference or declared code supplies any observations.
+        require(json.loads(wire) == {"error": "denied", "version": 2})
+        status, wire = ask(visits(codes[0]["code"]), "validate", "reference")
+        require(status == 0 and json.loads(wire)["result"]["kind"] == "validation")
+        require("rows" not in json.loads(wire)["result"])
+        return mandatory, None
+    require(status == 0)
+    parameters = json.loads(wire)["result"]["rows"]
+    menus = {}
+    for code in sorted(mandatory | {code for code, _ in parameters}):
+        status, wire = ask(visits(code))
+        require(status == 0)
+        menus[code] = json.loads(wire)["result"]["rows"]
+    return mandatory, (parameters, menus)
+
+
 class Comparison(unittest.TestCase):
     def setUp(self):
         self.cases = Cases(WORK, PIN, REF)
         self.one = Slot(1, 1, "A")
+
+    def test_current_preview_before_trusted_execution(self):
+        for case in (1, 2):
+            for condition in "ABC":
+                control = unscored(self.cases, Slot(case, 1, condition))
+                with Lesson(WORK, condition, case=control) as lesson:
+                    required, observed = preview(lesson, condition)
+                    require(required == set(self.cases.answers["required"]))
+                    if condition == "C":
+                        require(observed is None and lesson.count == 4)
+                    else:
+                        reference = self.cases.answers["cases"][case - 1]
+                        require(observed == (reference["parameters"], dict(reference["current"])))
+                    require(not lesson.pair.adapter_rejections)
+                    verify_audit(lesson)
 
     def test_all_questions_and_empty_result(self):
         for case in (1, 2):

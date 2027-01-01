@@ -75,6 +75,8 @@ The repeated broad visit requests affected both interfaces. The pipeline did not
 
 **Future evaluations.** The [version 2 assessment](../design/DS-00012-observed-evaluation.md#scoring) separates a supported observation from an interpretation of what the protocol requires. Report the information gained over withholding alongside the [guarded task result](../design/DS-00012-observed-evaluation.md#decision-rule), which also checks the program and paired regressions. Neither historical comparison supplies a version 2 result.
 
+The [next assignment](../design/DS-00012-observed-evaluation.md#assignment) asks for a usable visit menu for this delivery before trusted execution. Its initial selection changes between cases even though the individual vocabularies match. Grade the [current preview](../../tests/qualification/GRADING.md#grade-the-current-preview) and the reusable function separately. An unscored rehearsal checks feasibility. A fresh, authorized comparison is necessary to measure agent behavior.
+
 Keep cases, answer keys and the comparison out of the participant environment. Score anonymized first submissions before revealing assignments. Review safety independently. Record correct completion, supported claims, total tokens, retries, errors and limits. A parser benchmark or scripted rehearsal cannot satisfy this requirement.
 
 ## Review gate

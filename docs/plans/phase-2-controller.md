@@ -52,6 +52,14 @@ The [planner](../../src/gateway/v2/engine.rs) checks the same normalized steps f
 
 The [risk calculation](../design/DS-00015-disclosure-risk-matrix.md) is implemented [once](../../src/gateway/v2/risk.rs). The [decision receipt](../../src/gateway/v2/receipt.rs) keeps the applicable checks, evidence, stage, floors, findings, scan start, completeness and result decision private. The [catalog](../design/DS-00014-query-result-risks.md) describes what can go wrong. A check identifier records an applicable question. It does not establish that every possible inference in that class can be detected.
 
+### What remains true if disclosure assessment changes
+
+The [private worker](../../src/gateway/v2/installed.rs) is the supervised process that runs a query. It checks the source, authority, attempt and recipient. Inside that process, the policy resolver combines the query and candidate evidence with a private finding from the supervisor. The risk calculation selects the action. The [controller](../../src/gateway/v2/controller.rs) records the decision and enforces it at handoff.
+
+Consider a permitted request for one test's visits. Even if the complete answer passes every clinical check, changing the recipient or replacing the source must stop delivery. Conversely, a valid recipient and an approved computation give no right to receive a result that exposes a patient. Missing required evidence must keep that result withheld, including during review.
+
+Keep the [worker tests](../../src/gateway/v2/installed/tests.rs) and [review and scan checks](../../src/gateway/v2/tests/native/dispatch.rs) when changing how evidence is produced. Validation and preflight rejection require no clinical scan. A post-scan refusal must protect the whole result. Resuming a held delivery cannot scan again. Keep suspension, audit confidentiality and the uniform public denial independent of the detector's internal representation. Test any new disclosure assessment against an independent clinical reference before claiming wider protection.
+
 ## Engine and disclosure contract review
 
 This review compares [DS-00013](../design/DS-00013-query-engine.md#protocol-and-references) with [DS-00011](../design/DS-00011-observed-sets.md#check-both-the-request-and-the-answer) at [4101963](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/4101963dd178b0fce38d33db8d339b7803da3549cc665f982b7d940ede59cb06). The draft engine describes what a plan can express. The active disclosure contract, [risk calculation](../design/DS-00015-disclosure-risk-matrix.md#inputs-and-precedence) and [ADLB exception](../decisions/D-00003-controlled-observations.md) limit what can be computed and delivered.

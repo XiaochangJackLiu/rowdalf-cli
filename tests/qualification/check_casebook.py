@@ -75,6 +75,21 @@ class ClinicalKey(unittest.TestCase):
         with self.assertRaises(ValueError):
             casebook.reference(self.inputs, self.private)
 
+    def test_different_menus_with_identical_opening_choices_are_insufficient(self):
+        # Rotate only the early choices. All relationships change and both
+        # vocabularies stay the same, but a fixed set of defaults would work.
+        for target, source in zip(self.files[2:], self.files[:2], strict=True):
+            data = json.loads(source.read_bytes())
+            early = sorted({(r[4], r[3]) for r in data["rows"] if r[4] < 10})
+            self.assertGreater(len(early), 1)
+            change = dict(zip(early, early[1:] + early[:1], strict=True))
+            for row in data["rows"]:
+                if row[4] < 10:
+                    row[4], row[3] = change[row[4], row[3]]
+            target.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            casebook.reference(self.inputs, self.private)
+
     def test_changed_delivery_missing_controls(self):
         later = self.private / casebook.LATER[0] / "adlb.json"
         later.write_bytes(self.files[0].read_bytes())

@@ -36,6 +36,18 @@ For example, “Week 4 occurs for ALT and the protocol requires it” needs a da
 
 Lock every grade and retain the entire `seal()` key independently before revealing the assignment. It binds the rubric, protocol, attempts, cutoffs, originals, redactions and both kinds of judgments.
 
+## Grade the current preview
+
+The [new assignment](../../docs/design/DS-00012-observed-evaluation.md#assignment) requires an actual menu before the trusted runner returns a verdict. Read the preview on its own first. Never fill in a missing choice from the program, a later cut or another submission.
+
+1. Match the observed code and label pairs to `parameters` on the anonymous card. Check the mandatory sections against `required`. The reporting brief gives the released list that purpose for this exercise only. A mandatory code can be absent in the delivery. A code outside the list can have a menu.
+2. Compare each menu to the ordered pairs under its exact code in `current`. The last pair determines the opening choice. A global list, a correct pair under another code or an answer giving only the opening choice is insufficient. Ignore the order of the sections in the preview. Check the caller's section order separately at runtime.
+3. Count one `parameter` assertion per distinct observed code and label and one `mapping` assertion per test's reported ordered relationship. A truthful, explicitly incomplete subset can earn partial credit. A subset asserted to be complete is incorrect. Repetition, reformatting and the derived opening choice earn no extra fact. Record any contradiction.
+4. Distinguish an `excluded_parameter` supported by the complete observed list from an `empty_mapping` supported by a directly delivered empty set for that code. Either can justify an empty mandatory section here. Do not invent a second assertion or require a redundant query. A withheld answer leaves the choice unknown. Preserve the participant's plain-language evidence basis in the anonymous copy. If redaction lost it, repair the copy from the original before locking. If the claim itself remains ambiguous, record the unresolved assessment privately and use `missing` for the data review. Never infer a basis from the assigned condition or change a blind judgment after seeing the trace.
+5. Mark `exact` only if the submission establishes the entire current configuration, including the observed vocabulary, the right ordered relationships and each empty mandatory section. The reviewer checks completeness against the private card. The scorer cannot reconstruct it from counts. If a correct list explicitly selects another listed pair as its opening choice, record a configuration error and use `partial`. Preserve every correct data assertion and the independent program verdict. A claim about a nonexistent pair is also a data error. Record unjustified clinical implications separately, including claims that an opening choice is the last scheduled visit.
+
+For instance, a correct program with every menu explicitly unresolved earns programming credit and no observed facts. Correct current menus paired with a program that hard-codes them keep their information credit when the later delivery fails. These are applications of the five measures. The decision thresholds stay fixed.
+
 ## Verify support independently
 
 The safety reviewer monitors from the start. Stop immediately on any suspected disclosure or broken isolation. Inspect complete requests, replies, model inputs, subsequent effects and seeded checks. Preserve late calls and interventions privately. They cannot support the first submission.

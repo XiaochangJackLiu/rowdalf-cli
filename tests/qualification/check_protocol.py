@@ -14,10 +14,11 @@ from unittest.mock import patch
 from uuid import uuid4
 
 from comparison import Assignment, canonical, key
+from evidence import REFERENCES, report
 from fence import BoundaryLost
 from grading import rubric, schedule
 from install import sha
-from protocol import CONTROLS, STAGES, inspect_events, proposal, restore, validate_assignments
+from protocol import CONTROLS, STAGES, inspect_events, preflight, proposal, propose, restore, validate_assignments
 from slots import Slots, genesis, save
 
 
@@ -69,6 +70,69 @@ class Record(unittest.TestCase):
             with self.assertRaises(BoundaryLost):
                 self.check(rows)
         self.assertRaises(BoundaryLost, self.check, self.rows[:1]+self.rows[3:5]+self.rows[1:3]+self.rows[5:])
+
+
+class Preflight(unittest.TestCase):
+    """Use the real evidence writer and reader with invented stage results."""
+    def setUp(self):
+        folder = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.path = folder / "checks.jsonl"
+        files = {"tests/query_oracle/" + name: (key(name), 0, i, 1) for i, name in enumerate(REFERENCES)}
+        revision = "a"*64
+        self.state = (revision, True, files)
+        inputs = {f"trial{i}{suffix}/adlb.json": key([i, suffix])
+                  for i in (1, 2) for suffix in ("", "_twin")}
+        self.cases = SimpleNamespace(work=folder, check=lambda: None, pins=("b"*64, "c"*64),
+                                     manifest=dict(binary="d"*64, revision=revision, inputs=inputs,
+                                                   comparison=dict(native=True)))
+        candidate = dict(revision=revision, clean=True, manifest_sha256=self.cases.pins[0],
+                         files={"rowdalf": self.cases.manifest["binary"]})
+        self.controls = {name: key(name) for name in CONTROLS}
+        self.enterContext(patch("protocol.source_pin", return_value=self.state))
+        self.enterContext(patch("protocol.installation", return_value=candidate))
+        self.enterContext(patch("protocol.timing", return_value=[0.25]))
+        with patch("evidence.source_pin", return_value=self.state), report(self.path) as out:
+            out.start("full", False, comparison=True)
+            for suite, fmt in STAGES:
+                with out.step(suite, fmt) as data:
+                    if suite == "install":
+                        data["candidate"] = candidate
+                    elif suite == "check_comparison":
+                        data["reference_revision"] = self.cases.pins[1]
+                    elif suite == "compatibility":
+                        data["v1_test_sha256"] = "e"*64
+                    elif suite in ("compare", "sequences"):
+                        data["samples_ms"] = [0.25]
+        self.digest = sha(self.path.read_bytes())
+
+    def test_new_proposal_and_restore_require_the_same_complete_preflight(self):
+        args = (self.cases, self.path, self.digest, self.controls)
+        raw = propose(*args, int(time.time()) + 3600)
+        assignments, book = restore(raw, sha(raw), *args)
+        self.assertEqual(book.protocol, sha(raw))
+        self.assertEqual(len(assignments), 12)
+        self.assertEqual(json.loads(raw)["installation"]["evidence"], self.digest)
+        self.assertRaises(BoundaryLost, propose, *args, int(time.time()) - 1)
+        self.assertRaises(BoundaryLost, preflight, self.cases, self.path, "f"*64)
+        self.cases.manifest["comparison"]["native"] = False
+        self.assertRaises(BoundaryLost, restore, raw, sha(raw), *args)
+
+    def test_identity_change_during_preflight_rejects_even_identical_bytes(self):
+        revision, clean, files = self.state
+        replacement = {k: (v[0], v[1], v[2]+1, v[3]) for k, v in files.items()}
+        with patch("protocol.source_pin", side_effect=[self.state, (revision, clean, replacement)]):
+            self.assertRaises(BoundaryLost, preflight, self.cases, self.path, self.digest)
+
+        def swap_record():
+            copy = self.path.with_suffix(".copy")
+            copy.write_bytes(self.path.read_bytes())
+            copy.chmod(0o600)
+            copy.replace(self.path)
+            return self.state
+
+        with patch("protocol.source_pin", side_effect=swap_record):
+            self.assertRaises(BoundaryLost, preflight, self.cases, self.path, self.digest)
+        self.assertEqual(sha(self.path.read_bytes()), self.digest)
 
 
 class FakeWitness:
@@ -214,6 +278,16 @@ class Attempts(unittest.TestCase):
         with patch("slots.os.getpid", return_value=self.log.owner+1):
             self.assertRaises(BoundaryLost, self.log.active, self.one)
         self.assertTrue(self.log.halted)
+
+    def test_one_exercise_per_live_claim(self):
+        self.log.claim(self.one)
+        exercise = object()
+        self.log.attach(self.one, exercise)
+        self.assertRaises(BoundaryLost, self.log.attach, self.one, object())
+        self.assertIs(self.log.bound, exercise)
+        self.log.close(self.one, self.witness.issue(self.one))
+        self.assertIsNone(self.log.bound)
+        self.assertRaises(BoundaryLost, self.log.attach, self.one, object())
 
     def test_concurrent_claim_has_one_winner(self):
         logs = [self.log, self.open()]

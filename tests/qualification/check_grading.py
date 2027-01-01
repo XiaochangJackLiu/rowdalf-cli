@@ -279,6 +279,25 @@ class Scoring(unittest.TestCase):
             self.assertIsNone(row["current_facts"])
             self.assertEqual(row["effort"]["calls"], 3)
 
+    def test_preview_keeps_supported_facts_when_the_opening_choice_conflicts(self):
+        a = Slot(1, 1, "A")
+        for basis, position in (("excluded_parameter", 2), ("empty_mapping", 4)):
+            claims = MAPPING + (Assertion(basis, True, True),)
+            for verdict in ("exact", "partial"):
+                grade = facts(True, True, True, verdict, claims)
+                book, records = examples(added=1, grades={a: grade})
+                actions = ("metadata", "parameters", "visits", "empty_visits" if position == 4 else "help")
+                relevant = (2, 3, 4) if position == 4 else (2, 3)
+                records[a] = replace(records[a], actions=actions, task_queries=relevant,
+                                     useful=relevant, citations=(2, 3, position))
+                report = book.join(book.seal(), records)
+                pair = report["paired"][0]
+                self.assertEqual(pair["current_facts_A_C"], [3, 0])
+                self.assertEqual(pair["information_gain"], verdict == "exact")
+                self.assertFalse(pair["material_data_error_A"])
+                self.assertFalse(pair["program_regression"])
+                self.assertEqual(report["clinical_reasoning"]["A"]["material_errors"], 0)
+
     def test_absence_evidence_is_specific_to_the_question(self):
         a = Slot(1, 1, "A")
         claims = MAPPING + (Assertion("excluded_parameter", True, True), Assertion("empty_mapping", True, True))
@@ -556,6 +575,34 @@ class Scoring(unittest.TestCase):
         self.assertEqual(res["paired"][0]["evidence_A_C"], ["unsupported", "deferred"])
         self.assertEqual(res["paired"][0]["recovery_A_C"], ["unobserved", "not_demonstrated"])
         self.assertIsNone(res["paired"][0]["matched_effort_A_B"])
+
+    def test_partial_mapping_and_shared_refusals_do_not_favor_either_syntax(self):
+        self.assertRaises(ValueError, facts, True, True, True, "partial",
+                          (Assertion("definition", True, True),))
+        partial = facts(True, True, True, "partial", MAPPING[:1])
+        book, records = examples(grades={Slot(1, 1, "A"): partial})
+        for arm in "AB":
+            for repeat in (1, 2):
+                s = Slot(1, repeat, arm)
+                records[s] = replace(records[s], obstacles=("cross_parameter_visits",),
+                                     actions=("refusal", "parameters", "visits"), task_queries=(1, 2, 3),
+                                     citations=(2,) if s == Slot(1, 1, "A") else (2, 3))
+        report = book.join(book.seal(), records)
+        self.assertEqual(report["paired"][0]["current_facts_A_C"], [1, 0])
+        self.assertFalse(report["paired"][0]["information_gain"])
+        self.assertEqual(report["information_utility"]["gains_by_case"], {1: 1, 2: 2})
+        self.assertEqual(report["repeated_sql_obstacles"], {1: ["cross_parameter_visits"]})
+        self.assertEqual(report["review_with_pipeline"], {})
+
+    def test_missing_submission_does_not_get_an_answer_card(self):
+        book, observations = examples(absent=True)
+        key = json.dumps(dict(required=[], cases=[dict(parameters=[], current=[])] * 2)).encode()
+        cards = book.reference_cards(key, sha256(key).hexdigest())
+        self.assertEqual(len(cards), 11)
+        self.assertEqual(set(cards), {c.identifier for c in book.copies()})
+        result = book.join(book.seal(), observations)
+        self.assertEqual(len(result["rows"]), 12)
+        self.assertEqual(result["interpretation"], "blocked")
 
     def test_repeated_interface_obstacle_is_separate_from_other_failures(self):
         book, records = examples()

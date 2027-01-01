@@ -75,6 +75,8 @@ Suppose the report only needs ALT. Asking for all visit pairs across all tests, 
 
 The ALT question above asks for one relationship and orders its visits by number. With permission to see the pairs, use the complete response. With permission only to compute, validate the narrower plan or keep a reference for later work. Tell the programmer that the current choices remain unknown. The [recovery test](../../tests/qualification/tutorial.py) exercises both outcomes against the installed worker.
 
+When a question is denied, first identify the fact still needed. A list of every visit cannot tell the analyst which menu belongs to ALT. If the analyst already supplied ALT, the single-test question is a useful starting point. If the code is unknown, a code and label together can identify a test. A denied request for one field does not predict permission for a meaningful pair. A syntax or type hint can guide a correction. A denial gives no private reason. Stop when further calls would only repeat the same question or probe guesses.
+
 ## 5. Recover when the cut changes
 
 Replacing the member in place stops the exercise. Keep the original history and discard any unsent reply. Do not copy handles to another cut, reset the ledger or silently retry. A new authorized exercise starts with fresh discovery. The rehearsal uses a separate synthetic principal and audience for the second cut, with a common study family.
@@ -86,6 +88,8 @@ Replacing the member in place stops the exercise. Keep the original history and 
 | ZX | Week 4 | Week 2 |
 
 The two cuts have identical individual code lists and visit lists. Only the filtered relationship identifies the right selector. A downstream [base R function](../../tests/qualification/visit-choices.R) derives each selector again at runtime. The [trusted check](../../tests/qualification/check-program.cjs) tests both cuts, duplicates, incomplete choices, exact codes and numeric ordering. Keep execution and populated results in the trusted environment.
+
+Suppose the reporting team wants the menu to open on its final listed pair. The original ZX menu opens on Week 4. After a fresh authorized check on the changed cut it opens on Week 2. AST has a required section with no selection. If the relationship was withheld, leave the selection unresolved. A generic program can still be drafted in all three situations.
 
 ## 6. Explain what makes something required
 

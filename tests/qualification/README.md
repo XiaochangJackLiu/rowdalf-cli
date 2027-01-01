@@ -17,6 +17,8 @@ Add `--comparison` to the short or full run to rehearse both [comparison questio
 
 The [installed checks](check_comparison.py) require the exact manifest, a separately pinned reference, explicit findings, the assigned policy, the recipient and one use of each replica. A practice route must refuse a comparison member even if the caller supplies a path object. Both interfaces and the withheld condition run in both replica orders. A comparison failure stops the exercise. The disposable witness has no authority over a live session. No participant, endpoint or charge is involved. Never use a hosted run for scoring.
 
+The [preview exercise](../../docs/design/DS-00012-observed-evaluation.md#assignment) builds the menus from the replies available in the exercise, then compares them with the independent key. The opening choice must change for at least one test between cases. The withheld route validates a narrower request and leaves the menus unresolved. This scripted path demonstrates feasibility only. An agent may choose any authorized sequence. See [how to assess a preview](GRADING.md#grade-the-current-preview).
+
 ## Check the prospective scoring rule
 
 The [grading rehearsal](GRADING.md) runs in the normal suite. For an optional [exhaustive comparison](check_grading_matrix.py) of the four matched SQL pairs, run

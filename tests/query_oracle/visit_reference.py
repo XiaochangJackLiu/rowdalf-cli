@@ -103,6 +103,10 @@ def derive(payload):
     check(vocabularies[0] == vocabularies[1])
     for code in vocabularies[0][0]:
         check({t for t in relations[0] if t[0] == code} != {t for t in relations[1] if t[0] == code})
+    # The preview opens each populated menu on its final ordered pair.
+    # At least one opening selection must depend on the assigned delivery.
+    first, second = (dict(case["current"]) for case in cases)
+    check(any(first[code][-1] != second[code][-1] for code in vocabularies[0][0]))
     check(cases[0]["changed"] != cases[1]["changed"])
     return dict(required=required, cases=cases)
 
