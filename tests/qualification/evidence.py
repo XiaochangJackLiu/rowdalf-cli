@@ -27,7 +27,7 @@ def failures(suite, exc):
     if isinstance(exc, KeyboardInterrupt):
         return ["interrupted"]
     if isinstance(exc, subprocess.CalledProcessError) and suite in (
-            "check_paired", "check_comparison", "tutorial", "worked_example"):
+            "check_paired", "check_comparison", "check_session", "tutorial", "worked_example"):
         if exc.returncode in (81, 82, 83):
             flags = exc.returncode - 80
             return [kind for mask, kind in ((1, "reference_gap"), (2, "discrepancy")) if flags & mask]

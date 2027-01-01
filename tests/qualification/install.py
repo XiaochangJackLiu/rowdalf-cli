@@ -67,6 +67,17 @@ def build(work, *, native=True, release=False, comparison=False):
     env = dict(os.environ, ROWDALF_PREFLIGHT_SUPERVISOR=issuer,
                ROWDALF_PREFLIGHT_REVIEWER=reviewer,
                ROWDALF_PREFLIGHT_INPUTS=",".join(sorted(set(hashes.values()))))
+    for name in ("ROWDALF_ASSESSMENT_SUPERVISOR", "ROWDALF_ASSESSMENT_MEMBERS"):
+        env.pop(name, None)
+    if comparison:
+        from worker import PROFILE
+        session = public_key(keys / "assessment.pem")
+        assert session not in (issuer, reviewer)
+        selected = [hashes[name + "/adlb.json"] for pair in casebook.MEMBERS for name in pair]
+        assert len(set(selected)) == 4
+        book.update(assessment=session, profile=digest(PROFILE))
+        env.update(ROWDALF_ASSESSMENT_SUPERVISOR=session,
+                   ROWDALF_ASSESSMENT_MEMBERS=",".join(sorted(selected)))
     target = work / "build"
     target_dir = target / ("release" if release else "debug")
     command = ["cargo", "build", "--locked", "--offline", "--bin", "rowdalf",

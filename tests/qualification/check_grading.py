@@ -2,6 +2,7 @@
 from collections import Counter
 from dataclasses import asdict, replace
 from hashlib import sha256
+import json
 import unittest
 
 from grading import Assertion, Grade, Observation, Slot, Submissions, Usage, schedule
@@ -40,6 +41,25 @@ def examples(*, unblind=False, absent=False, added=0, identical=False, grades=No
 
 
 class Scoring(unittest.TestCase):
+    def test_blinded_reference_lookup_uses_the_right_case_without_the_assignment(self):
+        ledger = Submissions(schedule())
+        cases = [dict(parameters=["X"], current=[["X", [label]]], changed="never-export")
+                 for label in ("first", "second")]
+        key = json.dumps(dict(required=["X"], cases=cases)).encode()
+        expected = {}
+        for i, s in enumerate(ledger.slots):
+            claim = f"finding {i}"
+            ledger.capture(s, b"original", calls=1)
+            ledger.redact(s, b"original", "draft", claim)
+            expected[claim] = cases[s.case-1]["current"]
+        self.assertRaises(ValueError, ledger.reference_cards, key, "0"*64)
+        cards = ledger.reference_cards(key, sha256(key).hexdigest())
+        self.assertEqual(len(cards), 12)
+        for copy in ledger.copies():
+            self.assertEqual(cards[copy.identifier], dict(required=["X"], parameters=["X"],
+                                                          current=expected[copy.claims]))
+        self.assertTrue(set(cards).isdisjoint(ledger.attempt(s) for s in ledger.slots))
+
     def test_counterbalance_and_reversal(self):
         for _ in range(100):
             slots = schedule()

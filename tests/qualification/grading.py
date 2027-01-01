@@ -11,7 +11,7 @@ from itertools import permutations, product
 import json
 import re
 from secrets import SystemRandom
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 
 def require(valid):
@@ -31,7 +31,7 @@ class Slot:
 
     def __post_init__(self):
         require(all(type(v) is int and v in (1, 2) for v in (self.case, self.repeat)))
-        require(self.condition in ("A", "B", "C"))
+        require(type(self.condition) is str and self.condition in ("A", "B", "C"))
 
     @property
     def reverse(self):
@@ -116,7 +116,7 @@ class Grade:
 class Submissions:
     """A first-submission ledger for one rehearsal. No answer-bearing exports."""
 
-    def __init__(self, slots):
+    def __init__(self, slots, *, attempts=None):
         self.slots = tuple(slots)
         require(len(self.slots) == 12 and len(set(self.slots)) == 12)
         for index in range(0, 12, 3):
@@ -125,7 +125,11 @@ class Submissions:
                         for s in triplet))
         for position in range(3):
             require({s.condition for s in self.slots[position::3]} == set("ABC"))
-        self._attempts = {s: str(uuid4()) for s in self.slots}
+        if attempts is None:
+            attempts = {s: str(uuid4()) for s in self.slots}
+        require(type(attempts) is dict and set(attempts) == set(self.slots))
+        require(all(type(a) is str and str(UUID(a)) == a and UUID(a).version == 4 for a in attempts.values()))
+        self._attempts = dict(attempts)
         require(len(set(self._attempts.values())) == len(self.slots))
         self._originals = {}
         self._cutoffs = {}
@@ -168,6 +172,22 @@ class Submissions:
         require(len({c.identifier for c in copies}) == len(copies))
         SystemRandom().shuffle(copies)
         return tuple(copies)
+
+    def reference_cards(self, clinical_key, expected_digest):
+        """For a trusted blind checker only. No attempt map or later-cut answers."""
+        require(type(clinical_key) is bytes and sha256(clinical_key).hexdigest() == expected_digest)
+        values = json.loads(clinical_key)
+        require(len(values["cases"]) == 2)
+        cards = {}
+        for slot, (_, copy) in self._items.items():
+            if copy is None:
+                continue
+            case = values["cases"][slot.case-1]
+            cards[copy.identifier] = dict(required=values["required"],
+                                          parameters=case["parameters"], current=case["current"])
+        # Use the copy's random ID as a lookup. Never expose insertion order
+        # from the private slot table or share an object between copies.
+        return {c.identifier: json.loads(json.dumps(cards[c.identifier])) for c in self.copies()}
 
     def grade(self, identifier, grade):
         require(self._sealed is None and identifier not in self._grades and type(grade) is Grade)

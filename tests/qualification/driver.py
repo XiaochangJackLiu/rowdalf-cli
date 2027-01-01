@@ -91,7 +91,7 @@ class Audience:
         assert self.dataset in ("adlb", "adae")
         input_name = f"{variant}/{self.dataset}.{suffix}"
         assert input_name in manifest["inputs"]
-        self.comparison = comparison
+        self.comparison = self._original_comparison = comparison
         from casebook import MEMBERS
         protected = {f"{name}/adlb.json" for pair in MEMBERS for name in pair}
         if comparison is None:
@@ -99,8 +99,8 @@ class Audience:
             assert manifest["inputs"][input_name] not in {
                 manifest["inputs"][name] for name in protected.intersection(manifest["inputs"])}
         else:
-            from comparison import Preflight
-            assert "comparison" in manifest and type(comparison) is Preflight
+            from comparison import Preflight, Supervised
+            assert "comparison" in manifest and type(comparison) in (Preflight, Supervised)
             assert input_name in protected and variant in MEMBERS[comparison.assignment.slot.case-1]
             assert work == comparison.cases.work and policy == comparison.assignment.policy()
             comparison.reserve(self, variant)
@@ -259,8 +259,23 @@ class Audience:
         data = request if isinstance(request, str) else encode(request)
         return self.worker(data, self.ticket(data), **options)
 
+    def _supervised(self, deployment):
+        from comparison import Supervised
+        supervised = type(self._original_comparison) is Supervised
+        try:
+            assert self.comparison is self._original_comparison
+            assert ("assessment" in deployment) == supervised
+            if supervised:
+                self.comparison.verify_study(self, deployment)
+            return supervised
+        except BaseException:
+            if supervised:
+                self._original_comparison.slots.halted = True
+            raise
+
     def worker(self, data, ticket, *, review=None, interrupt=False, finding=None, fault=None,
                operation=None, test_binding=None, expected_summary=None, allocation_abort=False):
+        self._supervised(self.deployment)
         if allocation_abort:
             assert (sys.platform == "darwin" and interrupt and data is not None
                     and ticket is not None and self.comparison is None)
@@ -327,7 +342,15 @@ class Audience:
         session = ""
         nonces = set()
         workspace = call["deployment"]["binding"]["workspace"]
-        with subprocess.Popen([self.binary, "--workspace", workspace], stdin=child,
+        supervised = self._supervised(call["deployment"])
+        flag = "--assessment-workspace" if supervised else "--workspace"
+        domain = "rowdalf.assessment.v1" if supervised else "rowdalf.private.v1"
+        prefix = []
+        if self.comparison is not None and sys.platform == "darwin":
+            from worker import sandbox
+            profile = self.comparison.cases.manifest["comparison"]["profile"]
+            prefix = sandbox(self.binary, self.root, self.workspace, profile)
+        with subprocess.Popen([*prefix, self.binary, flag, workspace], stdin=child,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               cwd=self.work / "installed", env={"LANG": "C"}) as proc, watchdog(proc, deadline):
             child.close()
@@ -379,7 +402,7 @@ class Audience:
                                 assert buf == DENIED
                             result = event["status"], buf
                             continue
-                        assert event["domain"] == "rowdalf.private.v1"
+                        assert event["domain"] == domain
                         assert event["session"] == session
                         nonce = str(uuid.UUID(event["challenge"]))
                         assert nonce not in nonces

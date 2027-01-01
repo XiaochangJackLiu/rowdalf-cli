@@ -31,6 +31,8 @@ def rehearse(work, args, record):
         reference_pin = reference_revision()
         with record.step("check_casebook"):
             run("tests/qualification/check_casebook.py", "-v")
+        with record.step("check_protocol"):
+            run("tests/qualification/check_protocol.py", "-v")
     if not args.tutorial_only:
         for check in ("check_oracle", "check_adae", "check_reference"):
             with record.step(check):
@@ -51,6 +53,9 @@ def rehearse(work, args, record):
             run("tests/qualification/check_comparison.py", work, candidate["manifest_sha256"],
                 reference_pin, "-v")
             data["reference_revision"] = reference_pin
+        with record.step("check_session"):
+            run("tests/qualification/check_session.py", work, candidate["manifest_sha256"],
+                reference_pin, "-v")
         with record.step("compatibility") as data:
             import compatibility
             data["v1_test_sha256"] = compatibility.check(work)

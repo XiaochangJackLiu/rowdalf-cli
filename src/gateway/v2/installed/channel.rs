@@ -17,9 +17,12 @@ use std::{
 const SUPERVISOR: Option<&str> = option_env!("ROWDALF_PREFLIGHT_SUPERVISOR");
 const REVIEWER: Option<&str> = option_env!("ROWDALF_PREFLIGHT_REVIEWER");
 const INPUTS: Option<&str> = option_env!("ROWDALF_PREFLIGHT_INPUTS");
+const ASSESSMENT: Option<&str> = option_env!("ROWDALF_ASSESSMENT_SUPERVISOR");
+const MEMBERS: Option<&str> = option_env!("ROWDALF_ASSESSMENT_MEMBERS");
 
-pub(super) fn admitted(digest: &str) -> bool {
-    digest.len() == 64 && INPUTS.is_some_and(|s| s.split(',').any(|d| d == digest))
+pub(super) fn admitted(digest: &str, assessment: bool) -> bool {
+    let listed = |list: Option<&str>| list.is_some_and(|s| s.split(',').any(|d| d == digest));
+    digest.len() == 64 && listed(INPUTS) && (!assessment || listed(MEMBERS))
 }
 
 fn unhex<const N: usize>(text: &str) -> Result<[u8; N]> {
@@ -55,17 +58,27 @@ pub(super) struct Channel {
     socket: BufReader<UnixStream>,
     issuer: [u8; 32],
     reviewer: [u8; 32],
+    domain: &'static str,
     session: String,
     state: Option<PathBuf>,
 }
 
 impl Channel {
-    pub fn connect() -> Result<Self> {
-        let issuer = unhex(SUPERVISOR.ok_or(Failure::Denied)?)?;
+    pub fn connect(assessment: bool) -> Result<Self> {
+        let rehearsal = unhex(SUPERVISOR.ok_or(Failure::Denied)?)?;
         let reviewer = unhex(REVIEWER.ok_or(Failure::Denied)?)?;
-        if issuer == reviewer || INPUTS.is_none() {
+        if rehearsal == reviewer || INPUTS.is_none() {
             return Err(Failure::Denied);
         }
+        let (issuer, domain) = if assessment {
+            let operational = unhex(ASSESSMENT.ok_or(Failure::Denied)?)?;
+            if [rehearsal, reviewer].contains(&operational) || MEMBERS.is_none() {
+                return Err(Failure::Denied);
+            }
+            (operational, "rowdalf.assessment.v1")
+        } else {
+            (rehearsal, "rowdalf.private.v1")
+        };
         let fd = std::io::stdin().as_fd().try_clone_to_owned()?;
         let stream = UnixStream::from(fd);
         stream.peer_addr()?;
@@ -75,6 +88,7 @@ impl Channel {
             socket: BufReader::new(stream),
             issuer,
             reviewer,
+            domain,
             session: String::new(),
             state: None,
         })
@@ -109,7 +123,7 @@ impl Channel {
     }
 
     pub fn exchange<T: DeserializeOwned>(&mut self, command: Value) -> Result<T> {
-        let request = json!({"domain":"rowdalf.private.v1","challenge":uuid::Uuid::new_v4().to_string(),
+        let request = json!({"domain":self.domain,"challenge":uuid::Uuid::new_v4().to_string(),
             "session":self.session,"command":command});
         let mut bytes = request.to_string().into_bytes();
         bytes.push(b'\n');

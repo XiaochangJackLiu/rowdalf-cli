@@ -1,12 +1,12 @@
 # How the private query installation works
 
-**Engineering rehearsal on public synthetic fixtures.** The [release decision](../decisions/D-00003-controlled-observations.md) still requires separate deployment authority and independent preflight. The ordinary installed CLI, release installer and public skill remain on version 1. Neither a TOML edit nor a command-line flag can enable this exercise on the published binary.
+**Private engineering checks on synthetic fixtures.** The [release decision](../decisions/D-00003-controlled-observations.md) still requires separate deployment authority and independent preflight. The ordinary installed CLI, release installer and public skill remain on version 1. Neither a TOML edit nor a command-line flag can enable this exercise on the published binary.
 
 ## What gets installed
 
 The [ADLB tutorial](phase-2-tutorial.md) exercises the same installation on two public practice cuts. It shows what a model could receive after a successful decision. This rehearsal has no model recipient.
 
-Run the [rehearsal](../../tests/qualification/README.md) in a private temporary directory. The [installer](../../tests/qualification/install.py) builds a separate executable with two disposable public verification keys and the digests of the generated example files. Its manifest identifies the source commit, checkout state, inputs, binary and skill. A new installation has new keys and therefore a different executable digest. Keep the supervisor, signing material, reference answers, operational journal and protected decision history away from participants. A copy of this worker alone cannot serve queries.
+Run the [rehearsal](../../tests/qualification/README.md) in a private directory. The [installer](../../tests/qualification/install.py) builds a separate executable with two disposable public verification keys and the digests of the generated example files. A comparison build pins a third key for supervised sessions and restricts it to four freshly generated synthetic ADLB members. The two later deliveries belong only to the trusted program check. The manifest identifies the source commit, checkout state, inputs, binary and skill. A new installation has new keys and therefore a different executable digest. Keep the supervisor, signing material, reference answers, operational journal and protected decision history away from participants. A copy of this worker alone cannot serve queries.
 
 ```mermaid
 sequenceDiagram
@@ -37,6 +37,14 @@ The diagram summarizes the successful query path. A refusal before reservation h
 - **Clinical evidence.** The trusted assertion covers the allowed transcript class, role declarations, exposure and linkage checks, support guarantees, absence, review availability and prior releases. The test supervisor supplies these facts explicitly. It does not discover them from a standard, a variable name or a sample of data. An explicit empty inventory is valid only for a new isolated synthetic exercise. The separate ADAE control can bind an earlier complete term release. It cannot reconstruct unknown external disclosures.
 - **Recipient.** A transport submission has a fresh ID, exact request digest, conversation, recipient and deadline. The original connection must still exist. The authenticated conversation owns its handles. Reusing a submission ID cannot perform work again or retrieve an old response. Deliberately asking the same question with a new ID requires a new decision.
 - **Separation.** The supervisor and reviewer have different keys. The rehearsal runs both under the test account. It cannot certify an independent reviewer, authenticate a real SCE user, prevent a privileged controller from resetting both history and checkpoint, or control other copies of a study. Keep those deployments closed until the independent authority establishes the full audience, earlier disclosures and isolation.
+
+### Who can start a synthetic session
+
+For [Stage 1](../design/DS-00012-observed-evaluation.md#two-assessments), trust the operator to run the agreed procedure. An independent reviewer checks the exact installation, completed controls, policy, cases, recipient, permitted outcomes, schedule, limits and expiry. The reviewer retains a separate record of the expected history head and confirms each proposed transition. A missing or ambiguous confirmation stops the comparison. A reviewer who knows the assignments cannot grade the anonymized outcomes blind.
+
+The [controller](../../tests/qualification/slots.py) records one durable claim per position before launch. The [worker](../../src/gateway/v2/installed.rs) accepts only the assigned attempt and recipient under the separate supervisor key. It rejects rehearsal signatures, review exceptions and fault injection on that channel. On macOS the [comparison worker profile](../../tests/qualification/worker.sb) permits writes only to its own state and audit directories. Keep the participant in a separate sandbox. Neither can read the signing material, change the controller's checkpoint or authorize a new attempt.
+
+The [protocol tests](../../tests/qualification/check_protocol.py) and [installed channel tests](../../tests/qualification/check_session.py) simulate the reviewer. Their successful records cannot start a participant. The actual recipient controller must independently verify the reviewed setup and the current transition. The threat model excludes a malicious operator with administrative control of the machine. Testing that broader boundary belongs to Stage 2.
 
 ## How each decision is made
 

@@ -152,8 +152,8 @@ class Paired:
     """One isolated exercise, two protected histories, one checked response."""
 
     def __init__(self, work, condition, *, case="lesson", reverse=False, released=True):
-        from comparison import Preflight
-        self.comparison = case if type(case) is Preflight else None
+        from comparison import Preflight, Supervised
+        self.comparison = case if type(case) in (Preflight, Supervised) else None
         self.condition = condition
         if self.comparison is not None:
             variants = list(case.claim(work, condition, reverse, released))

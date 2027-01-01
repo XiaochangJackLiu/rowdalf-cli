@@ -103,6 +103,20 @@ struct Deployment {
     binding: Binding,
     assurance: Assurance,
     expires: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    assessment: Option<Assessment>,
+}
+
+// A private, supervised synthetic exercise. Its identity is included in
+// enrollment and every later authority check. The controller separately
+// verifies the independent operator record before signing a challenge.
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+struct Assessment {
+    protocol: String,
+    confirmation: String,
+    attempt: String,
+    recipient: String,
 }
 
 #[derive(Deserialize)]
@@ -131,6 +145,57 @@ struct Dispatch {
     allocation_abort: bool,
 }
 
+impl Dispatch {
+    fn check_assessment(&self, enabled: bool) -> Result<()> {
+        let Some(a) = &self.deployment.assessment else {
+            return if enabled {
+                Err(Failure::Denied)
+            } else {
+                Ok(())
+            };
+        };
+        let digest = |s: &str| {
+            s.len() == 64
+                && s.bytes()
+                    .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+                && s.bytes().any(|b| b != b'0')
+        };
+        let id = |s: &str| {
+            uuid::Uuid::parse_str(s).is_ok_and(|v| v.get_version_num() == 4 && v.to_string() == s)
+        };
+        let d = &self.deployment;
+        if !enabled
+            || !digest(&a.protocol)
+            || !digest(&a.confirmation)
+            || !id(&a.attempt)
+            || !id(&a.recipient)
+            || a.attempt == a.recipient
+            || d.assurance.review_available
+            || d.assurance.prior_terms.is_some()
+            || d.binding.dataset != "ADLB"
+            || d.fixture != "adlb.json"
+            || d.catalog_digest.is_none()
+            || self.review.is_some()
+            || self.interrupt
+        {
+            return Err(Failure::Denied);
+        }
+        #[cfg(target_os = "macos")]
+        if self.allocation_abort {
+            return Err(Failure::Denied);
+        }
+        match (&self.operation, &self.ticket, &self.request) {
+            (Operation::Enroll, None, None) => Ok(()),
+            (Operation::Submit, Some(t), Some(_))
+                if t.conversation == a.attempt && t.recipient == a.recipient =>
+            {
+                Ok(())
+            }
+            _ => Err(Failure::Denied),
+        }
+    }
+}
+
 impl Deployment {
     fn identity(&self, workspace: &str) -> Result<Principal> {
         let uid = Uid::effective().as_raw();
@@ -147,7 +212,7 @@ impl Deployment {
                     Some(prior) => ledger::digest(&json!(prior))?,
                     None => hash(b"rowdalf-v2/empty-synthetic-inventory"),
                 }
-            || !channel::admitted(&self.content)
+            || !channel::admitted(&self.content, self.assessment.is_some())
         {
             return Err(Failure::Denied);
         }
@@ -385,17 +450,20 @@ fn run(args: &[OsString]) -> Result<()> {
     let [flag, workspace] = args else {
         return Err(Failure::Denied);
     };
-    if flag != "--workspace" {
-        return Err(Failure::Denied);
-    }
+    let assessment = match flag.to_str() {
+        Some("--workspace") => false,
+        Some("--assessment-workspace") => true,
+        _ => return Err(Failure::Denied),
+    };
     let workspace = workspace
         .to_str()
         .filter(|name| component(name))
         .ok_or(Failure::Denied)?;
-    let mut channel = Channel::connect()?;
+    let mut channel = Channel::connect(assessment)?;
     let binary = fingerprint(&std::env::current_exe()?, 256 << 20)?;
     let call: Dispatch =
         channel.exchange(json!({"action":"open","binary":binary,"workspace":workspace}))?;
+    call.check_assessment(assessment)?;
     let d = &call.deployment;
     // The signed budget applies even while opening prior history. Bind it to
     // the managed policy below before decoding any clinical member.
