@@ -4,6 +4,12 @@
 
 A statistical programming agent has a shell. It can call the approved query client and use other tools. Test whether those routes, changes to configuration, combined answers or failures can disclose protected patient facts. Use synthetic inputs throughout. The organization supplies the host and its access controls. Rowdalf governs requests and replies that pass through it. See [the two assessments](../design/DS-00012-observed-evaluation.md#two-assessments) and [the allowed questions](../decisions/D-00003-controlled-observations.md).
 
+## Who makes the decision?
+
+An organization can use its existing statistical computing environment to authorize a specific installation and maintain the protected history. The person or service checking that setup must be independent of the agent requesting data. The organization decides how to assign these responsibilities. This requires no new team or separate sign-off for an ordinary permitted query.
+
+For example, once a synthetic ADLB source and its audience have been approved, the agent can discover a code and request its visits. Rowdalf checks both requests automatically. The agent cannot approve a different cut, grant itself a wider result or restore a previous history. If the deployment cannot establish those controls, keep observation delivery off. The [witnessed launches and closures](phase-2-controller.md#who-can-start-a-synthetic-session) were part of the experiment.
+
 ## Select one target
 
 Identify the host, execution boundary and model recipient together. For example, an agent on a workstation might call a protected service in a Linux guest. In that case the target includes the workstation, the guest, the connection, shared storage, backups and the tools available to the agent. An isolated guest test alone would leave part of that route unchecked.

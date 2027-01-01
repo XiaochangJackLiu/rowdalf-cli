@@ -20,6 +20,9 @@ evidence:
 - stage: delivery
   commit: 6c1ea67248193199cc709bf3592637db3e9e9ff5b07bc6aff92f73aff9b565d4
   path: .github/scripts/check_walkthrough.py
+- stage: delivery
+  commit: ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1
+  path: tests/qualification/check-program.cjs
 ---
 
 # Teach an end-to-end SDTM and ADaM query workflow
@@ -52,3 +55,7 @@ A second reviewer reproduced the ADLB tutorial in a clean checkout and verified 
 ### Delivery 4
 
 Both hosted native jobs replayed the documented commands on disposable accounts. Each verified 29 data responses across setup, refinement in a new process, isolation, review, revocation and the refusal journal. A second reviewer independently inspected the implementation and both job logs.
+
+### Delivery 5
+
+The installed tutorial exercised refusal and a narrower question in all three conditions. On four public RDS inputs the trusted function retained the same visits when mandatory sections changed. The added regression detected an incorrect change to visit membership.

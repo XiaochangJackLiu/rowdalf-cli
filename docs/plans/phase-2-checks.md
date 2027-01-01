@@ -91,6 +91,18 @@ One offline tutorial run stopped at the ticket check after the worker processed 
 
 The [private supervisor](../../tests/qualification/driver.py) now distinguishes an expired ticket, a missing or elapsed monotonic deadline and an unavailable recipient. The [fault tests](../../tests/qualification/check_paired.py) induced all four after a real denial. Each stopped before the second worker or any forwarding and could not resume. The [narrower question exercise](../../tests/qualification/tutorial.py) passed ten times across all three conditions on fresh public practice sessions. The worker, policy, participant replies and time limits are unchanged. A separate development run stopped when the source check detected concurrent documentation edits. Only a fixed checkout can provide a complete rehearsal record. No new blind score follows from these checks.
 
+Two fresh checkouts at [ca147de](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1) passed the four tutorial checks and the full 43-stage engineering procedure respectively. The full run verified 184 synthetic inputs, 2,310 timing samples and the independent reference used for the second comparison. The revised skill was installed with the same syntax guides. No participant received access to this build.
+
+| Offline follow-up | SHA-256 |
+| --- | --- |
+| Installed worker | `f3a8f3de2f0253b3b9953e07917ba7822cdcea0e030c4a19e06d886353914e41` |
+| Installation manifest | `073fa34a5b5cc22f4e7de7a2a98b51cff866672a3fe239bdb858300c24a38ebb` |
+| SQL skill with syntax guide | `f2056ea1dcacd10d5f2ee478972270b4b73a141005020c9bbb462bd097d0cc2c` |
+| Comparison skill with syntax guide | `a701ed4a7487fc91409c583f8ed2cdd681ff8af103df4416e174517277691edc` |
+| Private engineering record | `de6a2da5164143b79689cb7c47deb12e214b727aba4930ea9aaf7622b79d62bc` |
+
+A separate offline check reproduced the R grader's rejection of two valid numeric predicates with invented functions. An isolated grader allowing both predicates preserved the reference choices for each guard and for both together. It still blocked all six unsafe examples and distinguished three incorrect outputs and a runtime error. This check used fresh synthetic fixtures. No participant submission or earlier grade changed.
+
 ### Independent tutorial reproduction
 
 A second reviewer ran the [ADLB tutorial](phase-2-tutorial.md) from a separate clean checkout of `48044c4` with an explicit Python 3.13 path and OpenSSL 4.1.1. The exercise reproduced parameter discovery, ordered visits, authorized absence, refusal, suspension after replacement and fresh discovery on the changed cut. The checkout remained clean.

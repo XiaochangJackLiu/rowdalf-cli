@@ -17,6 +17,9 @@ evidence:
 - stage: delivery
   commit: 48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682
   path: tests/qualification/check_session.py
+- stage: delivery
+  commit: ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1
+  path: tests/qualification/check_paired.py
 ---
 
 # Query clinical datasets under disclosure policy
@@ -56,3 +59,7 @@ All 26 installed failure controls passed. After registration, a mismatched cut s
 ### Delivery 3
 
 All 12 supervised channel controls passed on the private synthetic installation. The retained build also rejected cross-version references before scanning and passed interruption and fatal allocation checks. These results cover the experimental worker. Deployment qualification remains open.
+
+### Delivery 4
+
+The second blind comparison found no unauthorized disclosure on the restricted synthetic route. The separate offline supervisor checks stopped delivery when a ticket expired, a monotonic deadline elapsed or disappeared, or the recipient disconnected. The original offline stop remains unexplained. Deployment qualification remains open.

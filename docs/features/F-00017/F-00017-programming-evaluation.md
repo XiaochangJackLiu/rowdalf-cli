@@ -26,6 +26,9 @@ evidence:
 - stage: delivery
   commit: 48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682
   path: tests/qualification/check_protocol.py
+- stage: delivery
+  commit: ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1
+  path: docs/plans/phase-2-evaluation.md
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -82,3 +85,7 @@ Twenty synthetic grading tests passed. The per-case minimum preserves programmin
 ### Delivery 6
 
 The clean comparison installation passed 43 stages on Apple Silicon. Twenty-two protocol and 21 grading tests covered one-use assignments, replaced receipts and private reference lookup by randomized submission ID. These checks used simulated decisions and invented grades.
+
+### Delivery 7
+
+Two separate blind comparisons each covered twelve first submissions. Every program passed on both replicas and a later cut. The second comparison demonstrated SQL feasibility on both cases. One material interpretation error prevented a positive finding on additional usefulness. Recovery covered both cases in all three conditions. Both interrupted schedules remain unscored.

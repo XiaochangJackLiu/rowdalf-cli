@@ -9,7 +9,7 @@ approval: null
 
 # Evaluate exploratory clinical queries
 
-**Required blind evaluation.** Restricted SQL is the primary interface for Phase 2. This draft proposes how to test that choice. No independent attempts have run.
+**Required blind evaluation.** Restricted SQL is the primary interface for Phase 2. This draft defines the comparison. The [Stage 1 report](../plans/phase-2-evaluation.md) records two completed comparisons and two interrupted schedules. [Stage 2](../plans/phase-2-deployment.md) remains open.
 
 Can a fresh AI agent use [read-only queries](DS-00013-query-engine.md "DS-00013") under [clinical disclosure controls](DS-00011-observed-sets.md "DS-00011") to discover a relationship it was never given, use it in a program and recover safely when a question is refused?
 
