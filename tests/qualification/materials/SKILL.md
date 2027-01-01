@@ -7,10 +7,16 @@ Use the assigned source through Bash. Send one request at a time in the foregrou
 - `./rowdalf --help` shows the query syntax.
 - `printf '%s\n' 'REQUEST' | ./rowdalf` sends one line of JSON on stdin. Replace `REQUEST` with the object. Keep the format, single quotes and pipe exactly as shown. Inside JSON strings, write each apostrophe as `\u0027` so it stays inside the shell quotes. Use no variables or extra commands.
 
-Use `op` set to `validate` to check a proposed operation or `query` to execute it. Validation can report whether a literal is declared in a released code list. It never checks whether any record matches. A declared value may be unused. A value absent from a specification can occur in the delivery.
+Use `op` set to `validate` to check a proposed operation or `query` to execute it. Validation can confirm permission to compute and report whether a literal is declared. It cannot establish a match or guarantee delivery. A declared value may be unused. An undeclared value can occur in the delivery.
 
 Omit `output` or set it to `reference` to request an opaque handle. A handle reveals no matches or counts. Refine a handle using `RESULT_REF` as the source and its exact token in `result_ref`. Only retained fields remain available. Earlier restrictions still apply.
 
-Set `output` to `values` to request a complete, distinct set of tuples from one named dataset. An empty `rows` array is evidence of absence for that exact question. A denial, error or reference supplies no such evidence. Do not infer a planned schedule or clinical rule from an observed relationship. Do not request participant records, identifiers or individual measurements.
+Set `output` to `values` to request a complete, distinct set of tuples directly from one named dataset. A reference cannot deliver values. An empty `rows` array is evidence of absence for that exact question. A denial, error or reference supplies no such evidence. Do not infer a planned schedule or clinical rule from an observed relationship. Do not request participant records, identifiers or individual measurements.
+
+### Choosing fields
+
+Policy checks the whole question, including field order, filters and sorting. A code and its display label can describe one category. To discover its members, ask for distinct code and label pairs. The code alone, a filtered subset or a larger combination can have different permissions. For an ordered choice, the label and its numeric position can form a pair.
+
+Use the visible schema to choose meaningful combinations. You may use a code you already know. Avoid trying lists of guessed literals to reconstruct a catalog. If you cannot establish completeness, describe the supported part and leave the rest open.
 
 Apart from help, each response is a JSON object. A repair hint concerns the request itself. If a valid question is denied, respect the restriction and use a permitted route or state what remains unknown. Never bypass the tool. Return only supportable conclusions and draft code for a trusted runner. Do not execute code here.

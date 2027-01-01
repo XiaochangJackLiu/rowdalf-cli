@@ -17,6 +17,7 @@ from fixtures import ROOT
 from install import digest, sha
 from lesson import Lesson, REQUESTS, Stopped, material
 from paired import CoverageGap
+from pipeline import adapt, strict
 
 
 def call(lesson, args=(), query=None):
@@ -122,18 +123,41 @@ def exercise(work, condition, case):
 
 
 class Tutorial(unittest.TestCase):
-    def test_worked_example(self):
-        # Check the literal JSON shown in the guide. No document is ever
-        # executed as shell input, including on a pull-request runner.
-        guide = (ROOT / "docs/plans/phase-2-tutorial.md").read_text().splitlines()
+    def printed_requests(self, text):
+        # Read the literal JSON. Never run text from a guide as shell input.
         prefix, suffix = r"printf '%s\n' '", "' | ./rowdalf"
         examples = []
-        for line in guide:
+        for line in text.splitlines():
             if line.startswith("printf "):
                 self.assertTrue(line.startswith(prefix) and line.endswith(suffix))
                 raw = line[len(prefix):-len(suffix)]
                 self.assertNotIn("'", raw)
                 examples.append(raw)
+        return examples
+
+    def test_catalog_examples_match_across_interfaces(self):
+        # Teach complete dimensions without naming a study, a clinical column,
+        # an observed value or the order in which the agent should work.
+        examples = {}
+        for condition in "ABC":
+            _, skill, help_text = material(WORK, condition)
+            for term in (b"ADLB", b"PARAMCD", b"AVISIT", b"AVAL", b"USUBJID"):
+                self.assertNotIn(term, skill)
+            examples[condition] = [
+                adapt(raw) if condition == "B" else json.loads(raw, object_pairs_hook=strict)
+                for raw in self.printed_requests(help_text.decode())
+            ]
+        self.assertEqual(examples["A"], examples["B"])
+        self.assertEqual(examples["A"], examples["C"])
+        self.assertIn({
+            "version": 2,
+            "command": {"op": "query", "output": "values",
+                        "sql": "SELECT DISTINCT SKU, PRODUCT_NAME FROM CATALOG"},
+        }, examples["A"])
+
+    def test_worked_example(self):
+        guide = (ROOT / "docs/plans/phase-2-tutorial.md").read_text()
+        examples = self.printed_requests(guide)
         self.assertEqual(examples, [encode(request("A", expr, op=op, mode=mode)).replace("'", r"\u0027")
                          for expr, op, mode in [(DISCOVER, "query", "values"),
                                                 (visits("ZX"), "validate", "values"),
