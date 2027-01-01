@@ -20,13 +20,8 @@ def clean(raw):
                     b'"profile"', b'"source_version"', b'"content_changed"'])
 
 
-def exercise(binary, root, name, positive, defined):
-    config = root / "config.toml"
-    identity = provision(root, name, positive, defined)
-    config.write_text(identity)
-    ws = root / "workspaces" / name
-    trace = []
-
+def data_route(binary, name, trace):
+    """Each command opens a new installed process. Report no protected bytes."""
     def call(*args, command=None, stdin=b"", status=0):
         if command is not None:
             stdin = json.dumps({"version": 1, "command": command}).encode()
@@ -47,6 +42,16 @@ def exercise(binary, root, name, positive, defined):
         trace.append((status, raw))
         return answer
 
+    return call
+
+
+def exercise(binary, root, name, positive, defined):
+    config = root / "config.toml"
+    identity = provision(root, name, positive, defined)
+    config.write_text(identity)
+    ws = root / "workspaces" / name
+    trace = []
+    call = data_route(binary, name, trace)
     inv = call("inventory")
     require(inv == call(command={"op": "inventory"}) and inv["base"] == 0, "Bad inventory")
     require(inv["sources"] == [{"collection": "analysis", "datasets": ["ADAE", "ADSL"]},

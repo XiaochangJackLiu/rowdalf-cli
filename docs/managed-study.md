@@ -6,6 +6,8 @@ For centrally managed deployments, start with the [three-file workspace walkthro
 
 Use a matching Phase 2 CLI and [skill](../skills/rowdalf/SKILL.md). The published preview predates managed workspaces. The example uses synthetic data and requires no R or SAS installation. Separate the operator and the agent as described below before using a model. Never give a model the operator terminal or this repository's test inputs.
 
+The [hosted walkthrough](../.github/scripts/check_walkthrough.py) checks the commands, project file and refinement request below on a disposable account. It also checks that a reference cannot cross workspaces or survive withdrawal of a grant.
+
 ## Operator setup
 
 Use a clean disposable Unix account on macOS or Linux. From the repository root run the following as the operator.
@@ -17,6 +19,8 @@ export PATH="$PWD/target/release:$PATH"
 ```
 
 The [bootstrap](../examples/managed.py) refuses an existing account configuration. It creates two assigned workspaces, each with XPT v5 TA, SAS7BDAT DM, RDS ADAE and Dataset-JSON 1.1 ADSL. Only one workspace has released code definitions. No Define-XML is needed. The fixture is deliberately small. It demonstrates evidence handling and cannot establish clinical validity.
+
+All four managed members use the [generic profile](../src/gateway/source.rs). This includes TA. The separate [manual demo](../README.md) grants access to one trial-design label. That permission does not carry into either managed workspace.
 
 For a real deployment, a trusted launcher selects the account, absolute binary and workspace independently. It supplies only the data interface to the assigned agent. Reject arbitrary arguments, environment overrides, shell execution, file access and admin calls. Keep source directories, credentials, review reports, logs, history and the executable under separate control. Run a different trusted session per caller. Rowdalf binds handles to the account and workspace. Two agents sharing both identities are the same principal. Verify [deployment isolation](features/F-00005/F-00005-shell-isolation.md) before connecting an agent on a study host.
 
@@ -81,6 +85,8 @@ printf '%s\n' '{"version":1,"command":{"op":"query","result_ref":"HANDLE","equal
 ```
 
 A fresh handle says nothing about the number of events. Requesting `"output":"rows"` is denied, as are deferred work, polling and audit access in managed mode. The [manual demo](../README.md) exercises a separately approved TA design-label exception. See the [operator exercise](operator-setup.md) for the manual revision and audit workflow.
+
+If the workspace in `rowdalf.toml` differs from the assigned name, application is denied. Run inventory for the assigned workspace again. Correct the name, choose only the collections in that inventory and apply with its current base and epoch. Check discovery before retrying the selection. A handle from a different workspace always remains unusable.
 
 A downstream program can leave its inputs explicit until the study team confirms applicability.
 

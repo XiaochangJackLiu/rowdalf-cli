@@ -14,6 +14,9 @@ evidence:
 - stage: delivery
   commit: 4101963dd178b0fce38d33db8d339b7803da3549cc665f982b7d940ede59cb06
   path: tests/qualification/tutorial.py
+- stage: delivery
+  commit: 48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682
+  path: tests/qualification/tutorial.py
 ---
 
 # Teach an end-to-end SDTM and ADaM query workflow
@@ -38,3 +41,7 @@ The synthetic tutorial exercises four datasets, project activation, semantic evi
 ### Delivery 2
 
 All ten installed tutorial tests passed on public practice inputs, including discovery, authorized absence, refusal and changed-cut recovery. Independent reproduction remains open.
+
+### Delivery 3
+
+A second reviewer reproduced the ADLB tutorial in a clean checkout and verified the separate hosted managed checks on Ubuntu and macOS. A continuous independent run of the managed tutorial remains open.

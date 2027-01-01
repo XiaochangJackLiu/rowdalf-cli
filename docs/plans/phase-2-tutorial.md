@@ -6,11 +6,17 @@ A report needs a visit selector for each laboratory test. Its shell must include
 
 ## Run the exercise
 
-Use a checkout of this branch with its pinned Rust toolchain, Python 3.13 and OpenSSL 3 on Apple Silicon macOS or Ubuntu x86-64. Set `OPENSSL` to the OpenSSL 3 executable if needed. Run from the repository root in an isolated test environment.
+Run from the repository root in an isolated test environment on Apple Silicon macOS or Ubuntu x86-64. Use the pinned Rust toolchain and Python 3.13. The hosted Mac check selects OpenSSL 3. The [local comparison](phase-2-checks.md#comparison-installation) also ran with OpenSSL 4.1.1. The signing helper needs Ed25519 support.
+
+If the tools are outside your shell's search path, set `PYTHON` and `OPENSSL` to their absolute executable paths. Check the versions before building.
 
 ```sh
+PYTHON="${PYTHON:-python3.13}"
+export OPENSSL="${OPENSSL:-openssl}"
+"$PYTHON" --version
+"$OPENSSL" version
 cargo fetch --locked
-python3.13 -B tests/qualification/run.py --tutorial-only
+"$PYTHON" -B tests/qualification/run.py --tutorial-only
 ```
 
 The [runner](../../tests/qualification/run.py) builds and installs a private worker in a temporary directory, creates disposable signing keys and enrolls synthetic Dataset-JSON sources. It verifies both replicas before returning each answer. It prints the checked examples and removes its temporary directory on exit. This exercise needs no study account, R, model or credentials. The [full rehearsal](../../tests/qualification/README.md) also checks other native formats and runs a trusted R example.

@@ -24,6 +24,12 @@ On 1 January 2027, [48044c4](https://github.com/XiaochangJackLiu/rowdalf-cli/com
 - **Attempt history and scoring.** Twenty-two [protocol tests](../../tests/qualification/check_protocol.py) and 21 [grading tests](../../tests/qualification/check_grading.py) passed. Replacing an earlier receipt with identical bytes invalidates closure. Each randomized grading copy is matched to its own current-cut reference without exposing a condition or later delivery. These checks used simulated confirmations and invented submissions.
 - **Rust.** Formatting and strict Clippy passed in ordinary and private configurations. The ordinary suite passed 105 tests with four ignored. The private suite passed 106 with three ignored. The installed procedure separately invoked the disposable compatibility target.
 
+### Independent tutorial reproduction
+
+A second reviewer ran the [ADLB tutorial](phase-2-tutorial.md) from a separate clean checkout of `48044c4` with an explicit Python 3.13 path and OpenSSL 4.1.1. The exercise reproduced parameter discovery, ordered visits, authorized absence, refusal, suspension after replacement and fresh discovery on the changed cut. The checkout remained clean.
+
+The reviewer separately examined [Ubuntu](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/53082478007/job/164375231697) and [macOS](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/53082478007/job/164375231267) logs and test sources for the hosted merge build containing that revision. Each platform covered four 33-response managed replays, semantic checks, protected ADAE refinement and revocation. The manual exercise checked its own TA label and audit. These are separate exercises. A continuous independent walkthrough of every [managed-workspace step](../managed-study.md) on a disposable account remains open.
+
 ### Earlier installation on 31 December
 
 A clean Apple Silicon checkout of [94e48de](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/94e48deefc7dba456e80970e5ba9b85cd7c8a85d4b5c3a1f427f4aea6ed6220a) repeated the [installed procedure](../../tests/qualification/README.md#keep-a-private-record). All 37 stages passed across 180 synthetic inputs and five representations. The record includes 2,310 request timings. The worker SHA-256 was `a615de83e295806843770d1e5d53ca5328b5a6379d7365ff0e613fac479f79bc`. The manifest SHA-256 was `b1a81fa2a960c93e18c2c20047ae92dbccff4a7c901597450955c8985be4fdcc`. New builds use fresh disposable verification keys.
