@@ -302,7 +302,7 @@ The [two assessments](../design/DS-00012-observed-evaluation.md#two-assessments)
 | Pending evidence | Required comparison |
 | --- | --- |
 | Stage 1 interpretation | Preserve the [original usefulness decision](phase-2-evaluation.md#what-a-correct-mapping-can-still-get-wrong) and the clinical error. Only a new question with fresh cases, a frozen protocol and separate results can support a version 2 finding. |
-| Any new installation | Repeat the complete [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions). Inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), the [offline interruption](#offline-follow-up-after-the-second-comparison), recovery, review authority and service isolation. Preserve any evaluator gap separately from product failures. |
+| Any new installation | Repeat the complete [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions). Inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), the [offline tutorial interruption](#offline-follow-up-after-the-second-comparison), the [interrupted handoff](#interrupted-offline-handoff), recovery, review authority and service isolation. Preserve any evaluator gap separately from product failures. |
 | [Stage 2 deployment](phase-2-deployment.md) | Prove host and account isolation, hard process-wide containment, operational recovery and independent custody on the target. Reassess changed components and obtain separate deployment authorization. |
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
