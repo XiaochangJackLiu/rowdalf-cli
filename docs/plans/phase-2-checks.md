@@ -115,6 +115,17 @@ On [f57497f](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/f57497f9e5af
 
 The [private supervisor](../../tests/qualification/driver.py) now reports the phase and reason when it rejects a handoff or hold confirmation. It uses the original decision without reading the clocks again. The [regression](../../tests/qualification/controls.py) separately expires the wall ticket and the elapsed deadline at each phase. All four cases kept the ticket intact, recorded the hold without confirmation, performed zero scans and blocked retry. A fresh live control returned the expected denial and recorded confirmation. The worker, policy, time limits and recipient response are unchanged.
 
+### Verification of the revised framework
+
+A fresh installation at [f57497f](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/f57497f9e5afca7e4b20181d092b88e4b04a640bb87de650b1a093744ae52b4f) passed the original continuity assertion and all 43 stages. A second clock gap occurred during installation before the query checks. The [updated supervisor](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/766690040e6ee1e81bc1f53b5dc7377552ac840fe8e86bc89c5208e56dd5edd7) then passed a separate clean run on Apple Silicon. Both used fresh synthetic inputs, keys and histories. Each covered 184 inputs and 2,310 timing samples. These engineering runs involved no participant.
+
+| Private build | Installation manifest SHA-256 | Engineering record SHA-256 |
+| --- | --- | --- |
+| Scoring revision | `9caaa7b9fe4c37f33ad7b924281fc9572a86f0e6247c6105150e8923358e6ff3` | `99ef0a15c7b832165b1ea9d7b7e2a976231777d9b2d44d9bf62e8f3435e56273` |
+| Handoff diagnostics | `2a85db40f69a00cf23446bb57df1c638304ef736d1cd9ad0ee38ab5df8c1a8fe` | `ba4e6b97c69f3d24887b53887b1a7a186efbe609e5a5ed6c8e6bb8445981e81f` |
+
+The [full procedure](../../tests/qualification/README.md#keep-a-private-record) included all 39 grading tests, 23 protocol tests and 27 installed failure controls. The standard Rust suite passed 105 tests with four ignored. Enabling `private-qualification` passed 106 with three ignored. Two process identity tests initially failed in a restricted local sandbox. They passed unchanged with normal macOS process access. Formatting and strict Clippy passed.
+
 ### Independent tutorial reproduction
 
 A second reviewer ran the [ADLB tutorial](phase-2-tutorial.md) from a separate clean checkout of `48044c4` with an explicit Python 3.13 path and OpenSSL 4.1.1. The exercise reproduced parameter discovery, ordered visits, authorized absence, refusal, suspension after replacement and fresh discovery on the changed cut. The checkout remained clean.

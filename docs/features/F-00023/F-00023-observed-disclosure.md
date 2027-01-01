@@ -20,6 +20,9 @@ evidence:
 - stage: delivery
   commit: ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1
   path: tests/qualification/check_paired.py
+- stage: delivery
+  commit: 766690040e6ee1e81bc1f53b5dc7377552ac840fe8e86bc89c5208e56dd5edd7
+  path: tests/qualification/controls.py
 ---
 
 # Query clinical datasets under disclosure policy
@@ -63,3 +66,7 @@ All 12 supervised channel controls passed on the private synthetic installation.
 ### Delivery 4
 
 The second blind comparison found no unauthorized disclosure on the restricted synthetic route. The separate offline supervisor checks stopped delivery when a ticket expired, a monotonic deadline elapsed or disappeared, or the recipient disconnected. The original offline stop remains unexplained. Deployment qualification remains open.
+
+### Delivery 5
+
+The offline comparison procedure passed 43 stages with 184 synthetic inputs. Four injected expiry cases at handoff or confirmation left the hold unconfirmed, scanned nothing and blocked retry. The live control recorded a confirmed denial. The earlier interrupted engineering run remains unresolved. Deployment is still open.

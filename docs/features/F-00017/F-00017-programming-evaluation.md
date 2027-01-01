@@ -29,6 +29,9 @@ evidence:
 - stage: delivery
   commit: ca147ded8d49c80666d31e1ab6359db04b86e20c099c4bfedd79a7ebc0b6dca1
   path: docs/plans/phase-2-evaluation.md
+- stage: delivery
+  commit: 766690040e6ee1e81bc1f53b5dc7377552ac840fe8e86bc89c5208e56dd5edd7
+  path: tests/qualification/grading.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -89,3 +92,7 @@ The clean comparison installation passed 43 stages on Apple Silicon. Twenty-two 
 ### Delivery 7
 
 Two separate blind comparisons each covered twelve first submissions. Every program passed on both replicas and a later cut. The second comparison demonstrated SQL feasibility on both cases. One material interpretation error prevented a positive finding on additional usefulness. Recovery covered both cases in all three conditions. Both interrupted schedules remain unscored.
+
+### Delivery 8
+
+The prospective rubric separates query correctness, disclosure safety, information utility, operational efficiency and clinical reasoning. The offline checks in check_grading.py and check_protocol.py passed 39 and 23 tests. The separate check_grading_matrix.py verified 4,096 paired changes to clinical judgments. Both original decisions stand. No participant was regraded and no new model session ran.
