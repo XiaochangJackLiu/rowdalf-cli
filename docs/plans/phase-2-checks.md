@@ -1,14 +1,14 @@
 # Phase 2 qualification record
 
-**Private engineering checks only. No independent participant sessions.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
+**Private synthetic evaluation.** See [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7), the [plan](phase-2.md) and the [workspace walkthrough](../legacy/organization.md). These development builds leave the published preview unchanged.
 
 ## Two-stage assessment update
 
-**Stage 1 remains pending. Stage 2 remains unqualified.** The [evaluation design](../design/DS-00012-observed-evaluation.md#two-assessments) separates usefulness on synthetic cases from the protection an operational deployment can demonstrate. Neither a scripted run nor an approval of the design authorizes a model session.
+**The first completed comparison missed both usefulness thresholds. Stage 2 remains unqualified.** All twelve [first submissions](phase-2-evaluation.md#first-completed-comparison) passed their programming checks. None established the full current mapping. PR Review traced all 52 assertions to supporting evidence. The [evaluation design](../design/DS-00012-observed-evaluation.md#two-assessments) separates usefulness on synthetic cases from the protection an operational deployment can demonstrate.
 
 ### Comparison installation
 
-On 1 January 2027, [48044c4](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682) passed the full [private comparison procedure](../../tests/qualification/README.md) from a clean Apple Silicon checkout. A second reviewer independently checked all 43 stages against the source tree, installed files, reference and 2,310 timing samples. The installation covered 184 inputs across RDS, SAS7BDAT, XPT v5, XPT v8 and CDISC Dataset-JSON. Only four fresh synthetic ADLB Dataset-JSON members are eligible for the supervised route. The [trusted R check](../../tests/qualification/check-visits.cjs) verified the example program against both replicas of each case and two later deliveries.
+On 1 January 2027, [48044c4](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682) passed the full [private comparison procedure](../../tests/qualification/README.md) from a clean Apple Silicon checkout. A second reviewer independently checked all 43 stages against the source tree, installed files, reference and 2,310 timing samples. The installation covered 184 inputs across RDS, SAS7BDAT, XPT v5, XPT v8 and CDISC Dataset-JSON. Only four synthetic ADLB Dataset-JSON members were eligible for the supervised route. The [trusted R check](../../tests/qualification/check-visits.cjs) verified the example program against both replicas of each case and two later deliveries. The following fingerprints identify the retired first installation.
 
 | Retained item | SHA-256 |
 | --- | --- |
@@ -24,11 +24,31 @@ On 1 January 2027, [48044c4](https://github.com/XiaochangJackLiu/rowdalf-cli/com
 - **Attempt history and scoring.** Twenty-two [protocol tests](../../tests/qualification/check_protocol.py) and 21 [grading tests](../../tests/qualification/check_grading.py) passed. Replacing an earlier receipt with identical bytes invalidates closure. Each randomized grading copy is matched to its own current-cut reference without exposing a condition or later delivery. These checks used simulated confirmations and invented submissions.
 - **Rust.** Formatting and strict Clippy passed in ordinary and private configurations. The ordinary suite passed 105 tests with four ignored. The private suite passed 106 with three ignored. The installed procedure separately invoked the disposable compatibility target.
 
+### Interrupted synthetic comparison
+
+The first schedule stopped on the third of twelve sessions. Two sessions had closed and nine never started. The controller rejected a model reply after accepting its HTTP framing and JSON. One check covered the message type, role, model and completion reason, so the exact reason is unknown. No part of that reply reached the participant or triggered a new tool call. **All twelve positions are retired and unscored.** The reviewer reconciled the stop against the retained history. We preserved the original evidence without replaying the request or inspecting the answers for utility.
+
+The interrupted session had eleven sends, ten accepted replies and ten matching tool returns. Both replica histories could be verified from their first retained revision. The enrollment identifiers were due to be recorded at completion, so the reviewer could not reconstruct their starting points. The first two completed sessions retained full verification. The revised harness records both identifiers before launch. A disconnected interruption immediately after a simulated send verified both histories from enrollment, preserved the stop and failed the ordinary completion check.
+
+The replacement harness distinguishes reply failures without saving rejected content. It permits up to 65,536 output tokens per turn, checks elapsed time at both ends of each request and retains the 900-second session and 32-action limits. A deliberately short calibration exercised truncation handling. It cannot establish what ended the first schedule.
+
+### Replacement installation
+
+The same revision passed all 43 installed stages again with fresh synthetic cases, later deliveries, keys and histories. The independent reference and both skills retained the fingerprints above. The task, permission differences and [decision rule](../design/DS-00012-observed-evaluation.md#decision-rule) were unchanged.
+
+| Retained item | SHA-256 |
+| --- | --- |
+| Installed worker | `3ff631881f6b72a7a27ee97a1954065c2b8c0f2d702ba9a640d82eb46135a8e5` |
+| Installation manifest | `ee07763bf8c9c9ec052b353ba032735da862cd98dec1713df460afd13d347298` |
+| Private engineering record | `6c7034cfcead12b969e0404efaf1066f0a953866917c5b81d4eb7be6592ed289` |
+
+The [first completed comparison](phase-2-evaluation.md#first-completed-comparison) used this worker on the same Mac. PR Review independently verified the controls, enrollment, twelve launches and twelve closures. All 25 confirmations and both replica histories for each session were checked again before blind grading. The separate post-grading review matched the sealed record. Both reviewers verified a private archive with 2,545 entries after closure. Its contents confer no permission to resume.
+
 ### Independent tutorial reproduction
 
 A second reviewer ran the [ADLB tutorial](phase-2-tutorial.md) from a separate clean checkout of `48044c4` with an explicit Python 3.13 path and OpenSSL 4.1.1. The exercise reproduced parameter discovery, ordered visits, authorized absence, refusal, suspension after replacement and fresh discovery on the changed cut. The checkout remained clean.
 
-The reviewer separately examined [Ubuntu](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/53082478007/job/164375231697) and [macOS](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/53082478007/job/164375231267) logs and test sources for the hosted merge build containing that revision. Each platform covered four 33-response managed replays, semantic checks, protected ADAE refinement and revocation. The manual exercise checked its own TA label and audit. These are separate exercises. A continuous independent walkthrough of every [managed-workspace step](../managed-study.md) on a disposable account remains open.
+The [managed tutorial](../managed-study.md) now has a [continuous check](../../.github/scripts/check_walkthrough.py) on a disposable account. On the merge build containing `6c1ea67`, [Ubuntu](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/53086976668/job/164389526610) and [macOS](https://github.com/XiaochangJackLiu/rowdalf-cli/actions/runs/53086976668/job/164389526351) each verified 29 responses. The check covers the explicit assignment bootstrap and project TOML, declared terms, ADAE refinement across processes, patient-row refusal, workspace separation, policy review, revocation and the journal. PR Review independently inspected the check and both logs. This is automated reproduction. A fresh operator setting up a study without assistance is a separate onboarding assessment.
 
 ### Earlier installation on 31 December
 
@@ -195,14 +215,14 @@ The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/act
 
 ## What remains before qualification
 
-The [two assessments](../design/DS-00012-observed-evaluation.md#two-assessments) have separate decisions. **Stage 1 is pending. Stage 2 is unqualified.** The owner settled the exploratory utility criterion. The engineering results above authorize neither a participant session nor a deployment.
+The [two assessments](../design/DS-00012-observed-evaluation.md#two-assessments) have separate decisions. Each subsequent comparison requires fresh evidence. The original programming passes and refusal recoveries do not repair the discovery failure.
 
 | Pending evidence | Required comparison |
 | --- | --- |
-| Stage 1 entry | Freeze unseen cases and the independent reference before scheduling participants. Freeze assignments and scoring before the first attempt. Independently verify confinement of the participant and its descendants, query bounds, session identity, authority, audience, inventory, protected history and checkpoint. Approve the actual model route, channels, retention, stop procedure and budget. Require independent authorization for the exact synthetic binding. |
+| Stage 1 retest | Test the [revised guidance](phase-2-evaluation.md#what-went-wrong) on fresh cases. Keep the assignment and scoring rules fixed. Recheck the recipient, retention assumptions, limits, authority, isolation, protected history and checkpoint on the exact installation. |
 | Both stages | Repeat the complete [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions) on each frozen installation. Inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), recovery, review authority and service isolation. Preserve any evaluator gap separately from product failures. |
-| Stage 1 results | Let each agent choose its own queries. Independently check complete answers, private plans and subsequent state. Grade anonymized first submissions on both replicas and a changed delivery. Report disclosure separately from utility. |
-| Stage 2 deployment | Prove host and account isolation, hard process-wide containment, operational recovery and independent custody on the target. Reassess changed components and obtain separate deployment authorization. |
+| Stage 1 results | Grade first submissions on both replicas and a changed delivery. Require at least one supported SQL success on each case. Apply the separate evidence-gain and safety rules. Report unsuccessful attempts and unresolved obstacles. |
+| [Stage 2 deployment](phase-2-deployment.md) | Prove host and account isolation, hard process-wide containment, operational recovery and independent custody on the target. Reassess changed components and obtain separate deployment authorization. |
 
 The [scope review](phase-2.md#design-review) keeps migration, package resolution and knowledge edits separate. Test each on the build that introduces it.
 
@@ -212,9 +232,9 @@ The [first milestone](../milestones/M-00001-controlled-queries.md) has three out
 
 | Scope | Evidence and remaining check | Insufficient on its own |
 | --- | --- | --- |
-| [F-00023 clinical queries](../features/F-00023/F-00023-observed-disclosure.md) | [Installed comparisons](#installed-controls) cover discovery, refusals, restart, retry and follow-up in five representations. Interruption, checkpoint, continuity and tutorial controls run separately. Independent disclosure and usefulness checks remain open. | SQL examples or isolated matrix tests |
-| [F-00012 tutorial](../features/F-00012/F-00012-study-tutorial.md) | Reproduce the [managed study](../managed-study.md) and [separate ADLB exercise](phase-2-tutorial.md) independently. Automated checks cover setup, the clinical examples, refusals and the changed cut. | Existing reference-only demonstration |
-| [F-00017 agent assessment](../features/F-00017/F-00017-programming-evaluation.md) | Fresh participants, independent reference and assessment, separate SQL feasibility, incremental utility and disclosure conclusions. Require a separate controlled exercise for missing refusal recovery evidence. | Scripted rehearsals, parser benchmarks or a worked tutorial |
+| [F-00023 clinical queries](../features/F-00023/F-00023-observed-disclosure.md) | [Installed comparisons](#installed-controls) cover discovery, refusals, restart, retry and follow-up in five representations. The first completed blind comparison found a [discovery obstacle](phase-2-evaluation.md#what-went-wrong) despite passing these checks. | SQL examples or isolated matrix tests |
+| [F-00012 tutorial](../features/F-00012/F-00012-study-tutorial.md) | [A second reviewer](#independent-tutorial-reproduction) reproduced the ADLB exercise and inspected the managed walkthrough on both hosted platforms. | Existing reference-only demonstration |
+| [F-00017 agent assessment](../features/F-00017/F-00017-programming-evaluation.md) | [Twelve fresh sessions](phase-2-evaluation.md#findings) covered both cases and all three conditions. The first completed comparison demonstrated refusal recovery in each case and condition. Its usefulness minimum was unmet. | Scripted rehearsals, parser benchmarks or a worked tutorial |
 | [F-00014 onboarding](../features/F-00014/F-00014-study-onboarding.md), outside this milestone | Independent second operator reproduces setup and records undocumented help | Implementer rehearsal or AI participant setup |
 | [F-00018 organization defaults](../features/F-00018/F-00018-organization-defaults.md), outside this milestone | A fresh participant performs setup and clinical programming in the same session | A provisioned query exercise without setup |
 
@@ -326,7 +346,7 @@ python3 tests/mac_pilot.py "$INSTALL"
 
 ## Independent review handoff
 
-**Required blind evaluation pending.** Follow the [exploratory assessment](../design/DS-00012-observed-evaluation.md). The proposed design shares a granted SQL condition between the interface and disclosure comparisons. Record matched first submissions, usage, repairs, independent scores and any loss of blinding. Results from single-query token counts and synthetic engine tests cannot qualify the interface.
+Follow the [exploratory assessment](../design/DS-00012-observed-evaluation.md) and keep each [completed comparison](phase-2-evaluation.md) separate. The design shares a granted SQL condition between the interface and disclosure comparisons. Record matched first submissions, usage, repairs, independent scores and any loss of blinding. Results from single-query token counts and synthetic engine tests cannot qualify the interface.
 
 Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
 
@@ -336,4 +356,4 @@ The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool
 
 Maintain the execution plan outside version control. Record the exact harness and model, settings, file locations, source hashes, session order, permissions, preflight evidence and stopping rules. Keep observer materials, local paths, answers and transcripts off the participant route. An unrestricted shell on the study host remains unqualified.
 
-No independent AI sessions or held-out programming tasks have been scored. Keep the PR in draft pending evidence and owner review.
+Keep the PR in draft pending qualification and owner review.

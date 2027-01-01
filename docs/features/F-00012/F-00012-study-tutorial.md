@@ -17,6 +17,9 @@ evidence:
 - stage: delivery
   commit: 48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682
   path: tests/qualification/tutorial.py
+- stage: delivery
+  commit: 6c1ea67248193199cc709bf3592637db3e9e9ff5b07bc6aff92f73aff9b565d4
+  path: .github/scripts/check_walkthrough.py
 ---
 
 # Teach an end-to-end SDTM and ADaM query workflow
@@ -45,3 +48,7 @@ All ten installed tutorial tests passed on public practice inputs, including dis
 ### Delivery 3
 
 A second reviewer reproduced the ADLB tutorial in a clean checkout and verified the separate hosted managed checks on Ubuntu and macOS. A continuous independent run of the managed tutorial remains open.
+
+### Delivery 4
+
+Both hosted native jobs replayed the documented commands on disposable accounts. Each verified 29 data responses across setup, refinement in a new process, isolation, review, revocation and the refusal journal. A second reviewer independently inspected the implementation and both job logs.
