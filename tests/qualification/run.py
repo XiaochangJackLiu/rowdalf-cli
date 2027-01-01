@@ -51,6 +51,9 @@ def rehearse(work, args, record):
             run("tests/qualification/check_comparison.py", work, candidate["manifest_sha256"],
                 reference_pin, "-v")
             data["reference_revision"] = reference_pin
+        with record.step("compatibility") as data:
+            import compatibility
+            data["v1_test_sha256"] = compatibility.check(work)
     if args.tutorial_only:
         with record.step("worked_example"):
             run("tests/qualification/tutorial.py", work, "-v", "Tutorial.test_worked_example",

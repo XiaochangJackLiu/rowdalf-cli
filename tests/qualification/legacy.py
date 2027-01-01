@@ -1,4 +1,4 @@
-"""Exercise both installed protocols on the disposable hosted demo account only."""
+"""Shared compatibility controls. Only the hosted packaging check uses the demo account."""
 import json
 import os
 from pathlib import Path
@@ -9,7 +9,7 @@ import sys
 import tarfile
 import uuid
 
-from driver import DENIED, WORKSPACE, encode
+from driver import Blocked, DENIED, WORKSPACE, encode
 from exploration import provision
 from fixtures import ROOT
 from install import digest
@@ -75,7 +75,7 @@ def check_replay(handle, expected):
     assert result.returncode == 0 and b"1 passed; 0 failed" in result.stdout
 
 
-def event_fixture(workspace):
+def event_fixture():
     # The documented v1 example needs severity. Include a non-emergent
     # severe event so loss of the parent predicate changes the replay.
     source = json.loads((ROOT / "tests/fixtures/query/adae.json").read_bytes())
@@ -85,20 +85,26 @@ def event_fixture(workspace):
                       ["S02", "N", "Fatigue", "B", 1, "SEVERE"],
                       ["S03", "Y", "Nausea", "A", 1, "SEVERE"]]
     source["records"] = len(source["rows"])
-    events = workspace / "collections/events"
-    events.mkdir()
-    (events / "adae.json").write_text(encode(source))
+    return encode(source)
 
 
-def exercise_legacy(binary, study, assignment):
+def installed(binary):
+    def send(data, args):
+        proc = subprocess.run([binary, "--workspace", WORKSPACE, *args], timeout=15,
+                              capture_output=True, cwd=binary.parent, input=data)
+        assert not proc.stderr
+        return proc.returncode, proc.stdout
+    return send
+
+
+def exercise_legacy(study, send, replay, withdraw):
     def call(command, status=0, *, args=()):
         assert (command is None) == bool(args)
         data = b"" if args else encode(dict(version=1, command=command)).encode()
-        proc = subprocess.run([binary, "--workspace", WORKSPACE, *args], timeout=15,
-                              capture_output=True, cwd=binary.parent, input=data)
-        assert not proc.stderr and proc.returncode == status
-        reply = json.loads(proc.stdout)
-        assert proc.stdout == (encode(reply) + "\n").encode()
+        actual, wire = send(data, args)
+        assert actual == status
+        reply = json.loads(wire)
+        assert wire == (encode(reply) + "\n").encode()
         if status:
             assert reply == {"version": 1, "error": "denied"}
             return
@@ -129,10 +135,10 @@ def exercise_legacy(binary, study, assignment):
 
     event_handles = []
     for parent in (issue(events, args=args), issue(events)):
-        check_replay(parent, [["Headache", "MILD"], ["Nausea", "SEVERE"]])
+        replay(parent, [["Headache", "MILD"], ["Nausea", "SEVERE"]])
         severity = severe_events(parent)
         resolved = issue(severity)
-        check_replay(resolved, [["Nausea"]])
+        replay(resolved, [["Nausea"]])
         call(dict(severity, columns=["TRTEMFL"]), 3)
         event_handles.append((parent, resolved))
 
@@ -148,6 +154,7 @@ def exercise_legacy(binary, study, assignment):
         new = json.loads(payload)["result"]["result_ref"]
         assert new not in (root, child)
         call(dict(refine, result_ref=new), 3)
+        replay(new, None)
         for handle in (root, child):
             for op in ("validate", "query"):
                 for output in ("reference", "values"):
@@ -155,30 +162,49 @@ def exercise_legacy(binary, study, assignment):
                     assert study.ask(q) == (3, DENIED)
                     assert "compute" not in study.trace
                     assert not study.records()[-1]["Denial"]["receipt"]["scan_started"]
-        assert study.ask(request(interface, CHILD, token=new))[0] == 0
+        status, payload = study.ask(request(interface, CHILD, token=new))
+        assert status == 0
+        refined = json.loads(payload)["result"]["result_ref"]
+        assert refined not in (root, child, new)
+        call(dict(refine, result_ref=refined), 3)
+        replay(refined, None)
+        assert study.ask(request(interface, CHILD, token=refined))[0] == 0
     # Rejection of imports cannot invalidate ordinary, still authorized refinement.
     assert issue(dict(refine, result_ref=child)) != child
     positive = issue(dict(legacy, equals=dict(column="PARAMCD", value="ZX")))
-    check_replay(positive, [["ZX", "Example"], ["ZX", "Example"]])
-    check_replay(child, [])
+    replay(positive, [["ZX", "Example"], ["ZX", "Example"]])
+    replay(child, [])
     narrower = ASSIGNMENT.replace("epoch=1", "epoch=2").replace(
         'compute=["PARAMCD","PARAM","USUBJID"]', 'compute=["PARAM"]').replace(
         'compute=["TRTEMFL","AEDECOD","AESEV"]', 'compute=["AEDECOD","AESEV"]')
-    assignment.write_text(narrower)
+    withdraw(narrower)
     assert call(dict(op="apply", base=1, epoch=2, project=PROJECT))["revision"] == 2
     for handle in (positive, child):
-        check_replay(handle, None)
+        replay(handle, None)
         call(dict(refine, result_ref=handle), 3)
     call(None, 3, args=args)
     call(events, 3)
     for parent, resolved in event_handles:
-        check_replay(parent, None)
-        check_replay(resolved, None)
+        replay(parent, None)
+        replay(resolved, None)
         call(severe_events(parent), 3)
     # A new query using only the remaining permission still works.
     allowed = dict(op="query", dataset="ADAE", equals=dict(column="AESEV", value="SEVERE"),
                    columns=["AEDECOD"])
-    check_replay(issue(allowed), [["Fatigue"], ["Nausea"]])
+    replay(issue(allowed), [["Fatigue"], ["Nausea"]])
+    grant = study.root / "clinical.toml"
+    original = grant.read_bytes()
+    grant.write_text('epoch=2\ndeny_compute=["ADLB.PARAMCD"]\n')
+    stale = request("sql", CHILD, token=refined)
+    assert study.ask(stale) == (3, DENIED) and study.suspended.is_file()
+    assert "compute" not in study.trace and not study.records()[-1]["Denial"]["receipt"]["scan_started"]
+    grant.write_bytes(original)
+    try:
+        study.ask(stale)
+    except Blocked:
+        pass
+    else:
+        raise AssertionError("restoring a policy reopened a suspended history")
     print("Verified documented ADAE short and JSON queries, protected refinement and revocation")
     print("Replayed positive and empty references privately, then verified both revocations")
     print("Installed v1 subject references refined, rows denied and v1/v2 imports denied both ways")
@@ -201,11 +227,13 @@ def main(work, folder):
         lab = workspace / "collections/labs"
         lab.mkdir(parents=True)
         shutil.copyfile(study.file, lab / "adlb.json")
-        event_fixture(workspace)
+        events = workspace / "collections/events"
+        events.mkdir()
+        (events / "adae.json").write_text(event_fixture())
         (workspace / "assignment.toml").write_text(ASSIGNMENT)
         try:
             config.write_text(f"[workspaces.{WORKSPACE}]\nuid = {uid}\nmanaged = true\n")
-            exercise_legacy(binary, study, workspace / "assignment.toml")
+            exercise_legacy(study, installed(binary), check_replay, (workspace / "assignment.toml").write_text)
         finally:
             config.write_text(demo)
 
