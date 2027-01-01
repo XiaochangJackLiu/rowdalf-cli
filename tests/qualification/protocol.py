@@ -15,7 +15,7 @@ from comparison import Assignment, canonical, key, scope
 from evidence import REFERENCES, installation, source_pin, timing
 from fence import fingerprint, protected, verify
 from fixtures import FORMATS
-from grading import Slot, Submissions, schedule
+from grading import Slot, Submissions, rubric, schedule
 from install import sha
 from lesson import REQUESTS, SECONDS
 from pipeline import strict
@@ -113,7 +113,8 @@ def proposal(cases, checked, controls, assignments):
         valid_digest(pin)
     verify(checked["manifest"] == cases.pins[0] and checked["reference"] == cases.pins[1])
     verify(cases.manifest["binary"] == checked["worker"] and cases.manifest["revision"] == checked["revision"])
-    return canonical(dict(purpose="review-only", version=1, installation=checked, controls=controls,
+    return canonical(dict(purpose="review-only", version=2, rubric=asdict(rubric()),
+                          installation=checked, controls=controls,
                           limits=dict(requests=REQUESTS, seconds=SECONDS),
                           assignments=[dict(**asdict(a), binding=key(scope(cases, a))) for a in assignments]))
 
@@ -133,4 +134,6 @@ def restore(raw, digest, cases, record, evidence_digest, controls):
                         for a in packet["assignments"])
     checked = preflight(cases, record, evidence_digest)
     verify(proposal(cases, checked, controls, assignments) == raw)
-    return assignments, validate_assignments(assignments)
+    ledger = validate_assignments(assignments)
+    ledger._bind_protocol(digest)
+    return assignments, ledger

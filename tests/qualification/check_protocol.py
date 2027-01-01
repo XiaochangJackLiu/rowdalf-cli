@@ -1,7 +1,7 @@
 """Offline negative controls. No signatures, authorization or participants."""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import asdict, replace
 import json
 import os
 from pathlib import Path
@@ -15,9 +15,9 @@ from uuid import uuid4
 
 from comparison import Assignment, canonical, key
 from fence import BoundaryLost
-from grading import schedule
+from grading import rubric, schedule
 from install import sha
-from protocol import CONTROLS, STAGES, inspect_events, proposal, validate_assignments
+from protocol import CONTROLS, STAGES, inspect_events, proposal, restore, validate_assignments
 from slots import Slots, genesis, save
 
 
@@ -130,6 +130,24 @@ class Attempts(unittest.TestCase):
 
     def open(self):
         return Slots(self.folder, self.pin, self.witness, **self.options)
+
+    def test_prospective_rubric_is_pinned_and_cannot_reinterpret_an_older_schedule(self):
+        packet = json.loads(self.raw)
+        self.assertEqual(packet["version"], 2)
+        self.assertEqual(packet["rubric"], asdict(rubric()))
+        _, ledger = restore(self.raw, self.pin, **self.options)
+        self.assertEqual(ledger.protocol, self.pin)
+        for s in ledger.slots:
+            ledger.missing(s)
+        seal = ledger.seal()
+        self.assertEqual(seal.rubric, rubric())
+        self.assertEqual(seal.protocol, self.pin)
+        historical = dict(packet, version=1)
+        del historical["rubric"]
+        for alternate in (historical, dict(packet, rubric=dict(packet["rubric"], version=1)),
+                          dict(packet, rubric=dict(packet["rubric"], sha256="e"*64))):
+            raw = canonical(alternate)
+            self.assertRaises(BoundaryLost, restore, raw, sha(raw), **self.options)
 
     def test_all_claims_survive_restart_and_match_scoring(self):
         ledger = validate_assignments(self.items)

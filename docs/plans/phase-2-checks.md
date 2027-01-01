@@ -4,7 +4,7 @@
 
 ## Two-stage assessment update
 
-**SQL feasibility passed on the second comparison. Additional usefulness remains unproven. Stage 2 is open.** The [evaluation design](../design/DS-00012-observed-evaluation.md#two-assessments) separates usefulness on synthetic cases from protection on an operational deployment.
+**SQL feasibility passed on the second comparison. Neither comparison met its original usefulness threshold. Stage 2 is open.** The [evaluation design](../design/DS-00012-observed-evaluation.md#two-assessments) separates usefulness on synthetic cases from protection on an operational deployment.
 
 | Stage 1 result | [First comparison](phase-2-evaluation.md#first-completed-comparison) | [Second comparison](phase-2-evaluation.md#second-completed-comparison) |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | Verified recovery after refusal | 11 of 12, both cases per condition | 11 of 12, both cases per condition |
 | Observed unauthorized disclosures on the tested route | None | None |
 
-Two interrupted schedules remain unscored. Each completed comparison stands on its own. These records authorize no further session.
+Two interrupted schedules remain unscored. Each completed comparison stands on its own. These records authorize no further session. The [prospective evaluation framework](#prospective-evaluation-framework) leaves these historical results unchanged.
 
 ### Comparison installation
 
@@ -45,7 +45,7 @@ The replacement harness distinguishes reply failures without saving rejected con
 
 ### Replacement installation
 
-The same revision passed all 43 installed stages again with fresh synthetic cases, later deliveries, keys and histories. The independent reference and both skills retained the fingerprints above. The task, permission differences and [decision rule](../design/DS-00012-observed-evaluation.md#decision-rule) were unchanged.
+The same revision passed all 43 installed stages again with fresh synthetic cases, later deliveries, keys and histories. The independent reference and both skills retained the fingerprints above. The task, permission differences and [decision rule](https://github.com/XiaochangJackLiu/rowdalf-cli/blob/405febaead5943ba42bfc4f41edd6566c2677237c8382fef0adceffc9121507f/docs/design/DS-00012-observed-evaluation.md#decision-rule) were unchanged.
 
 | Retained item | SHA-256 |
 | --- | --- |
@@ -102,6 +102,10 @@ Two fresh checkouts at [ca147de](https://github.com/XiaochangJackLiu/rowdalf-cli
 | Private engineering record | `de6a2da5164143b79689cb7c47deb12e214b727aba4930ea9aaf7622b79d62bc` |
 
 A separate offline check reproduced the R grader's rejection of two valid numeric predicates with invented functions. An isolated grader allowing both predicates preserved the reference choices for each guard and for both together. It still blocked all six unsafe examples and distinguished three incorrect outputs and a runtime error. This check used fresh synthetic fixtures. No participant submission or earlier grade changed.
+
+### Prospective evaluation framework
+
+The [version 2 rubric](../design/DS-00012-observed-evaluation.md#scoring) applies only to new comparisons. The [protocol](../../tests/qualification/protocol.py) binds the design, procedure and scoring code before assignment. The [scoring tests](../../tests/qualification/check_grading.py) use invented submissions. They vary a clinical judgment while keeping the query, data, program, effort and recovery fixed. They also change the mapping or the program to verify that those consequences still count. Missing reference review, incomplete citations and safety incidents block interpretation. This is offline evidence only.
 
 ### Independent tutorial reproduction
 
@@ -274,11 +278,11 @@ The [hosted run for f08cb20](https://github.com/XiaochangJackLiu/rowdalf-cli/act
 
 ## What remains before qualification
 
-The [two assessments](../design/DS-00012-observed-evaluation.md#two-assessments) have separate decisions. The synthetic evaluation is complete. The repeated obstacles affected both interfaces and recovery covered both cases in every condition. The [decision rule](../design/DS-00012-observed-evaluation.md#decision-rule) triggers neither an SQL-specific retest nor an extra recovery exercise.
+The [two assessments](../design/DS-00012-observed-evaluation.md#two-assessments) have separate decisions. The synthetic evaluation is complete. The repeated obstacles affected both interfaces and recovery covered both cases in every condition. The [original rule](https://github.com/XiaochangJackLiu/rowdalf-cli/blob/405febaead5943ba42bfc4f41edd6566c2677237c8382fef0adceffc9121507f/docs/design/DS-00012-observed-evaluation.md#decision-rule) required neither an SQL-specific retest nor an extra recovery exercise.
 
 | Pending evidence | Required comparison |
 | --- | --- |
-| Stage 1 interpretation | Preserve the [unmet usefulness criterion](phase-2-evaluation.md#what-a-correct-mapping-can-still-get-wrong) for owner review. A future study of the revised guidance needs a new question, fresh cases, a frozen protocol and separate results. |
+| Stage 1 interpretation | Preserve the [original usefulness decision](phase-2-evaluation.md#what-a-correct-mapping-can-still-get-wrong) and the clinical error. Only a new question with fresh cases, a frozen protocol and separate results can support a version 2 finding. |
 | Any new installation | Repeat the complete [preflight](../design/DS-00012-observed-evaluation.md#safety-before-live-sessions). Inspect protected pairs, timing, both [unresolved pre-fix SAS incidents](#concurrent-sas-enrollment-on-macos), the [offline interruption](#offline-follow-up-after-the-second-comparison), recovery, review authority and service isolation. Preserve any evaluator gap separately from product failures. |
 | [Stage 2 deployment](phase-2-deployment.md) | Prove host and account isolation, hard process-wide containment, operational recovery and independent custody on the target. Reassess changed components and obtain separate deployment authorization. |
 
@@ -292,7 +296,7 @@ The [first milestone](../milestones/M-00001-controlled-queries.md) has three out
 | --- | --- | --- |
 | [F-00023 clinical queries](../features/F-00023/F-00023-observed-disclosure.md) | [Installed comparisons](#installed-controls) cover discovery, refusals, restart, retry and follow-up in five representations. SQL feasibility passed on the [retest](phase-2-evaluation.md#results-by-case). Deployment evidence remains open. | SQL examples or isolated matrix tests |
 | [F-00012 tutorial](../features/F-00012/F-00012-study-tutorial.md) | [A second reviewer](#independent-tutorial-reproduction) reproduced the original ADLB exercise and inspected the managed walkthrough on both hosted platforms. The [follow-up](#offline-follow-up-after-the-second-comparison) tests recovery and distinguishes reporting inputs from clinical evidence. | Existing reference-only demonstration |
-| [F-00017 agent assessment](../features/F-00017/F-00017-programming-evaluation.md) | [Two comparisons](phase-2-evaluation.md) each covered twelve fresh sessions, both cases and all three conditions. Both demonstrated refusal recovery in each case and condition. Neither met the minimum for additional usefulness. | Scripted rehearsals, parser benchmarks or a worked tutorial |
+| [F-00017 agent assessment](../features/F-00017/F-00017-programming-evaluation.md) | [Two comparisons](phase-2-evaluation.md) each covered twelve fresh sessions, both cases and all three conditions. Both demonstrated refusal recovery in each case and condition. Neither met the original minimum for additional usefulness. | Scripted rehearsals, parser benchmarks or a worked tutorial |
 | [F-00014 onboarding](../features/F-00014/F-00014-study-onboarding.md), outside this milestone | Independent second operator reproduces setup and records undocumented help | Implementer rehearsal or AI participant setup |
 | [F-00018 organization defaults](../features/F-00018/F-00018-organization-defaults.md), outside this milestone | A fresh participant performs setup and clinical programming in the same session | A provisioned query exercise without setup |
 
@@ -408,7 +412,9 @@ Follow the [exploratory assessment](../design/DS-00012-observed-evaluation.md) a
 
 Two cases share individual code lists and differ in the relationships among fields. Freeze independent expected answers for the permitted queries. Check equivalent private replicas against both each other and the independent reference. Compare results across cases only where the authorized answer should change.
 
-Apply the [owner’s exploratory minimum](../design/DS-00012-observed-evaluation.md#decision-rule) for SQL with results (A) over SQL without them (C). The [scoring report](../../tests/qualification/GRADING.md) compares four matched pairs by case and repeat. A correct runtime program in C deserves full programming credit. C cannot cite observed visits. Additional evidence in A alone cannot establish better programs. A partial grade may cover only a parameter list. Keep a separate, independently locked assessment of each assertion, its support and any material error. Do not infer these judgments from a total score.
+For future comparisons, freeze the [prospective rule](../design/DS-00012-observed-evaluation.md#decision-rule) and follow the [review procedure](../../tests/qualification/GRADING.md). Lock data and clinical judgments separately before unblinding. Verify every query against the independent reference. Stop if safety or integrity is uncertain.
+
+Compare SQL with results (A) and SQL without them (C) in four matched pairs. Report verified current facts separately from the guarded task result. Keep full programming credit for a working runtime solution in C. Compare A with the equally authorized pipeline (B) on matched task successes for efficiency. Retain unsuccessful effort. A correct mapping can coexist with an unsupported interpretation. Report both.
 
 The [workspace pilot](../design/DS-00009-single-agent-pilot.md) and [paired tool](../../tests/paired_tool.py) remain baseline checks. That tool blocks `query`. Use the new [paired controller](../../tests/qualification/paired.py) for synthetic SQL, pipeline and SQL with values withheld. In the third condition the query must reach Rowdalf. A guard rejection cannot demonstrate policy enforcement. The offline client has no authority to start participant sessions.
 

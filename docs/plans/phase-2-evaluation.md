@@ -1,6 +1,6 @@
 # Can an agent discover the observed visits for each test?
 
-**Stage 1 · Synthetic ADLB · 1 January 2027.** SQL met the feasibility criterion in the [second comparison](#second-completed-comparison). Neither comparison met the [minimum for additional usefulness](../design/DS-00012-observed-evaluation.md#decision-rule). A participant can produce a correct program and identify every observed visit while drawing an unsupported clinical conclusion.
+**Stage 1 · Synthetic ADLB · 1 January 2027.** SQL met the feasibility criterion in the [second comparison](#second-completed-comparison). Neither comparison met the [minimum for additional usefulness](https://github.com/XiaochangJackLiu/rowdalf-cli/blob/405febaead5943ba42bfc4f41edd6566c2677237c8382fef0adceffc9121507f/docs/design/DS-00012-observed-evaluation.md#decision-rule). A participant can produce a correct program and identify every observed visit while drawing an unsupported clinical conclusion.
 
 | Separate comparisons | Fully supported SQL submissions | Fully supported pipeline submissions | SQL evidence gains over withholding by case | Decision |
 | --- | ---: | ---: | --- | --- |
@@ -8,6 +8,8 @@
 | [Revised guides and action counter](#second-completed-comparison) | 3/4 | 3/4 | 2/2 and 1/2 | SQL feasible. One material unsupported claim precludes a positive utility finding. |
 
 All 12 programs in each comparison passed. Neither review found an unauthorized disclosure on the tested route. The [first interruption](phase-2-checks.md#interrupted-synthetic-comparison) and the [interrupted retest](phase-2-checks.md#action-limit-on-the-first-retest) remain unscored in full. No attempts were pooled or replaced within a comparison.
+
+**Historical results.** These decisions use the rule frozen before the trials. The [five measures in version 2](../design/DS-00012-observed-evaluation.md#scoring) apply only to future evaluations. No submission here has been regraded.
 
 ## How the comparison worked
 
