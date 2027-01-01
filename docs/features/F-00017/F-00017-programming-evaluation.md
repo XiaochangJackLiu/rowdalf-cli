@@ -23,6 +23,9 @@ evidence:
 - stage: delivery
   commit: 94e48deefc7dba456e80970e5ba9b85cd7c8a85d4b5c3a1f427f4aea6ed6220a
   path: tests/qualification/check_grading.py
+- stage: delivery
+  commit: 48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682
+  path: tests/qualification/check_protocol.py
 ---
 
 # Evaluate autonomous clinical programming on held-out studies
@@ -75,3 +78,7 @@ The installed pilot comparison uses provisioned laboratory inputs. It separates 
 ### Delivery 5
 
 Twenty synthetic grading tests passed. The per-case minimum preserves programming credit for reviewed uncertainty, blocks incomplete evidence and rejects material unsupported claims. No participant was graded.
+
+### Delivery 6
+
+The clean comparison installation passed 43 stages on Apple Silicon. Twenty-two protocol and 21 grading tests covered one-use assignments, replaced receipts and private reference lookup by randomized submission ID. These checks used simulated decisions and invented grades.

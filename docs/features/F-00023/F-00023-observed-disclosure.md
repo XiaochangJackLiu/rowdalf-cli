@@ -14,6 +14,9 @@ evidence:
 - stage: delivery
   commit: 94e48deefc7dba456e80970e5ba9b85cd7c8a85d4b5c3a1f427f4aea6ed6220a
   path: tests/qualification/controls.py
+- stage: delivery
+  commit: 48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682
+  path: tests/qualification/check_session.py
 ---
 
 # Query clinical datasets under disclosure policy
@@ -49,3 +52,7 @@ A clean synthetic installation passed 37 stages on Apple Silicon. All 880 ADLB c
 ### Delivery 2
 
 All 26 installed failure controls passed. After registration, a mismatched cut suspended protected enrollment in Dataset-JSON and SAS7BDAT. Reconnection and one-sided restoration did not authorize reuse. The causes of the two older incidents remain unknown.
+
+### Delivery 3
+
+All 12 supervised channel controls passed on the private synthetic installation. The retained build also rejected cross-version references before scanning and passed interruption and fatal allocation checks. These results cover the experimental worker. Deployment qualification remains open.

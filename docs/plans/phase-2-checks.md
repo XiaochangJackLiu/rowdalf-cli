@@ -6,6 +6,26 @@
 
 **Stage 1 remains pending. Stage 2 remains unqualified.** The [evaluation design](../design/DS-00012-observed-evaluation.md#two-assessments) separates usefulness on synthetic cases from the protection an operational deployment can demonstrate. Neither a scripted run nor an approval of the design authorizes a model session.
 
+### Comparison installation
+
+On 1 January 2027, [48044c4](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/48044c41c5864326444db132eb7f27e99e7c395d3b8d2129460227d54109c682) passed the full [private comparison procedure](../../tests/qualification/README.md) from a clean Apple Silicon checkout. A second reviewer independently checked all 43 stages against the source tree, installed files, reference and 2,310 timing samples. The installation covered 184 inputs across RDS, SAS7BDAT, XPT v5, XPT v8 and CDISC Dataset-JSON. Only four fresh synthetic ADLB Dataset-JSON members are eligible for the supervised route. The [trusted R check](../../tests/qualification/check-visits.cjs) verified the example program against both replicas of each case and two later deliveries.
+
+| Retained item | SHA-256 |
+| --- | --- |
+| Installed worker | `011c0acd351da1287f164a82b2f6d169d7f2ee3088b9ea78146c7355ba4df95a` |
+| Installation manifest | `b03ac5f87223e56fb15e0ce4119396ed15cd4a25a748d1cd94b5cf9557d8aec6` |
+| Independent reference revision | `b0386e497d926e59fb89e51ef62a5c73c87aed8e0385609e4a9136dffbbb23a2` |
+| SQL skill, including syntax guide | `223fe7eb373c24b3d80600fb479255beadfddb28ac6ac434eb43b41e66014e5f` |
+| Comparison skill, including syntax guide | `435b691e73d3b764c93cd8183a67eb892cc3bc69182348a2861697cabc061726` |
+| Private engineering record | `d13d6735a51c95ec6a4305e8000f52f58bd7933bdc7d04288f5a64411847eaf2` |
+
+- **Access and recovery.** [Cross-version tests](../../tests/qualification/compatibility.py) exchanged actual reference tokens between the disposable v1 test process and both installed v2 interfaces. Neither accepted the other's tokens. Positive and empty replays and both revocations passed. All 26 [failure controls](../../tests/qualification/controls.py) and ten [limit checks](../../tests/qualification/limits.py) passed.
+- **Worker isolation.** Twelve [session checks](../../tests/qualification/check_session.py) exercised the separate signing key, protected paths, source restrictions and refusal of fault and review controls. The [macOS allocation checks](phase-2-controller.md#resource-limits-and-private-evidence) cover Rust and SQLite separately. The overall process limit remains open.
+- **Attempt history and scoring.** Twenty-two [protocol tests](../../tests/qualification/check_protocol.py) and 21 [grading tests](../../tests/qualification/check_grading.py) passed. Replacing an earlier receipt with identical bytes invalidates closure. Each randomized grading copy is matched to its own current-cut reference without exposing a condition or later delivery. These checks used simulated confirmations and invented submissions.
+- **Rust.** Formatting and strict Clippy passed in ordinary and private configurations. The ordinary suite passed 105 tests with four ignored. The private suite passed 106 with three ignored. The installed procedure separately invoked the disposable compatibility target.
+
+### Earlier installation on 31 December
+
 A clean Apple Silicon checkout of [94e48de](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/94e48deefc7dba456e80970e5ba9b85cd7c8a85d4b5c3a1f427f4aea6ed6220a) repeated the [installed procedure](../../tests/qualification/README.md#keep-a-private-record). All 37 stages passed across 180 synthetic inputs and five representations. The record includes 2,310 request timings. The worker SHA-256 was `a615de83e295806843770d1e5d53ca5328b5a6379d7365ff0e613fac479f79bc`. The manifest SHA-256 was `b1a81fa2a960c93e18c2c20047ae92dbccff4a7c901597450955c8985be4fdcc`. New builds use fresh disposable verification keys.
 
 - **Grading.** All 20 [invented-outcome tests](../../tests/qualification/check_grading.py) passed. Reviewers distinguish a program with no current-cut claims from missing assessment evidence. A correct guess cannot regain credit through a coincidental citation. A known material error cannot hide an unfinished review.
