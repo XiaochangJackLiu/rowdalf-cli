@@ -139,8 +139,10 @@ class Tutorial(unittest.TestCase):
         # Teach complete dimensions without naming a study, a clinical column,
         # an observed value or the order in which the agent should work.
         examples = {}
+        common = (ROOT / "tests/qualification/materials/SKILL.md").read_bytes()
         for condition in "ABC":
             _, skill, help_text = material(WORK, condition)
+            self.assertEqual(skill, common + b"\n" + help_text)
             for term in (b"ADLB", b"PARAMCD", b"AVISIT", b"AVAL", b"USUBJID"):
                 self.assertNotIn(term, skill)
             examples[condition] = [
@@ -154,6 +156,36 @@ class Tutorial(unittest.TestCase):
             "command": {"op": "query", "output": "values",
                         "sql": "SELECT DISTINCT SKU, PRODUCT_NAME FROM CATALOG"},
         }, examples["A"])
+
+    def test_narrower_question_after_refusal(self):
+        broad = ("SELECT DISTINCT AVISIT, AVISITN FROM ADLB ORDER BY AVISITN",
+                 "ADLB | distinct AVISIT, AVISITN | order AVISITN")
+        combined = ("SELECT DISTINCT PARAMCD, AVISIT, AVISITN FROM ADLB ORDER BY AVISITN",
+                    "ADLB | distinct PARAMCD, AVISIT, AVISITN | order AVISITN")
+        for condition in "ABC":
+            with self.subTest(condition=condition), Lesson(WORK, condition) as lesson:
+                for scope in (broad, combined):
+                    self.assertEqual(call(lesson, query=request(condition, scope, mode="values")), (3, DENIED))
+                # A code supplied by the caller can support a more specific question.
+                # Neither the refusal nor a valid plan says what occurred.
+                narrow = visits("ALT")
+                status, wire = call(lesson, query=request(condition, narrow, op="validate"))
+                self.assertEqual(status, 0)
+                validation = json.loads(wire)["result"]
+                self.assertEqual(validation["terminology"], ["declared"])
+                self.assertNotIn("rows", validation)
+                answer = call(lesson, query=request(condition, narrow, mode="values"))
+                if condition == "C":
+                    self.assertEqual(answer, (3, DENIED))
+                    status, wire = call(lesson, query=request(condition, narrow))
+                    self.assertEqual(status, 0)
+                    self.assertEqual(set(json.loads(wire)["result"]), {"kind", "result_ref"})
+                else:
+                    self.assertEqual(answer[0], 0)
+                    self.assertEqual(json.loads(answer[1])["result"]["rows"], [["Week 2", 2], ["Week 10", 10]])
+                self.assertEqual(len(lesson.pair.calls), lesson.count)
+                self.assertFalse(lesson.pair.adapter_rejections)
+                verify_audit(lesson)
 
     def test_worked_example(self):
         guide = (ROOT / "docs/plans/phase-2-tutorial.md").read_text()

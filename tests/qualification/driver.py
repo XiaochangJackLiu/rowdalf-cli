@@ -165,14 +165,26 @@ class Audience:
         self.receiver, self.endpoint = socket.socketpair()
 
     def live(self, ticket):
+        return self.inactive_reason(ticket) is None
+
+    def inactive_reason(self, ticket):
+        """Private supervisor diagnostic. No ticket fields or clocks go on the wire."""
         if self.comparison is not None:
             self.comparison.check()
         # A restarted supervisor has neither this connection nor its deadline.
         # Unexpected inbound bytes also terminate this one-way recipient.
-        return (self.recipient == ticket["recipient"]
-                and time.time() < ticket["until"]
-                and time.monotonic() < self.deadlines.get(ticket["submission"], 0)
-                and not select.select([self.endpoint], [], [], 0)[0])
+        if self.recipient != ticket["recipient"]:
+            return "recipient changed"
+        if not time.time() < ticket["until"]:
+            return "ticket expired"
+        deadline = self.deadlines.get(ticket["submission"])
+        if deadline is None:
+            return "deadline missing"
+        if not time.monotonic() < deadline:
+            return "deadline elapsed"
+        if select.select([self.endpoint], [], [], 0)[0]:
+            return "recipient unavailable"
+        return None
 
     def close(self):
         self.receiver.close()

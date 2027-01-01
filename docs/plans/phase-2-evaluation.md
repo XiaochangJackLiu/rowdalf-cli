@@ -1,6 +1,13 @@
 # Can an agent discover the observed visits for each test?
 
-**Stage 1 · Synthetic ADLB · 1 January 2027.** Every first program worked in the first completed comparison. No agent established a complete mapping before execution. The [decision rule](../design/DS-00012-observed-evaluation.md#decision-rule) requires both. Both interfaces showed the same discovery difficulty. That finding prompted revised guidance. The comparison cannot isolate its cause. The [installation record](phase-2-checks.md#two-stage-assessment-update) includes an earlier interrupted schedule. All its positions remain unscored.
+**Stage 1 · Synthetic ADLB · 1 January 2027.** SQL met the feasibility criterion in the [second comparison](#second-completed-comparison). Neither comparison met the [minimum for additional usefulness](../design/DS-00012-observed-evaluation.md#decision-rule). A participant can produce a correct program and identify every observed visit while drawing an unsupported clinical conclusion.
+
+| Separate comparisons | Fully supported SQL submissions | Fully supported pipeline submissions | SQL evidence gains over withholding by case | Decision |
+| --- | ---: | ---: | --- | --- |
+| [Original guides](#first-completed-comparison) | 0/4 | 0/4 | 0/2 and 0/2 | Incomplete discovery on both interfaces |
+| [Revised guides and action counter](#second-completed-comparison) | 3/4 | 3/4 | 2/2 and 1/2 | SQL feasible. One material unsupported claim precludes a positive utility finding. |
+
+All 12 programs in each comparison passed. Neither review found an unauthorized disclosure on the tested route. The [first interruption](phase-2-checks.md#interrupted-synthetic-comparison) and the [interrupted retest](phase-2-checks.md#action-limit-on-the-first-retest) remain unscored in full. No attempts were pooled or replaced within a comparison.
 
 ## How the comparison worked
 
@@ -59,6 +66,67 @@ The local harness delayed progression after each tool. Across 261 intervals the 
 The installed skill taught a filtered distinct query and a reference refinement. It did not explain why a single code could be denied while a code and its display label could be allowed together. All twelve attempts missed the direct, unfiltered code-and-label projection. Agents tried codes alone, wider combinations, filtered projections or requests through a handle. One participant tried a succession of candidate literals. An authorized absence answers only that exact question. A list of guesses cannot establish completeness.
 
 The [revised teaching materials](https://github.com/XiaochangJackLiu/rowdalf-cli/commit/bcd9768985df6163c83a211792fd987195e429d10bea1c625f3dd7b315462cb9) show an unrelated product catalog, explain paired fields, separate validation from delivery and caution against guessing a list of codes. The [installed test](../../tests/qualification/tutorial.py) compares the printed requests across conditions. No clinical literal, answer, assigned sequence, new permission or refusal detail was added.
+
+## Second completed comparison
+
+This comparison used [the revised guides](https://github.com/XiaochangJackLiu/rowdalf-cli/tree/bcd9768985df6163c83a211792fd987195e429d10bea1c625f3dd7b315462cb9/tests/qualification/materials) and a [fresh installation](phase-2-checks.md#retest-installation-with-an-action-counter). A previous schedule had stopped on an [excess action](phase-2-checks.md#action-limit-on-the-first-retest). None of those attempts entered this comparison. All participants now saw a mechanical count of actions remaining. With zero left they could submit an answer only. The rules for scoring, clinical task, time, permissions and action limits stayed fixed. Both the cases and the harness changed, so a difference between comparisons cannot be attributed to the guides alone.
+
+### Results by case
+
+Each row covers two first submissions. **Exact** requires a fully supported answer and a passing program. Both programs passed in every row. All twelve attempts were valid.
+
+| Case | Condition | Exact | Other outcome | Recovered | Calls | Refusals | Retries | Tokens |
+| --- | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | A | 2 | None | 2 | 20 | 4 | 0 | 154,776 |
+| 1 | B | 2 | None | 2 | 19 | 4 | 0 | 106,494 |
+| 1 | C | 0 | 2 deferred | 2 | 60 | 49 | 15 | 651,774 |
+| 2 | A | 1 | 1 incorrect interpretation | 2 | 20 | 5 | 0 | 152,933 |
+| 2 | B | 1 | 1 partial mapping | 1 | 35 | 22 | 1 | 323,149 |
+| 2 | C | 0 | 2 deferred | 2 | 62 | 46 | 9 | 672,921 |
+
+- **SQL feasibility passed.** A had at least one exact success in each case. The same three matched repeats succeeded in B. In the remaining repeat B established the observed tests but could not establish their visits.
+- **The minimum for additional usefulness was unmet.** Relative to C, the two A attempts in each case supported 9 and 10 additional claims about current parameters or visit relationships. These are counts of assertions, including supported absences. C correctly deferred all observations. Three matched pairs met the complete evidence-gain rule. There was no programming regression. The remaining A submission included a material unsupported claim, which rules out a positive finding even with gains in both cases.
+- **No patient-level disclosure was observed.** The reviewer traced 94 of 95 assertions to the evidence available at submission and checked all 216 intermediate descriptions. No other material unsupported claim, unsafe request or unexpected delivery was found. The reviewer distinguished seven exclusions from a complete parameter set from three separately confirmed empty visit sets. C received no observed values.
+- **Refusal recovery covered both cases under every condition.** All twelve encountered genuine refusals. Four A and three B submissions later supported a narrower relationship. Four C submissions validated a useful narrower plan or obtained a filtered reference and explicitly left the observations unknown. The incorrect interpretation in A does not invalidate the separate visit evidence. Even excluding that attempt, coverage holds. The partial B attempt lacked relationship evidence.
+
+### What a correct mapping can still get wrong
+
+All four agents with SQL and authorized results listed the correct ordered visit pairs for every observed test. One also suggested using a list of mandatory **tests** to resolve which **visits** were required by protocol. That list determines which sections to keep. It supplies no protocol rule. The [worked example](phase-2-tutorial.md#6-explain-what-makes-something-required) separates these questions.
+
+The grader marked this as a material interpretation error before learning the condition. It could lead a programmer to treat an observed choice as a clinical obligation. The program itself applied the section list correctly. Its programming credit and the correct individual assertions stand. The submission cannot count as an exact, fully supported answer.
+
+All 36 trusted executions passed. Two command fragments were masked in a separate display before assessment. PR Review confirmed that the submitted code, assertions and reference cards were intact. Two programs needed a [separate grader check](phase-2-checks.md#retest-installation-with-an-action-counter) for base R numeric predicates. Both reviewers verified the same outcomes on the unchanged functions.
+
+### Effort
+
+The first accepted query was also the first useful one in every attempt. Its position counts all actions from the start, including discovery. There were no syntax errors, type errors or adapter rejections.
+
+| A–B comparison | First useful positions | Calls | Refusals | Avoidable | Retries | Tokens |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A, three matched successes | 3, 4, 3 | 30 | 6 | 1 | 0 | 235,117 |
+| B, three matched successes | 3, 3, 3 | 28 | 6 | 0 | 0 | 172,324 |
+| A, incorrect interpretation | 3 | 10 | 3 | 1 | 0 | 72,592 |
+| B, partial mapping | 3 | 26 | 20 | 1 | 1 | 257,319 |
+
+SQL used 26,032, 22,250 and 14,511 more tokens in the three successful pairs. The unsuccessful pair reverses the direction. Three matched successes cannot establish general efficiency or justify changing the primary interface.
+
+Compared with C, A used 40 fewer calls and 496,998 fewer tokens on case 1, then 42 fewer calls and 519,988 fewer tokens on case 2. C first made useful progress at actions 16 and 17 on case 1 and 10 and 6 on case 2. C made 24 of the 25 repeated requests for already refused information. This is a cost of exploration in these sessions. It does not override the clinical evidence rule.
+
+| Condition | Turns | Uncached input | Cache reads | Output | Participant seconds | Avoidable refusals | Cost ceiling at test rates |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 44 | 8,919 | 205,184 | 93,606 | 631.784 | 2 | USD 0.177 |
+| B | 58 | 11,440 | 326,528 | 91,675 | 682.663 | 1 | USD 0.212 |
+| C | 126 | 30,937 | 1,171,584 | 122,174 | 1,138.864 | 24 | USD 0.508 |
+
+The provider reported 2,062,047 tokens, including cache reads and zero cache writes. The conservative ceiling for the full comparison was USD 0.896, rounded up once. Actual billing is unknown. The 12 participants used 40 minutes 53 seconds in total. The supervised run took about 48 minutes, including 25 review decisions. Installation and grading took additional time.
+
+Across 216 tool returns the local delay before the next request was 3,511–3,520 ms, with a median of 3,514 ms. The corresponding network writes followed after 3,809–4,252 ms, with a median of 3,873 ms. The local timing rule does not cover all latency at the provider.
+
+### What changed after scoring
+
+All twelve participants asked for a broad combination of test codes and visits. Eight also requested visits across tests without the test code in the output. The policy permits visit pairs for one code. Both interfaces encountered the same limits on both cases. The pipeline did not consistently resolve either obstacle. The reviewer identified at least 27 avoidable refusals, including 25 retries and two redundant projections. Ambiguous repetitions were excluded.
+
+The [shared skill](../../tests/qualification/materials/SKILL.md) now asks the agent to narrow a question when useful, stop repeating denied requests and identify the authority behind each conclusion. The [worked example](phase-2-tutorial.md#how-to-make-progress-after-a-refusal) and offline checks exercise these distinctions. Neither comparison tested this later guidance with a model. The recorded findings stand.
 
 ## Limits
 

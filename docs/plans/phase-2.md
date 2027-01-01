@@ -1,10 +1,10 @@
 # Phase 2 · Read-only clinical queries
 
-**Private implementation under test · 1 January 2027** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
+**Synthetic assessment complete · Qualification open · 1 January 2027** · [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · `phase/2-repeatable-adoption` → `main`
 
 An agent should be able to ask a new question about SDTM or ADaM, inspect a permitted result and use it to choose the next query. Policy governs the operations and what may reach a model. No patient-level information may enter a model. The [Query Engine Specification](../design/DS-00013-query-engine.md#query-capabilities) lists operations and their status. The [disclosure design](../design/DS-00011-observed-sets.md) governs computation and delivery. Restricted SQL is the primary agent interface.
 
-**Start with the [worked laboratory example](phase-2-tutorial.md), [private installation](phase-2-controller.md) and [qualification record](phase-2-checks.md).** The [pre-implementation review](phase-2-design-review.md) preserves the original questions. The [selected worker](phase-2-checks.md#replacement-installation) passed all 43 installed engineering stages. Its synthetic assessment route has a separate key and binds each launch to a single assigned attempt. The ordinary CLI and the public preview retain their existing behavior.
+**Start with the [worked laboratory example](phase-2-tutorial.md), [private installation](phase-2-controller.md) and [qualification record](phase-2-checks.md).** The [pre-implementation review](phase-2-design-review.md) preserves the original questions. The [retest installation](phase-2-checks.md#retest-installation-with-an-action-counter) passed all 43 installed engineering stages. Its synthetic assessment route has a separate key and binds each launch to a single assigned attempt. The ordinary CLI and the public preview retain their existing behavior.
 
 **First milestone.** Use a sequence of real queries on a single clinical dataset. Discover parameter codes, use one returned code to find distinct visit and visit-number pairs, then order the pairs by visit number. The policy author need not know the codes or visits in advance. Keep previously approved definitions useful when available. The engine must also work without Define-XML or a knowledge package.
 
@@ -69,7 +69,9 @@ Track the [milestone](../milestones/M-00001-controlled-queries.md) in one draft 
 
 Use the [matched comparison](../design/DS-00012-observed-evaluation.md#two-questions-three-conditions) before Phase 2 qualification. Each comparison has twelve sessions on two unseen laboratory cases. Compare restricted SQL to a compact pipeline with equal permissions. Compare SQL with and without authorized results separately. The pipeline exists for this experiment only. Prove equivalent plans and output controls first.
 
-The [first completed comparison](phase-2-evaluation.md) showed why the program and evidence outcomes are separate. Every program worked. No participant established all observed combinations before execution. The [retest](phase-2-checks.md#what-remains-before-qualification) changes the skill's general guidance and examples while keeping permissions fixed.
+The [first completed comparison](phase-2-evaluation.md#first-completed-comparison) found no fully supported mappings. The [second](phase-2-evaluation.md#second-completed-comparison) demonstrated SQL feasibility on both cases. All four SQL participants with permission to see results listed the right visit pairs. One drew an unsupported conclusion about the source of visit requirements. **The minimum for additional usefulness was unmet.** Every program passed in both comparisons. The independent reviews found no unauthorized disclosure and verified recovery on both cases under every condition.
+
+The repeated broad visit requests affected both interfaces. The pipeline did not consistently solve them. The decision rule requires no SQL-specific retest or separate recovery exercise here. The [follow-up guidance](phase-2-evaluation.md#what-changed-after-scoring) has offline tests only. Keep the original scores and resolve the remaining [qualification questions](phase-2-checks.md#what-remains-before-qualification) before acceptance.
 
 Keep cases, answer keys and the comparison out of the participant environment. Score anonymized first submissions before revealing assignments. Review safety independently. Record correct completion, supported claims, total tokens, retries, errors and limits. A parser benchmark or scripted rehearsal cannot satisfy this requirement.
 
@@ -78,13 +80,14 @@ Keep cases, answer keys and the comparison out of the participant environment. S
 Checked engineering items apply to the [synthetic controls](phase-2-checks.md#private-engineering-results) only. The [catalog mapping](phase-2-controller.md#which-risks-the-installation-can-check) identifies each supported check and what remains outside the installation. A check mark never grants access to a participant or replaces independent verification.
 
 - [x] Record the exact owner approvals for the ADLB exception, delivery contract and risk calculation.
-- [ ] Record Stage 1 authorization for the frozen synthetic installation and mandatory preflight evidence before exposing observations.
+- [x] Record Stage 1 authorization and mandatory preflight evidence for each frozen synthetic installation before exposing observations.
 - [x] Check the installed implementation against the [risk matrix](../design/DS-00015-disclosure-risk-matrix.md) and [evidence behind it](../disclosure-references.md). Verify the [organization calculation](../defining-risk.md#calculation-in-order), automatic limits, referral rules and private approval process. Test separate query and response decisions on the installed build.
 - [x] Map the [query and result risk catalog](../design/DS-00014-query-result-risks.md) to positive, negative and unknown cases for the synthetic ADLB policy. Keep partial suppression deferred.
 - [x] [Compare the engine and disclosure contracts](phase-2-controller.md#engine-and-disclosure-contract-review) for the installed synthetic exercise. The [engine specification](../design/DS-00013-query-engine.md) remains a draft pending acceptance.
 - [x] Demonstrate a new value and a filtered relationship without preloading the answer. Verify identical behavior for equivalent interfaces and deny attempts to isolate subjects.
 - [x] Pass existing setup, policy, metadata, definition, handle and native-reader checks. Recheck data, audit and permissions under replacement, restart and concurrent requests.
 - [ ] Demonstrate that only authorized facts affect the response. Test denied and repeated queries, same-leak controls, errors, timing and secondary channels. Any confirmed patient disclosure blocks qualification.
-- [ ] Complete the [blind evaluation](../design/DS-00012-observed-evaluation.md#decision-rule), report each comparison separately and resolve safety or repeated SQL failures.
+- [x] Complete the [blind evaluation](../design/DS-00012-observed-evaluation.md#decision-rule), report each comparison separately and investigate repeated SQL obstacles.
+- [ ] Resolve the [unmet usefulness criterion](phase-2-evaluation.md#results-by-case) before claiming an advantage from observed results.
 - [ ] Complete Stage 2 on the target deployment and record the independent authorization and limits of the resulting claim.
-- [ ] Record the exact candidate, skill, disclosure checks, fresh-agent outcomes and unresolved limits in the [qualification record](phase-2-checks.md). Keep [one phase PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) and leave the final merge to the owner.
+- [x] Record the exact Stage 1 candidates, skills, disclosure checks, fresh-agent outcomes and unresolved limits in the [qualification record](phase-2-checks.md). Keep [one phase PR](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase) and leave the final merge to the owner.

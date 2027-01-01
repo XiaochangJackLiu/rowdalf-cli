@@ -30,6 +30,17 @@ async function check(work) {
         identical(a$ZX$visit, "Week 4"), identical(a$ZX$number, 4L),
         identical(b$ZX$visit, "Week 2"), identical(b$ZX$number, 2L)
       )
+      # Mandatory test codes control section order and retention, never visit membership.
+      for (file in c("lesson.rds", "lesson_twin.rds", "changed.rds", "changed_twin.rds")) {
+        data <- readRDS(file)
+        original <- run(file)
+        revised <- visit_choices(data, "ZX")
+        stopifnot(
+          identical(names(revised), c("ZX", "ALT")),
+          identical(revised, original[c("ZX", "ALT")]),
+          identical(visit_choices(data, c("AST", "ZX")), original[c("AST", "ZX", "ALT")])
+        )
+      }
       x <- data.frame(PARAMCD = c("01","01","01","01","1","x","y","",NA),
                       AVISIT = c("B","A","B","C","D",NA,"E","F","G"),
                       AVISITN = c(2,2,2,10,1,4,NA,6,7))
@@ -43,7 +54,7 @@ async function check(work) {
       x$AVISITN <- as.character(x$AVISITN)
       stopifnot(inherits(try(visit_choices(x, "1"), silent=TRUE), "try-error"))
     `);
-    console.log("Trusted R exercise passed on four RDS files and missing, tied and invalid input controls.");
+    console.log("Trusted R exercise passed on four RDS files with changed section requirements, missing values, ties and invalid inputs.");
   } finally {
     r.close();
   }

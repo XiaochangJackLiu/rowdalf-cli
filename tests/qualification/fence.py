@@ -187,7 +187,9 @@ class Binding:
         verify(time.time() < s.deployment["expires"] and time.monotonic() < self.deadline)
         verify(not os.path.lexists(s.suspended) and not os.path.lexists(s.root / "state/suspended"))
         if ticket is not None:
-            verify(s.live(ticket))
+            reason = s.inactive_reason(ticket)
+            if reason is not None:
+                raise BoundaryLost(reason)
 
 
 @contextmanager

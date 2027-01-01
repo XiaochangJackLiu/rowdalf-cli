@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 import unittest
 from unittest.mock import patch
 
@@ -377,6 +378,40 @@ class Rehearsal(unittest.TestCase):
                     p.ask(request("A", DISCOVER), forward=lambda *v: sent.append(v))
             self.assertEqual(sent, [])
             self.assertTrue(p.halted)
+
+    def test_inactive_ticket_discards_even_a_real_denial(self):
+        # Lose liveness after the first worker returns but before its refusal
+        # can become evidence. The diagnostic stays inside the test supervisor.
+        reasons = {"wall": "ticket expired", "elapsed": "deadline elapsed",
+                   "restart": "deadline missing", "socket": "recipient unavailable"}
+        for fault, reason in reasons.items():
+            with self.subTest(fault=fault), Paired(WORK, "C") as pair:
+                study, other = pair.studies
+                original = study.worker
+                before = other.head
+                sent = []
+
+                def intervene(data, ticket):
+                    reply = original(data, ticket)
+                    self.assertEqual(reply, (3, DENIED))
+                    if fault == "wall":
+                        clock.time.return_value = ticket["until"]
+                    elif fault == "elapsed":
+                        study.deadlines[ticket["submission"]] = time.monotonic()
+                    elif fault == "restart":
+                        study.deadlines.clear()
+                    else:
+                        study.receiver.close()
+                    return reply
+
+                query = request("C", DISCOVER, mode="values")
+                with patch("driver.time", wraps=time) as clock, patch.object(study, "worker", intervene):
+                    with self.assertRaisesRegex(BoundaryLost, "^" + reason + "$"):
+                        pair.ask(query, forward=lambda *args: sent.append(args))
+                self.assertEqual(other.head, before)
+                self.assertEqual(sent, [])
+                self.assertEqual(pair.calls, [])
+                self.assertRaises(CoverageGap, pair.ask, query)
 
     def test_stale_denial_cannot_count_as_a_policy_refusal(self):
         with Paired(WORK, "C") as p:

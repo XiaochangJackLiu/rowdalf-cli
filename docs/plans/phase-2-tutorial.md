@@ -69,6 +69,12 @@ printf '%s\n' '{"version":2,"command":{"op":"query","sql":"SELECT AVAL FROM ADLB
 
 The [exercise](../../tests/qualification/tutorial.py) also checks a denied subject identifier, a child reference, and the same values questions when delivery is withheld by policy. In that last condition the worker receives the query and denies it before scanning. A shell rejection would tell us nothing about the clinical policy.
 
+### How to make progress after a refusal
+
+Suppose the report only needs ALT. Asking for all visit pairs across all tests, with or without the test code in the result, exceeds this policy. Changing the sort order cannot fix the scope. Both requests receive the same refusal.
+
+The ALT question above asks for one relationship and orders its visits by number. With permission to see the pairs, use the complete response. With permission only to compute, validate the narrower plan or keep a reference for later work. Tell the programmer that the current choices remain unknown. The [recovery test](../../tests/qualification/tutorial.py) exercises both outcomes against the installed worker.
+
 ## 5. Recover when the cut changes
 
 Replacing the member in place stops the exercise. Keep the original history and discard any unsent reply. Do not copy handles to another cut, reset the ledger or silently retry. A new authorized exercise starts with fresh discovery. The rehearsal uses a separate synthetic principal and audience for the second cut, with a common study family.
@@ -80,5 +86,19 @@ Replacing the member in place stops the exercise. Keep the original history and 
 | ZX | Week 4 | Week 2 |
 
 The two cuts have identical individual code lists and visit lists. Only the filtered relationship identifies the right selector. A downstream [base R function](../../tests/qualification/visit-choices.R) derives each selector again at runtime. The [trusted check](../../tests/qualification/check-program.cjs) tests both cuts, duplicates, incomplete choices, exact codes and numeric ordering. Keep execution and populated results in the trusted environment.
+
+## 6. Explain what makes something required
+
+Suppose the reporting team asks why AST has an empty section and whether an AST visit was missed. Those are separate questions.
+
+| Question | Evidence | Answer for this exercise |
+| --- | --- | --- |
+| Why is there an AST section? | The reporting team supplies the mandatory test codes in the function's `required` argument. | Keep AST in the requested position on both cuts. |
+| Why is the section empty? | The complete permitted response for the AST visit pairs on each cut. | Neither delivery has a matching pair. A denial could not establish this. |
+| Was an AST visit required or missed? | The study protocol and applicable schedule or reporting rules. | Unresolved. Ask for the relevant rule before drawing a conclusion. |
+
+The same distinction applies to a populated section. The delivery supports the ALT choices above. The reporting team's list determines which test sections appear even when empty. Neither establishes when someone should have been assessed or why a result is missing.
+
+The [trusted check](../../tests/qualification/check-program.cjs) repeats the exercise with just ZX required. ZX moves to the front, ALT remains as a populated optional section and the empty AST section disappears. The visit choices for ZX and ALT stay exactly the same on each cut.
 
 The worked example verifies this procedure on public training cases. Independent deployment, isolation and the [blind comparison](../design/DS-00012-observed-evaluation.md) remain separate gates.

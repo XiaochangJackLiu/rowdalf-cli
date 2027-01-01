@@ -1,6 +1,6 @@
 # Rowdalf development roadmap
 
-**Phase 2 · Read-only clinical queries · 31 December 2026**
+**Phase 2 · Read-only clinical queries · 1 January 2027**
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
@@ -13,7 +13,7 @@ Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-a
 | Phase | Branch | Status or prerequisite |
 | --- | --- | --- |
 | [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) |
-| [2 · Read-only clinical queries](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · [Private synthetic checks](plans/phase-2-checks.md#private-engineering-results) passed, independent qualification pending |
+| [2 · Read-only clinical queries](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · [Synthetic evaluation](plans/phase-2-evaluation.md) completed. SQL feasible on both cases. Additional usefulness unproven. Deployment open. |
 | [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
 
 ## Product boundary
@@ -80,7 +80,9 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 ## Phase 2 · Read-only clinical queries
 
-**Current stage.** The [private worker](plans/phase-2-controller.md) implements two approved ADLB questions on synthetic data. Try the [laboratory tutorial](plans/phase-2-tutorial.md). The public CLI remains on version 1. The [design review](plans/phase-2-design-review.md) records risks. The [qualification record](plans/phase-2-checks.md#two-stage-assessment-update) tracks the blind product assessment and the [deployment checks](plans/phase-2-deployment.md) still required for the target host.
+**Current stage.** The [private worker](plans/phase-2-controller.md) implements two approved ADLB questions on synthetic data. Try the [laboratory tutorial](plans/phase-2-tutorial.md). The public CLI remains on version 1. The [design review](plans/phase-2-design-review.md) records risks. The [qualification record](plans/phase-2-checks.md#two-stage-assessment-update) separates the two blind comparisons from [deployment checks](plans/phase-2-deployment.md) still required on the target host.
+
+**What we learned.** The [second comparison](plans/phase-2-evaluation.md#results-by-case) produced three fully supported SQL submissions out of four, including one on each case. One participant listed the correct observations but drew an unsupported conclusion about required visits. This blocks a positive finding on additional usefulness. Both comparisons demonstrated recovery after refusals. The material error and the deployment requirements remain visible for owner review.
 
 **Goal.** Let an agent explore SDTM and ADaM under clinical disclosure policy. Start with distinct parameter and label pairs, then filter by a discovered parameter and order its visit pairs. No predefined answer list is required. The worker uses restricted SQL over a typed plan. Preserve existing version 1 commands.
 

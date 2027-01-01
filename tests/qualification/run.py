@@ -62,6 +62,7 @@ def rehearse(work, args, record):
     if args.tutorial_only:
         with record.step("worked_example"):
             run("tests/qualification/tutorial.py", work, "-v", "Tutorial.test_worked_example",
+                "Tutorial.test_narrower_question_after_refusal",
                 "Tutorial.test_replacement_requires_a_stop",
                 "Tutorial.test_recover_in_a_separate_isolated_enrollment")
     else:

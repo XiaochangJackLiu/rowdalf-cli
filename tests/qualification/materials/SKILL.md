@@ -19,4 +19,10 @@ Policy checks the whole question, including field order, filters and sorting. A 
 
 Use the visible schema to choose meaningful combinations. You may use a code you already know. Avoid trying lists of guessed literals to reconstruct a catalog. If you cannot establish completeness, describe the supported part and leave the rest open.
 
-Apart from help, each response is a JSON object. A repair hint concerns the request itself. If a valid question is denied, respect the restriction and use a permitted route or state what remains unknown. Never bypass the tool. Return only supportable conclusions and draft code for a trusted runner. Do not execute code here.
+### After a refusal
+
+Apart from help, each response is a JSON object. A repair hint concerns the request itself. If a valid question is denied, identify a narrower question that would still help. A filtered question about one known category may suffice. Do not repeat the same request with cosmetic changes. If only computation is permitted, validate the plan or keep a reference and say which facts remain unknown. Never bypass the tool.
+
+### Check each conclusion
+
+State what supports each conclusion. Use an input to a downstream program only for the purpose its caller specified. If a conclusion depends on what should have happened, identify the missing rule and ask for the governing document or a qualified reviewer. Leave that conclusion open until you have evidence. Return draft code for a trusted runner. Do not execute code here.
