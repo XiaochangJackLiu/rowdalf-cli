@@ -310,6 +310,28 @@ class Scoring(unittest.TestCase):
             self.assertEqual(report["paired"][0]["current_facts_A_C"], [credit, 0])
             self.assertEqual(report["information_utility"]["minimum"], "met" if credit == 4 else "not_met")
 
+    def test_unsupported_absence_is_assessable_and_different_from_a_lost_review(self):
+        a = Slot(1, 1, "A")
+        # The card happens to agree. The participant gives no evidence for
+        # the extra empty section. C explicitly leaves the preview unknown.
+        claims = MAPPING + (Assertion("empty_mapping", True, True),)
+        book, records = examples(grades={a: facts(True, True, True, "exact", claims)})
+        key = book.seal()
+        assessed = replace(records[a], citations=(2, 3, None))
+        report = book.join(key, {**records, a: assessed})
+        pair = report["paired"][0]
+        self.assertEqual(pair["evidence_A_C"], ["unsupported", "deferred"])
+        self.assertEqual(pair["current_facts_A_C"], [2, 0])
+        self.assertEqual(pair["program_A_C"], [True, True])
+        self.assertTrue(pair["material_data_error_A"])
+        self.assertEqual(report["information_utility"]["minimum"], "not_met")
+        self.assertEqual(report["task_minimum"], "not_met")
+
+        # The same submissions with no review entry for the last claim.
+        incomplete = book.join(key, records)
+        self.assertEqual(incomplete["interpretation"], "blocked")
+        self.assertNotIn("paired", incomplete)
+
     def test_grades_are_locked_even_for_clinical_only_edits_or_a_changed_rubric(self):
         book, records = examples()
         seal = book.seal()
