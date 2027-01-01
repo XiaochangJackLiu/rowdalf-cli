@@ -277,6 +277,16 @@ domain = { allowed = ["ALT", "ZX"], allow_missing = true }
         );
         assert_eq!(SCANS.get(), before + 1);
 
+        // A prefix cannot establish conformance, even when its first code
+        // would already decide the answer for a complete scan.
+        let mut limited = policy.clone();
+        limited.limits.source_rows = 1;
+        assert_eq!(
+            limited.activation(&member, &fields, &proof, Instant::now(), |_| Ok(())),
+            Err(Failure::Scan)
+        );
+        assert_eq!(SCANS.get(), before + 2);
+
         // Without a trusted declaration the worker should not even run the check.
         proof.declarations.remove("PARAMCD");
         let skipped = policy
@@ -284,7 +294,7 @@ domain = { allowed = ["ALT", "ZX"], allow_missing = true }
             .unwrap();
         expected_record["private_domains"] = json!({});
         assert_eq!(skipped, expected_record);
-        assert_eq!(SCANS.get(), before + 1);
+        assert_eq!(SCANS.get(), before + 2);
     }
 }
 

@@ -86,6 +86,46 @@ fn sql_integers_preserve_decimal_value_and_literal_class() {
 }
 
 #[test]
+fn a_low_risk_or_unknown_finding_cannot_replace_a_missing_grant() {
+    use risk::{Action, Check, Facts, Level, Stage};
+
+    // Even a definition independent of the data requires permission. Rejection
+    // must leave no record of a successful disclosure.
+    let mut receipt = receipt::Receipt::default();
+    let initial = receipt.record();
+    assert_eq!(
+        receipt.definition("PARAMCD", "v1", false),
+        Err(Failure::Denied)
+    );
+    assert_eq!(receipt.record(), initial);
+    receipt.definition("PARAMCD", "v1", true).unwrap();
+    assert_eq!(receipt.record()["definitions"].as_array().unwrap().len(), 1);
+
+    for (stage, stop) in [
+        (Stage::Compute, Action::Deny),
+        (Stage::Deliver, Action::Withhold),
+    ] {
+        for required_checks in [Check::Pass, Check::Unknown, Check::Fail] {
+            let mut facts = Facts {
+                stage,
+                role_floor: Level::Minimal,
+                query_floor: Level::Minimal,
+                grant: None,
+                required_checks,
+                confirmed_exposure: false,
+            };
+            assert_eq!(risk::decide(Ok(facts)), (None, stop));
+            // A known exposure takes precedence even when permission is missing.
+            facts.confirmed_exposure = true;
+            assert_eq!(
+                risk::decide(Ok(facts)),
+                (Some(Level::Prohibited), Action::Block)
+            );
+        }
+    }
+}
+
+#[test]
 fn only_public_repair_hints_can_differ_from_the_uniform_denial() {
     use Failure::*;
     for (failure, code) in [
