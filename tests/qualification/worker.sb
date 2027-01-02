@@ -1,0 +1,7 @@
+;; The caller adds literal metadata rules for the account's ancestors.
+(version 1)
+(deny default)
+(import "system.sb")
+(allow process-exec file-map-executable file-read* (literal (param "WORKER")))
+(allow file-read* (subpath (param "ACCOUNT")) (literal "/dev/urandom") (literal "/dev/null"))
+(allow file-write* (subpath (param "GLOBAL")) (subpath (param "HISTORY")) (subpath (param "AUDIT")))

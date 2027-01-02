@@ -8,7 +8,7 @@
 
 Rowdalf helps prevent patient-level data leaks when AI agents query SDTM and ADaM clinical study datasets.
 
-By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. Returning patient-level values requires separate permission.
+By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. The current row output exception is limited to approved trial design fields.
 
 Operators control which fields an agent can discover, use in a query or receive in a result. Rowdalf records each decision in a local audit journal.
 
@@ -89,6 +89,27 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace 
 
 For an agent project, follow the [skill instructions](skills/rowdalf/SKILL.md). The demo account owns its own files and is intended for learning. Before using sensitive data, have the deployment owner verify access controls, process isolation and audit permissions. An agent with unrestricted access to the underlying files could bypass the gateway.
 
+### Set up a managed study
+
+In the Phase 2 development build, a central team can provision a shared policy
+and clinical vocabulary. Give the agent an assigned workspace and a restricted
+data tool. When inventory returns `"setup":"initialize"`, the agent can select
+datasets without writing configuration files. The published preview predates
+these commands. See the [three-file workspace walkthrough](docs/legacy/organization.md) for
+shared defaults, study exceptions and recovery.
+
+```sh
+rowdalf --workspace assigned inventory
+# Use the base and epoch from inventory. These values assume a fresh tutorial.
+rowdalf --workspace assigned initialize 0 1 ADSL ADAE
+rowdalf --workspace assigned lookup safety_population_flag
+rowdalf --workspace assigned explain ADSL TRT01A
+```
+
+A suggestion identifies a candidate field. Approved declarations can supply
+exact codes and order. Keep patient observations and private profiles out of
+every model input. The deployment must restrict other paths to study data.
+
 ### Check a proposed query
 
 In the development build, use `validate` to check a named dataset, equality filter and projection without evaluating the filter against records. For a workspace that exposes the two ADAE fields, try
@@ -124,6 +145,12 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
 
 ## Project documentation
 
-[Development roadmap](docs/roadmap.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
+**Phase 2 development.** The [laboratory tutorial](docs/plans/phase-2-tutorial.md) uses a separate test installation to discover parameter codes and order their observed visits on synthetic ADLB. The [qualification record](docs/plans/phase-2-checks.md) covers the checks and remaining limits. The published CLI uses version 1 commands. It cannot run these SQL examples.
+
+The [Query Engine Specification](docs/design/DS-00013-query-engine.md#query-capabilities) compares version 1, the Phase 2 operations and later candidates. The [risk catalog](docs/design/DS-00014-query-result-risks.md), [approved risk matrix](docs/design/DS-00015-disclosure-risk-matrix.md), [organization policy examples](docs/defining-risk.md) and [source register](docs/disclosure-references.md) explain how Rowdalf separates permission to run a query from permission to return its answer.
+
+**Planned source workflow.** The [organization guide](docs/organization.md) explains global policy and source-specific knowledge. The [design walkthrough](docs/data-sources.md) shows how an agent would query a dataset by path, share versioned clinical knowledge and record a human clarification with a reason. The commands above use the existing workspace interface. The proposed source and knowledge commands are not available in the preview or current development CLI.
+
+[Product definition](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Current workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Proposed source architecture](docs/architecture/A-00003-source-architecture.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
 
 Rowdalf is available under the [MIT License](LICENSE). See the [dependency notices](third-party/README.md) and [test fixture provenance](tests/fixtures/manifest.json) for third-party terms.

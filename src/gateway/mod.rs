@@ -1,8 +1,29 @@
+// One authenticated enrollment per private process. Record only a fixed
+// checkpoint name. Ordinary builds have no observer or diagnostic output.
+#[cfg(all(
+    feature = "private-qualification",
+    any(target_os = "linux", target_os = "macos")
+))]
+thread_local! {
+    static ENROLLMENT_STAGE: std::cell::Cell<&'static str> = const { std::cell::Cell::new("initialize") };
+}
+macro_rules! enrollment_stage {
+    ($stage:literal) => {
+        #[cfg(all(
+            feature = "private-qualification",
+            any(target_os = "linux", target_os = "macos")
+        ))]
+        crate::gateway::ENROLLMENT_STAGE.set($stage);
+    };
+}
+
 mod audit;
 mod config;
 mod data;
+mod managed;
 mod principal;
 mod query;
+mod readable;
 mod schema;
 mod source;
 mod store;
@@ -69,6 +90,9 @@ type Request = Envelope<Command>;
 enum Command {
     #[serde(skip)]
     Data(data::Command),
+    Review {
+        dataset: String,
+    },
     Register {
         dataset: String,
         base: u64,
@@ -95,6 +119,12 @@ impl Command {
                 data::Command::OpenAsyncSession {} => "open_async_session",
                 data::Command::RenewAsyncSession { .. } => "renew_async_session",
                 data::Command::EndAsyncSession { .. } => "end_async_session",
+                data::Command::Inventory {} => "inventory",
+                data::Command::Initialize { .. } => "initialize",
+                data::Command::Refresh { .. } => "refresh",
+                data::Command::Apply { .. } => "apply",
+                data::Command::Explain { .. } => "explain",
+                data::Command::Lookup { .. } => "lookup",
                 data::Command::Discover {} => "discover",
                 data::Command::Describe { .. } => "describe",
                 data::Command::Validate { .. } => "validate",
@@ -102,6 +132,7 @@ impl Command {
                 data::Command::Expose { .. } => "expose",
                 data::Command::Audit { .. } => "audit",
             },
+            Self::Review { .. } => "review",
             Self::Register { .. } => "register",
             Self::ActivatePolicy { .. } => "activate_policy",
             Self::Status { .. } => "status",
@@ -113,6 +144,27 @@ impl Command {
 #[derive(Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum Approved {
+    Inventory {
+        #[serde(skip_serializing_if = "Option::is_none")]
+        setup: Option<&'static str>,
+        base: u64,
+        epoch: u64,
+        template: String,
+        sources: Vec<managed::Group>,
+    },
+    Activation {
+        revision: u64,
+        epoch: u64,
+    },
+    Explanation {
+        fact: serde_json::Value,
+    },
+    Matches {
+        facts: Vec<serde_json::Value>,
+    },
+    Review {
+        report: serde_json::Value,
+    },
     Validation(query::Validation),
     Exposure {
         columns: Vec<String>,
@@ -244,21 +296,7 @@ impl Context<'_> {
                         };
                         return plan.validate(&record).map(Approved::Validation);
                     }
-                    let schema = record.source.current_schema()?;
-                    Ok(Approved::Description {
-                        fields: schema
-                            .fields
-                            .into_iter()
-                            .filter_map(|field| {
-                                let codelist = record.source.binding.codelist(&field.name);
-                                field.disclose(&record.policy, codelist)
-                            })
-                            .collect(),
-                        dataset_label_availability: record
-                            .policy
-                            .dataset_label_availability
-                            .then_some(schema.label_status),
-                    })
+                    description(&record)
                 }
                 data::Command::Query(q) => tasks::query(self, tx, q, event),
                 data::Command::OpenAsyncSession {} => tasks::open(self, tx, event),
@@ -403,6 +441,11 @@ fn reply(approved: Result<Approved>) -> (Vec<u8>, u8, &'static str) {
                 Approved::Handle { .. } => "handle",
                 Approved::Discovery { .. } => "discovery",
                 Approved::Description { .. } => "description",
+                Approved::Inventory { .. } => "inventory",
+                Approved::Activation { .. } => "activation",
+                Approved::Explanation { .. } => "explanation",
+                Approved::Matches { .. } => "matches",
+                Approved::Review { .. } => "review",
                 Approved::Validation(_) => "validation",
                 Approved::Acknowledged => "acknowledged",
                 Approved::Revision { .. } => "revision",
@@ -460,7 +503,25 @@ fn process(
             },
         )?;
     }
+    // Commit the revocation fence independently, even if the journal is unavailable.
+    // Carry policy denials through audited delivery without dispatching the request.
+    let mut guard = managed::Guard::enter(&context, &mut db);
+    if let Err(e) = guard
+        && !matches!(e, Error::Denied)
+    {
+        return Err(e);
+    }
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if configured.is_some()
+        && matches!(guard, Ok(None))
+        && tx
+            .prepare(
+                "SELECT 1 FROM ws.authority UNION ALL SELECT 1 FROM organization_versions LIMIT 1",
+            )?
+            .exists([])?
+    {
+        guard = Err(Error::Denied);
+    }
     let (_, path) = store::route(&tx, root)?;
     let proposed_path = cfg
         .audit
@@ -508,9 +569,11 @@ fn process(
             ..
         })
     );
-    let outcome = match &request {
-        Ok(req) => context.evaluate(&tx, &req.command, &mut event, &path),
-        Err(e) => Err(*e),
+    let outcome = match (&mut guard, &request) {
+        (Err(e), _) => Err(*e),
+        (_, Err(e)) => Err(*e),
+        (Ok(Some(g)), Ok(req)) => g.evaluate(&context, &tx, &req.command, &mut event, &path),
+        (Ok(None), Ok(req)) => context.evaluate(&tx, &req.command, &mut event, &path),
     };
     let (bytes, status, kind) = reply(outcome);
     event.decision = if status == 0 { "allow" } else { "deny" };
@@ -524,6 +587,9 @@ fn process(
             }) = &request
             {
                 tasks::before_delivery(&context, &tx, &event, op)?;
+            }
+            if let Ok(Some(g)) = guard {
+                g.finish(&context, &tx)?;
             }
             tx.commit()?;
         } else {
@@ -552,7 +618,41 @@ fn process(
     delivery
 }
 
-pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
+// Enrollment checks the exact same disclosure projection as a description
+// request. Neither route can infer a definition or a grant from observations.
+fn description(record: &store::Revision) -> Result<Approved> {
+    if !record.policy.visible {
+        return Err(Error::Denied);
+    }
+    let schema = record.source.current_schema()?;
+    Ok(Approved::Description {
+        fields: schema
+            .fields
+            .into_iter()
+            .filter_map(|field| {
+                let codelist = record.source.binding.codelist(&field.name);
+                field.disclose(&record.policy, codelist)
+            })
+            .collect(),
+        dataset_label_availability: record
+            .policy
+            .dataset_label_availability
+            .then_some(schema.label_status),
+    })
+}
+
+pub fn cli(args: Vec<OsString>, input: impl Read, out: impl Write) -> u8 {
+    #[cfg(all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    ))]
+    if !cfg!(test) {
+        return v2::installed::worker(&args);
+    }
+    ordinary(args, input, out)
+}
+
+fn ordinary(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
     if let [flag, workspace, verb, key] = args.as_slice()
         && flag == "--workspace"
         && verb == "worker"
@@ -570,6 +670,13 @@ pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
             outcome
         };
         return if run().is_ok() { 0 } else { 1 };
+    }
+    if let [flag, id, verb, ..] = args.as_slice()
+        && flag == "--workspace"
+        && verb != "admin"
+    {
+        let bytes = readable::request(&args[2..], input).unwrap_or_default();
+        return cli(vec![flag.clone(), id.clone()], bytes.as_slice(), out);
     }
     let (id, interface) = match args.as_slice() {
         [flag, id, verb] if flag == "--workspace" && verb == "admin" => {
@@ -598,3 +705,12 @@ pub fn cli(args: Vec<OsString>, input: impl Read, mut out: impl Write) -> u8 {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(any(
+    test,
+    all(
+        feature = "private-qualification",
+        any(target_os = "linux", target_os = "macos")
+    )
+))]
+mod v2;

@@ -28,6 +28,9 @@ pub(super) fn open(dir: &Path) -> Result<Connection> {
     db.execute_batch(
         "PRAGMA foreign_keys=ON;
     PRAGMA synchronous=FULL;
+    CREATE TABLE IF NOT EXISTS organization_versions (
+        epoch INTEGER PRIMARY KEY, digest TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS audit_routes (
         revision INTEGER PRIMARY KEY, path TEXT NOT NULL, previous TEXT NOT NULL,
         uid INTEGER NOT NULL, reason TEXT NOT NULL, event TEXT NOT NULL UNIQUE
@@ -45,6 +48,17 @@ pub(super) fn attach(db: &Connection, dir: &Path) -> Result<()> {
     )?;
     db.execute_batch(
         "PRAGMA ws.synchronous=FULL;
+        CREATE TABLE IF NOT EXISTS ws.authority (
+            epoch INTEGER PRIMARY KEY, digest TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS ws.released_domains (
+            dataset TEXT NOT NULL, field TEXT NOT NULL, version TEXT NOT NULL, digest TEXT NOT NULL,
+            PRIMARY KEY(dataset,field,version)
+        );
+        CREATE TABLE IF NOT EXISTS ws.activations (
+            revision INTEGER PRIMARY KEY, epoch INTEGER NOT NULL REFERENCES authority(epoch),
+            snapshot TEXT NOT NULL, event TEXT UNIQUE NOT NULL, uid INTEGER NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS ws.history (
             dataset TEXT NOT NULL, revision INTEGER NOT NULL, snapshot TEXT NOT NULL,
             uid INTEGER NOT NULL, reason TEXT NOT NULL, event TEXT NOT NULL UNIQUE,

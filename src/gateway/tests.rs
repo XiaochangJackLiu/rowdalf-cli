@@ -14,6 +14,9 @@ use tempfile::tempdir;
 #[cfg(unix)]
 mod metadata;
 
+#[cfg(all(unix, not(feature = "private-qualification")))]
+mod compatibility;
+
 #[cfg(unix)]
 fn request(root: &Path, command: Value) -> (u8, Value) {
     let input = json!({"version":1,"command":command}).to_string();
@@ -156,22 +159,29 @@ fn reject_an_unrelated_nonempty_audit_destination() {
     );
 }
 
+#[cfg(unix)]
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReplayCase {
+    handle: String,
+    workspace: String,
+    expected: Option<Vec<Vec<Value>>>,
+}
+
 #[test]
 #[ignore = "Invoked in a separate process by the offline Sprint 4 CLI suite"]
 #[cfg(unix)]
 fn verify_persisted_query() {
-    use super::query::{Cell, Scope, replay};
-    use std::io;
-    #[derive(serde::Deserialize)]
-    struct Case {
-        handle: String,
-        workspace: String,
-        expected: Option<Vec<Vec<Value>>>,
-    }
-    let case: Case = serde_json::from_reader(io::stdin().lock()).unwrap();
+    let case = serde_json::from_reader(std::io::stdin().lock()).unwrap();
     let uid = Uid::effective();
     let account = super::User::from_uid(uid).unwrap().unwrap();
-    let root = account.dir.join(".rowdalf");
+    verify_replay_at(&account.dir.join(".rowdalf"), case);
+}
+
+#[cfg(unix)]
+fn verify_replay_at(root: &Path, case: ReplayCase) {
+    use super::query::{Cell, Scope, replay};
+    let uid = Uid::effective();
     let cfg: super::Config = super::config_file(
         &root.join("config.toml"),
         super::Principal::Uid(uid.as_raw()),
@@ -569,3 +579,9 @@ fn full_sids_scope_grants_sessions_handles_and_audit() {
         .unwrap();
     assert_eq!((kind.as_str(), length), ("blob", 28));
 }
+
+#[cfg(unix)]
+mod managed;
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) mod query_inputs;

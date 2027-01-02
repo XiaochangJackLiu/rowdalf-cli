@@ -146,7 +146,7 @@ impl Rows {
         &self,
         schema: &Schema,
         selection: &Selection,
-        emit: &mut impl FnMut(Vec<Cell>),
+        emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
     ) -> Result<()> {
         for row in &self.0 {
             selection.visit(

@@ -27,3 +27,6 @@ export CARGO_NET_OFFLINE=true
 cargo build --locked --offline --release --bins --target "$target"
 cargo test --locked --offline --release --workspace --target "$target"
 python .github/scripts/package_preview.py "$target" "$out"
+# Exercise the private worker's unit contracts separately. Keep the package
+# above on the ordinary build. These tests use no installation or signing keys.
+cargo test --locked --offline --release --lib --features private-qualification --target "$target"

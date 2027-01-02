@@ -19,3 +19,5 @@ A deployment owner may need to keep an agent with shell access away from study f
 - Show that the agent and its child processes can read ordinary project files and obtain an authorized response but cannot independently read study files, private results, policy credentials or raw audit logs.
 - Verify that the agent cannot change the effective policy or collect another caller’s results. Check revocation and restart.
 - Document prerequisites and residual risks. The local demo shares an account with its files and cannot establish this property. Compare deployment approaches only when a host requires this guarantee.
+
+- [Activate agent proposals under independent authority](../../design/DS-00006-configuration-authority.md "DS-00006")

@@ -1,33 +1,35 @@
 # Rowdalf development roadmap
 
-**Draft for discussion · 20 December 2026**
+**Phase 2 · Read-only clinical queries · 1 January 2027**
 
-Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. Its first priority is to help a clinical programmer or agent write R, Python or SAS code from approved study metadata without seeing patient records. Its core promise is to protect patient-level data in every response **through Rowdalf**.
+Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
+
+The draft [priority list](roadmaps/R-00001-development.md) links the [Phase 2 milestone](milestones/M-00001-controlled-queries.md) and the later [source and knowledge milestone](milestones/M-00002-source-knowledge.md). Use `docbokki milestone M-00001 --json` to check which Features still need acceptance. The phase plans below specify dependencies and review gates.
 
 ## Implementation plans
 
 Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase). Use the plans for implementation order and review criteria. Track current progress in the open phase PR.
 
-| Phase | Branch | Starting condition |
+| Phase | Branch | Status or prerequisite |
 | --- | --- | --- |
-| [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Implementation complete, awaiting owner review |
-| [2 · Repeatable adoption](plans/phase-2.md) | `phase/2-repeatable-adoption` | Owner merges Phase 1 |
+| [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) |
+| [2 · Read-only clinical queries](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · [Synthetic evaluation](plans/phase-2-evaluation.md) completed. SQL feasible on both cases. Original usefulness threshold unmet. Deployment open. |
 | [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
 
 ## Product boundary
 
 | Responsibility | Owner |
 | --- | --- |
-| Select study sources, verify profiles, declare terminology and set access policy | Operator using TOML and authorized CLI operations |
-| Read clinical datasets, describe permitted fields, filter, project, refine handles, enforce disclosure policy and record decisions | Rowdalf |
-| Restrict direct access to files, accounts, credentials and other tools on the host | Deployment owner |
+| Maintain user-wide policy, review clinical definitions and authorize exceptions | Policy and clinical owners |
+| Register authorized sources automatically, query clinical datasets, manage scoped knowledge, enforce disclosure policy and record decisions | Rowdalf |
+| Authenticate the caller, protect configuration and govern direct access to files, credentials and tools | Statistical computing environment and deployment owner |
 | Derive analysis populations, run statistical methods and generate clinical tables, listings and figures | Downstream R, Python or SAS programs in an authorized environment |
 
 A caller who can independently open the source file can bypass the CLI. Rowdalf cannot govern that separate access or control how a caller uses an approved response. A shell agent on the study machine therefore needs deployment controls if direct reads must be prevented. A mandatory local service would add operational complexity without changing the accountability for host access.
 
 ## How the preview works
 
-Start with the [public preview](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) and [workspace architecture](architecture/A-00001-workspace-boundaries.md). Native preview checks cover Ubuntu 24.04 x86-64 and experimental, unnotarized macOS on Apple Silicon. The next work focuses on query behavior.
+Start with the [public preview](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) and [workspace architecture](architecture/A-00001-workspace-boundaries.md). Native preview checks cover Ubuntu 24.04 x86-64 and experimental, unnotarized macOS on Apple Silicon. The [Phase 1 changes](plans/phase-1.md) on main include validation and an opt-in Dataset-JSON reader absent from this preview.
 
 1. **Declare.** Account grants live in `config.toml`. Each study workspace has a `workspace.toml` source map and `policies/<dataset>.toml` files. See the [configuration lifecycle](architecture/A-00002-shell-agent-boundary.md).
 2. **Apply.** Authorized operators register a source and activate its policy. Editing a proposed source or policy file alone leaves the active revision in place. Verify effective permissions after a change.
@@ -76,20 +78,25 @@ The [qualification report](plans/phase-1-checks.md) separates the installed mult
 
 **Exit criteria.** The agent drafts a correct selection and identifies missing evidence without observing patient values. Demonstrate correct authorized reads and expected denials through the installed package. Resolve unexplained differences between paired fixtures. A confirmed disclosure fails qualification. A missing check remains pending.
 
-## Phase 2 · Make adoption repeatable
+## Phase 2 · Read-only clinical queries
 
-- Use gaps in real programming tasks to prioritize compound conditions, membership tests, missing values and numeric comparisons. Specify the validation and execution rules together for each new operator. Keep dates, joins and observed-value profiling separate until their semantics and disclosure risks are reviewed.
-- Publish the [synthetic study tutorial](features/F-00012/F-00012-study-tutorial.md). Have a second operator configure the study and a fresh agent reproduce the query exercise using only the documented instructions.
-- Document [same-host shell isolation](features/F-00005/F-00005-shell-isolation.md) as a deployment track. An isolated deployment must demonstrate that the agent can make approved queries while direct file reads and policy changes remain unavailable. Test this before claiming host isolation for any target.
-- Evaluate [basic aggregation](features/F-00010/F-00010-teae-by-arm.md) only if a concrete query needs it. Start with a proposed count or grouped count. Consider small groups, repeated requests and inference from combined answers. If introduced, hold risky results for [operator review](design/DS-00003-summary-review.md). Deferring the feature is acceptable.
+**Current stage.** The [private worker](plans/phase-2-controller.md) implements two approved ADLB questions on synthetic data. Try the [laboratory tutorial](plans/phase-2-tutorial.md). The public CLI remains on version 1. The [design review](plans/phase-2-design-review.md) records risks. The [qualification record](plans/phase-2-checks.md#two-stage-assessment-update) separates the two blind comparisons from [deployment checks](plans/phase-2-deployment.md) still required on the target host.
 
-**Exit criteria.** A new team can reproduce and audit the core workflow. State which host assumptions were tested. Document the decision on aggregation independently.
+**What we learned.** The [second comparison](plans/phase-2-evaluation.md#results-by-case) produced three fully supported SQL submissions out of four, including one on each case. One participant listed the correct observations but drew an unsupported conclusion about required visits. Under the original rule, that error prevented a positive finding on additional usefulness. Both comparisons demonstrated recovery after refusals. The [prospective rubric](design/DS-00012-observed-evaluation.md#scoring) separates information gained from clinical interpretation. Both original decisions stand.
 
-### Where the adverse-event table fits
+**Goal.** Let an agent explore SDTM and ADaM under clinical disclosure policy. Start with distinct parameter and label pairs, then filter by a discovered parameter and order its visit pairs. No predefined answer list is required. The worker uses restricted SQL over a typed plan. Preserve existing version 1 commands.
 
-Keep the synthetic ADSL and ADAE exercise as an example of the downstream boundary. Rowdalf can help the programmer inspect the approved schema and construct a selection. A trusted R, Python or SAS program with separate authorization defines the safety population, links records, counts distinct subjects, calculates percentages and renders the table. A query handle does not grant an external program access to rows.
+| Work | Disposition |
+| --- | --- |
+| [Clinical queries](features/F-00023/F-00023-observed-disclosure.md) and [engine specification](design/DS-00013-query-engine.md#query-capabilities) | First priority. Authorize the actions, field combinations and output of a query, including earlier filters and disclosures. |
+| [Study tutorial](features/F-00012/F-00012-study-tutorial.md) and [independent assessment](features/F-00017/F-00017-programming-evaluation.md) | Test the installed CLI on an [exploratory task](design/DS-00012-observed-evaluation.md). Require a blind comparison of interfaces under equal permissions and a separate comparison of SQL with and without observed answers. |
+| [Organization defaults](features/F-00018/F-00018-organization-defaults.md), [onboarding](features/F-00014/F-00014-study-onboarding.md) and [semantic view](features/F-00016/F-00016-study-semantics.md) | Reuse current controls and approved definitions. Keep existing workspaces as regression cases. |
+| [Automatic registration by path](features/F-00019/F-00019-source-registration.md) | Retain the direction. The same query engine should work through both bindings. |
+| [Multi-dataset queries](design/DS-00013-query-engine.md#multi-dataset-queries) | Required after the single-dataset milestone. The [engine comparison](plans/phase-2-backend.md) includes ADSL to ADAE join diagnostics. Review timing and disclosure separately before enabling joins. |
+| [Basic aggregation](features/F-00010/F-00010-teae-by-arm.md) | Evaluate grouped counts after distinct queries. Review repeated and complementary releases separately. |
+| [Knowledge packages](features/F-00020/F-00020-knowledge-packages.md) and [agent updates](features/F-00021/F-00021-knowledge-updates.md) | Proposed deferral. Existing lookups stay useful. Package sharing and writes are independent of query delivery. |
 
-The earlier proposal for a built-in treatment-emergent adverse event table is outside the product scope. Complex statistics and execution of arbitrary study programs stay downstream.
+**Exit criteria.** Review the [scope and decision conflicts](plans/phase-2.md#design-review). Complete the blind evaluation. Demonstrate useful exploration, safe denial, reference compatibility and independent disclosure checks. Report [host isolation](features/F-00005/F-00005-shell-isolation.md) separately. Keep clinical analysis and reporting in downstream programs.
 
 ## Phase 3 · Qualify stable distribution
 
@@ -101,11 +108,6 @@ The earlier proposal for a built-in treatment-emergent adverse event table is ou
 
 **Exit criteria.** A reviewer can identify the tested package, targets, reader fixtures and disclosure policies and reproduce the checks. Document remaining limitations before publishing.
 
-## Next design review
+## Next steps
 
-1. Which diagnostics help a programmer correct a query without revealing hidden fields? Start with precise feedback for authorized facts and one neutral response for hidden or absent fields.
-2. Which metadata can be trusted for each study? Start with explicit allowlists for fields, attributes and declared codelists. Test sensitive free text separately.
-3. Do ADSL and ADAE need dedicated binding profiles? Start with generic bindings and document concrete validation gaps before adding new profiles.
-4. What makes configuration changes understandable? Compare the proposed TOML with the active revision and demonstrate how an operator confirms revocation.
-
-Use the [docbokki register](index.md) for planned features, review status and evidence. This roadmap sets their order. Keep held-out study variants, answer keys and raw evaluation traces outside the public repository.
+Review the [query engine](design/DS-00013-query-engine.md), [disclosure controls](design/DS-00011-observed-sets.md) and [earlier decisions](plans/phase-2.md#approved-designs). Follow the [implementation order](plans/phase-2.md#implementation-order) and [qualification handoff](plans/phase-2-checks.md#independent-review-handoff). Keep held-out inputs and answer keys private. The [register](index.md) records review status and evidence.

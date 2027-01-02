@@ -1,0 +1,25 @@
+{
+  "datasetJSONVersion": "1.1.0",
+  "datasetJSONCreationDateTime": "2026-12-31T00:00:00Z",
+  "itemGroupOID": "IG.ADAE",
+  "name": "ADAE",
+  "label": "Synthetic Adverse Events Analysis",
+  "records": 8,
+  "columns": [
+    {"itemOID": "IT.ADAE.USUBJID", "name": "USUBJID", "label": "Unique Subject Identifier", "dataType": "string"},
+    {"itemOID": "IT.ADAE.TRTEMFL", "name": "TRTEMFL", "label": "Treatment Emergent Analysis Flag", "dataType": "string"},
+    {"itemOID": "IT.ADAE.AEDECOD", "name": "AEDECOD", "label": "Dictionary-Derived Term", "dataType": "string"},
+    {"itemOID": "IT.ADAE.TRT01A", "name": "TRT01A", "label": "Actual Treatment", "dataType": "string"},
+    {"itemOID": "IT.ADAE.AESEQ", "name": "AESEQ", "label": "Sequence Number", "dataType": "integer"}
+  ],
+  "rows": [
+    ["S01", "Y", "Headache", "A", 1],
+    ["S01", "Y", "Headache", "A", 2],
+    ["S02", "Y", "Headache", "B", 1],
+    ["S03", "Y", "Headache", "B", 1],
+    ["S01", "Y", "Fatigue", "A", 3],
+    ["S02", "Y", "Fatigue", "B", 2],
+    ["S01", "Y", "Rash", "A", 4],
+    ["S02", "N", "Rash", "B", 3]
+  ]
+}

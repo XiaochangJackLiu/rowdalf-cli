@@ -133,5 +133,119 @@
     "source": "Rowdalf synthetic literals",
     "generator": "synthetic-rds/generate.R",
     "tool": "R 4.6.0 via webR 0.6.1"
+  },
+  {
+    "path": "query/adae.json",
+    "bytes": 1089,
+    "sha256": "f291205271e9058382c9fbd55cf4c1f7783b1258deeed530da13ebea3fd6ec0d",
+    "source": "Rowdalf synthetic literals"
+  },
+  {
+    "path": "query/adae.rds",
+    "bytes": 646,
+    "sha256": "c49329e26692baa165357fe943e1ddd346884fcbea65f888e6415fcea528751a",
+    "derived_from": "query/adae.json",
+    "generator": "query/generate-rds.cjs",
+    "tool": "R 4.6.0 via webR 0.6.1"
+  },
+  {
+    "path": "query/adae.sas7bdat",
+    "bytes": 131072,
+    "sha256": "a9f5f726bdeb39e473a2d60931a581589feeb96ba66fa77df6728833832ac6e2",
+    "derived_from": "query/adae.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/adae.v5.xpt",
+    "bytes": 1680,
+    "sha256": "1018e7d794f915154cc8d200addffcf9b2b8d1f1cf2e363add1367ea690a4b52",
+    "derived_from": "query/adae.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/adae.v8.xpt",
+    "bytes": 1680,
+    "sha256": "ba26c3679264817073e8b79feea70e6e3e7bcb092fe36886654b6803a949f389",
+    "derived_from": "query/adae.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/adlb.json",
+    "bytes": 1213,
+    "sha256": "0f29050dd44ddd3d45b9ab690234aff2214e0dd4bd90403aab3cb56b85ec18c1",
+    "source": "Rowdalf synthetic literals"
+  },
+  {
+    "path": "query/adlb.rds",
+    "bytes": 763,
+    "sha256": "68056266bd102c68555a7a7fd78f3dd445272e47a7f34a0ffab25a0b6037d7b6",
+    "derived_from": "query/adlb.json",
+    "generator": "query/generate-rds.cjs",
+    "tool": "R 4.6.0 via webR 0.6.1"
+  },
+  {
+    "path": "query/adlb.sas7bdat",
+    "bytes": 131072,
+    "sha256": "dc6ae6650de7515777ac1c70cc7c54dfc3a3588d17e6494793f5f6f0c5d25594",
+    "derived_from": "query/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/adlb.v5.xpt",
+    "bytes": 1920,
+    "sha256": "8063990131b21226da20d79c21338ce85085ba4604771f011b6b409e42fd759f",
+    "derived_from": "query/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/adlb.v8.xpt",
+    "bytes": 1920,
+    "sha256": "1490a684974f49ba2b475eca045e7ef3ddf29efee58b40d2279e2d7332bb451a",
+    "derived_from": "query/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/missing/adlb.json",
+    "bytes": 1319,
+    "sha256": "8ff39014cfbbfc6e2109e9b4675c1e926a81380a991fd70944e431085af0d571",
+    "source": "Rowdalf synthetic literals"
+  },
+  {
+    "path": "query/missing/adlb.rds",
+    "bytes": 535,
+    "sha256": "91053475fa8296a3b251ba448c6df1bbc1316541193fa0899fff27fc4b4b3e05",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "query/generate-rds.cjs",
+    "tool": "R 4.6.0 via webR 0.6.1"
+  },
+  {
+    "path": "query/missing/adlb.sas7bdat",
+    "bytes": 131072,
+    "sha256": "234f357266892b44c44a53d91671fc8a3507607fe7cf04330d44b2808b9ec0a9",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/missing/adlb.v5.xpt",
+    "bytes": 1760,
+    "sha256": "f86c5b1ad2a9db2fe7ae9b3ffca909165d0712a953309c233e2bfd3eb9bf570b",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
+  },
+  {
+    "path": "query/missing/adlb.v8.xpt",
+    "bytes": 1760,
+    "sha256": "bee971f775ea3c23f54b833cd68dd2c5494f4517e13cf12561b483251814163e",
+    "derived_from": "query/missing/adlb.json",
+    "generator": "synthetic-sas/generate.py",
+    "tool": "ReadStat bundled with pyreadstat 1.3.8"
   }
 ]

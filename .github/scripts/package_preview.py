@@ -15,6 +15,9 @@ import tomllib
 
 from check_package import check_package, require
 from check_study import check_study
+from check_managed import check_managed
+from check_organization import check_organization
+from check_walkthrough import check_walkthrough
 
 
 def digest(data):
@@ -115,11 +118,14 @@ def assemble(build, target, destination):
         check_native(install / "rowdalf", target)
         if os.environ.get("GITHUB_ACTIONS") == "true":
             require(os.environ.get("BUILD_HOST") == "github-hosted", "use a disposable hosted runner")
+            check_organization(install)
+            check_walkthrough(install / "rowdalf")
             subprocess.run([sys.executable, install / "demo.py", "--create"], check=True, timeout=90)
             again = subprocess.run([sys.executable, install / "demo.py", "--create"],
                                    capture_output=True, text=True, timeout=15)
             require(again.returncode != 0 and "Refusing" in again.stderr, "demo overwrote an existing account")
             check_study(install / "rowdalf")
+            check_managed(install / "rowdalf")
         else:
             print("Local packaging rehearsal only. Skipping account setup.")
     print(digest(archive.read_bytes()), archive.name)

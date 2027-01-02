@@ -1,4 +1,4 @@
-use super::{Format, Source, descriptor};
+use super::{Format, Source};
 use crate::gateway::{
     Error, Result,
     query::{Cell, Plan, Selection},
@@ -25,15 +25,30 @@ impl Source {
         plan: &Plan,
         mut emit: impl FnMut(Vec<Cell>),
     ) -> Result<()> {
+        self.scan(Some(plan), Vec::new(), |row| {
+            emit(row);
+            Ok(())
+        })
+    }
+
+    pub(in crate::gateway) fn scan(
+        &self,
+        plan: Option<&Plan>,
+        indices: Vec<usize>,
+        mut emit: impl FnMut(Vec<Cell>) -> Result<()>,
+    ) -> Result<()> {
         #[cfg(test)]
         SCANS.set(SCANS.get() + 1);
         self.binding
-            .with_inputs(Some(&self.content), |file, catalog| {
-                let inspected = self.binding.read_schema(file, catalog)?;
+            .with_inputs(Some(&self.content), |file, catalog, fingerprint| {
+                let inspected = self.binding.read_schema(file, catalog, fingerprint)?;
                 if inspected.columns != self.columns {
                     return Err(Error::Denied);
                 }
-                let selection = plan.compile(&inspected.schema)?;
+                let selection = match plan {
+                    Some(p) => p.compile(&inspected.schema)?,
+                    None => Selection::profile(indices),
+                };
                 file.rewind()?;
                 match self.binding.format {
                     Format::DatasetJson => inspected
@@ -54,7 +69,11 @@ impl Source {
                             )?;
                         }
                     }
-                    Format::Sas7bdat => native(file, &selection, &mut emit)?,
+                    Format::Sas7bdat => native(
+                        inspected.sas.as_ref().ok_or(Error::Denied)?,
+                        &selection,
+                        &mut emit,
+                    )?,
                     Format::XptV5 | Format::XptV8 => {
                         let reader =
                             XportReader::from_file(file.try_clone()?).map_err(|_| Error::Denied)?;
@@ -70,6 +89,9 @@ impl Source {
                                     .map_err(|_| Error::Denied)?
                                 {
                                     XportValue::Character(s) => Ok(sas_text(&s)),
+                                    // sas_xport represents system and tagged numeric
+                                    // missings as NaN. Normalize only at the XPT boundary.
+                                    XportValue::Number(n) if n.is_nan() => Ok(Cell::Missing),
                                     XportValue::Number(n) => Ok(Cell::Real(n)),
                                 },
                                 &mut emit,
@@ -98,8 +120,11 @@ fn sas_text(text: &str) -> Cell {
     }
 }
 
-fn native(file: &File, selection: &Selection, emit: &mut impl FnMut(Vec<Cell>)) -> Result<()> {
-    let table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
+fn native(
+    table: &Dataset,
+    selection: &Selection,
+    emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
+) -> Result<()> {
     let indices = selection.indices();
     let projection = indices
         .iter()
@@ -165,7 +190,11 @@ fn arrow_cell(array: &ArrayRef, row: usize) -> Result<Cell> {
     }
 }
 
-fn parquet(file: &File, selection: &Selection, emit: &mut impl FnMut(Vec<Cell>)) -> Result<()> {
+fn parquet(
+    file: &File,
+    selection: &Selection,
+    emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
+) -> Result<()> {
     let reader =
         ParquetRecordBatchReaderBuilder::try_new(file.try_clone()?).map_err(|_| Error::Denied)?;
     let indices = selection.indices();
@@ -231,7 +260,19 @@ fn r_cell(obj: &RObject, row: usize) -> Result<Cell> {
                     .map_or(Cell::Missing, |label| Cell::Text(label.to_string()))
             }
         },
-        RObject::Real(VectorData::Owned(values)) => Cell::Real(values[row]),
+        RObject::Real(VectorData::Owned(values)) => {
+            let value = values[row];
+            // R's NA_real_ payload, with or without the floating-point quiet bit.
+            // Ordinary NaN and infinite values still fail the v2 finite check.
+            if matches!(
+                value.to_bits(),
+                0x7ff0_0000_0000_07a2 | 0x7ff8_0000_0000_07a2
+            ) {
+                Cell::Missing
+            } else {
+                Cell::Real(value)
+            }
+        }
         RObject::Logical(VectorData::Owned(values)) => match values[row] {
             Logical::Na => Cell::Missing,
             Logical::True => Cell::Boolean(true),
@@ -241,7 +282,11 @@ fn r_cell(obj: &RObject, row: usize) -> Result<Cell> {
     })
 }
 
-fn rds(obj: &RObject, selection: &Selection, emit: &mut impl FnMut(Vec<Cell>)) -> Result<()> {
+fn rds(
+    obj: &RObject,
+    selection: &Selection,
+    emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
+) -> Result<()> {
     let RObject::DataFrame(frame) = schema::bare(obj) else {
         return Err(Error::Denied);
     };

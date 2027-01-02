@@ -1,0 +1,128 @@
+# Isolated synthetic controls only. No ADLB binding or ordinary submissions.
+[query]
+version = 1
+revision = "events-public-control-1"
+mode = "private-adae-control"
+default = "deny"
+
+[query.binding]
+epoch = 1
+catalog = "event-roles-1"
+workspace = "managed-lab-1"
+collection = "labs"
+dataset = "ADAE"
+schema = "event-fields-1"
+family = "synthetic-events"
+cut = "locked-events"
+principal = "control"
+audience = "isolated-events"
+controller = "local-1"
+history = "all-related-outcomes"
+validity = "current-test-run"
+
+[query.profiles]
+descriptor = { identifier = false, patient_specific = false, quasi_identifier = false }
+participant_key = { identifier = true, patient_specific = false, quasi_identifier = false }
+outcome = { identifier = false, patient_specific = true, quasi_identifier = false }
+
+[[query.rules]]
+datasets = ["ADAE"]
+variables = ["TRTEMFL", "TRT01A"]
+type = "string"
+profile = "descriptor"
+
+[[query.rules]]
+datasets = ["ADAE"]
+variables = ["AEDECOD"]
+type = "string"
+profile = "outcome"
+
+[[query.rules]]
+datasets = ["ADAE"]
+variables = ["USUBJID"]
+type = "string"
+profile = "participant_key"
+
+[query.roles]
+TRTEMFL = "emergent-flag"
+AEDECOD = "event-term"
+TRT01A = "treatment"
+USUBJID = "private-support-key"
+
+[query.role_floors]
+event-term = 2
+treatment = 3
+
+[query.scopes.terms]
+dataset = "ADAE"
+visible = ["TRTEMFL", "AEDECOD"]
+selectable = ["AEDECOD"]
+filterable = ["TRTEMFL"]
+orderable = ["AEDECOD"]
+input = "named-dataset"
+output = "values"
+distinct = true
+compute = true
+deliver = true
+compute_floor = 2
+delivery_floor = 2
+compute_ceiling = 2
+delivery_ceiling = 1
+compute_review = false
+delivery_review = true
+events = { allow_empty = true }
+
+[query.scopes.arm]
+dataset = "ADAE"
+visible = ["TRTEMFL", "AEDECOD", "TRT01A"]
+selectable = ["AEDECOD"]
+filterable = ["TRTEMFL", "TRT01A"]
+orderable = ["AEDECOD"]
+input = "named-dataset"
+output = "values"
+distinct = true
+compute = true
+deliver = true
+compute_floor = 3
+delivery_floor = 3
+compute_ceiling = 2
+delivery_ceiling = 1
+compute_review = true
+delivery_review = true
+events = { arm = "A", allow_empty = true }
+
+[query.evidence]
+trusted_role_declarations = true
+complete_scan = true
+private_distinct_key = "USUBJID"
+minimum_per_returned_tuple = 5
+missing_descriptor = "withhold"
+missing_key = "withhold"
+unverified_content = "withhold"
+authorize_complete_schedule = false
+authorize_parameter_absence = false
+require_safe_transcript = true
+
+[query.limits]
+max_patient_specific_dimensions = 1
+max_quasi_identifier_dimensions = 0
+singleton_action = "withhold"
+request_bytes = 65536
+source_bytes = 1048576
+source_rows = 100
+plan_nodes = 32
+equalities = 32
+projection_fields = 16
+order_keys = 16
+distinct_tuples = 100
+working_bytes = 134217728
+seconds = 10
+response_bytes = 1048576
+
+[query.source.pooled]
+permitted_shapes = ["event-terms"]
+assurance = "synthetic-terms"
+
+[query.source.grouped]
+permitted_shapes = ["event-terms", "event-arm"]
+assurance = "synthetic-terms"

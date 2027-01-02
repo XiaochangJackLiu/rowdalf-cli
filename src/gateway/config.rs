@@ -15,9 +15,11 @@ use std::{
     path::{Path, PathBuf},
 };
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Config {
+    #[serde(default)]
+    pub organization: bool,
     pub workspaces: BTreeMap<String, Grants>,
     #[serde(default)]
     pub audit: AuditConfig,
@@ -25,13 +27,13 @@ pub(super) struct Config {
     pub audit_admin: bool,
 }
 
-#[derive(Deserialize, Default)]
+#[derive(Deserialize, Default, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AuditConfig {
     pub path: Option<PathBuf>,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Grants {
     #[serde(flatten)]
@@ -44,6 +46,10 @@ pub(super) struct Grants {
     pub policy: bool,
     #[serde(default)]
     pub receipt: bool,
+    #[serde(default)]
+    pub managed: bool,
+    #[serde(default)]
+    pub review: bool,
 }
 
 fn default_idle() -> u32 {

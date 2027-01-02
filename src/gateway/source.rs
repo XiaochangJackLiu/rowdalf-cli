@@ -1,6 +1,7 @@
 use super::principal::Principal;
 mod dataset_json;
 mod rows;
+mod sas;
 #[cfg(test)]
 pub(super) use rows::SCANS;
 
@@ -52,6 +53,12 @@ struct Term {
 }
 
 impl Codelist {
+    pub fn version(&self) -> &str {
+        &self.version
+    }
+    pub fn codes(&self) -> BTreeSet<&str> {
+        self.terms.iter().map(|t| t.code.as_str()).collect()
+    }
     pub fn contains(&self, code: &str) -> bool {
         self.terms.iter().any(|term| term.code == code)
     }
@@ -76,7 +83,7 @@ impl Codelist {
 
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
-enum Format {
+pub(super) enum Format {
     Sas7bdat,
     XptV5,
     XptV8,
@@ -227,18 +234,29 @@ fn descriptor(_file: &File) -> Result<PathBuf> {
 }
 
 struct Inspected {
+    member: Option<String>,
     schema: Schema,
     columns: Vec<String>,
     r_object: Option<rds2rust::RObject>,
+    sas: Option<Dataset>,
     json_rows: Option<dataset_json::Rows>,
 }
 
 impl Source {
+    pub fn input_bytes(&self) -> Result<u64> {
+        let mut total = std::fs::metadata(&self.binding.path)?.len();
+        if let Some(c) = &self.binding.catalog {
+            total = total
+                .checked_add(std::fs::metadata(c)?.len())
+                .ok_or(Error::Denied)?;
+        }
+        Ok(total)
+    }
     pub fn current_schema(&self) -> Result<Schema> {
         let (_, inspected) = self
             .binding
-            .with_inputs(Some(&self.content), |file, catalog| {
-                self.binding.read_schema(file, catalog)
+            .with_inputs(Some(&self.content), |file, catalog, fingerprint| {
+                self.binding.read_schema(file, catalog, fingerprint)
             })
             .map_err(|_| Error::Denied)?;
         if inspected.columns != self.columns {
@@ -249,12 +267,29 @@ impl Source {
 
     pub fn verify(&self) -> Result<()> {
         self.binding
-            .with_inputs(Some(&self.content), |_, _| Ok(()))?;
+            .with_inputs(Some(&self.content), |_, _, _| Ok(()))?;
         Ok(())
     }
 }
 
 impl Binding {
+    pub fn managed(
+        path: PathBuf,
+        format: Format,
+        catalog: Option<PathBuf>,
+        codelists: BTreeMap<String, Codelist>,
+    ) -> Self {
+        Self {
+            path,
+            format,
+            catalog,
+            profile: Profile::Generic,
+            codelists,
+        }
+    }
+    pub fn inspect_member(self, id: &str) -> Result<(Source, Schema)> {
+        self.checked_schema(Some(id))
+    }
     pub fn proposed(workspace: &Path, uid: Principal, id: &str) -> Result<Self> {
         let mut cfg: Workspace = config_file(&workspace.join("workspace.toml"), uid)?;
         cfg.sources.remove(id).ok_or(Error::Denied)
@@ -269,8 +304,20 @@ impl Binding {
     }
 
     pub fn inspect_schema(self) -> Result<(Source, Schema)> {
-        let (content, inspected) =
-            self.with_inputs(None, |file, catalog| self.read_schema(file, catalog))?;
+        self.checked_schema(None)
+    }
+
+    fn checked_schema(self, member: Option<&str>) -> Result<(Source, Schema)> {
+        enrollment_stage!("input");
+        let (content, inspected) = self.with_inputs(None, |file, catalog, fingerprint| {
+            self.read_schema(file, catalog, fingerprint)
+        })?;
+        enrollment_stage!("schema");
+        if let (Some(expected), Some(actual)) = (member, inspected.member.as_deref())
+            && !expected.eq_ignore_ascii_case(actual.trim_end())
+        {
+            return Err(Error::Denied);
+        }
         if self
             .codelists
             .iter()
@@ -291,7 +338,7 @@ impl Binding {
     fn with_inputs<T>(
         &self,
         expected: Option<&str>,
-        operation: impl FnOnce(&mut File, Option<&File>) -> Result<T>,
+        operation: impl FnOnce(&mut File, Option<&File>, &str) -> Result<T>,
     ) -> Result<(String, T)> {
         let mut file = open_source(&self.path)?;
         let mut catalog = self.catalog.as_deref().map(open_source).transpose()?;
@@ -307,7 +354,7 @@ impl Binding {
         if expected.is_some_and(|expected| expected != content) {
             return Err(Error::Denied);
         }
-        let result = operation(&mut file, catalog.as_ref())?;
+        let result = operation(&mut file, catalog.as_ref(), &before)?;
         if before != fingerprint(&mut file)?
             || cat_before != catalog.as_mut().map(fingerprint).transpose()?
         {
@@ -316,12 +363,22 @@ impl Binding {
         Ok((content, result))
     }
 
-    fn read_schema(&self, file: &mut File, catalog: Option<&File>) -> Result<Inspected> {
+    fn read_schema(
+        &self,
+        file: &mut File,
+        catalog: Option<&File>,
+        fingerprint: &str,
+    ) -> Result<Inspected> {
+        let mut sas = None;
+        enrollment_stage!("schema");
         let mut r_object = None;
         let mut json_rows = None;
         let (schema, member) = match self.format {
             Format::Sas7bdat => {
-                let mut table = Dataset::open(descriptor(file)?).map_err(|_| Error::Denied)?;
+                let mut table = sas::open(file, fingerprint)?;
+                // Keep the raw view. Catalog labels apply only to the inspected metadata.
+                sas = Some(table.clone());
+                enrollment_stage!("schema");
                 if let Some(c) = catalog {
                     table
                         .attach_catalog(descriptor(c)?)
@@ -519,9 +576,11 @@ impl Binding {
             return Err(Error::Denied);
         }
         Ok(Inspected {
+            member,
             schema,
             columns,
             r_object,
+            sas,
             json_rows,
         })
     }
@@ -554,12 +613,95 @@ mod descriptor_tests {
         ));
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn concurrent_sas_metadata_uses_the_bound_file() {
+        // Three separate readers commonly have the same descriptor number.
+        // A single process (even with many threads) misses the macOS race.
+        const CHILD: &str = "ROWDALF_TEST_CONCURRENT_SAS_CHILD";
+        if std::env::var_os(CHILD).is_some() {
+            let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/synthetic-sas/ta.sas7bdat");
+            let digest = fingerprint(&mut File::open(&path).unwrap()).ok().unwrap();
+            for _ in 0..512 {
+                let data = File::open(&path).unwrap();
+                let dataset = sas::open(&data, &digest).ok().unwrap();
+                assert_eq!(dataset.metadata().table_name.as_deref(), Some("TA"));
+            }
+            return;
+        }
+        let children: Vec<_> = (0..3)
+            .map(|_| {
+                std::process::Command::new(std::env::current_exe().unwrap())
+                    .args(["--exact", "gateway::source::descriptor_tests::concurrent_sas_metadata_uses_the_bound_file"])
+                    .env(CHILD, "1")
+                    .stdout(std::process::Stdio::piped())
+                    .spawn()
+                    .unwrap()
+            })
+            .collect();
+        let outputs: Vec<_> = children
+            .into_iter()
+            .map(|c| c.wait_with_output().unwrap())
+            .collect();
+        for output in outputs {
+            let log = String::from_utf8(output.stdout).unwrap();
+            assert!(output.status.success() && log.contains("1 passed"), "{log}");
+        }
+    }
+
+    #[test]
+    fn attaching_a_catalog_does_not_change_raw_rows() {
+        let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+        let catalog = fixtures.join("sas/missing_formats.sas7bcat");
+        for name in ["synthetic-sas/ta.sas7bdat", "query/adlb.sas7bdat"] {
+            let read = |labels| {
+                let binding = Binding::managed(
+                    fixtures.join(name),
+                    Format::Sas7bdat,
+                    labels,
+                    BTreeMap::new(),
+                );
+                let source = binding.inspect().ok().unwrap();
+                // The metadata view can gain label sets. The raw projection must not.
+                let (_, raw) = source
+                    .binding
+                    .with_inputs(Some(&source.content), |file, catalog, hash| {
+                        let table = source
+                            .binding
+                            .read_schema(file, catalog, hash)?
+                            .sas
+                            .ok_or(Error::Denied)?;
+                        Ok(table.metadata().label_sets.len())
+                    })
+                    .ok()
+                    .unwrap();
+                assert_eq!(raw, 0);
+                let mut rows = Vec::new();
+                source
+                    .scan(None, (0..source.columns.len()).collect(), |cells| {
+                        rows.push(cells);
+                        Ok(())
+                    })
+                    .ok()
+                    .unwrap();
+                assert!(!rows.is_empty());
+                (source.content, rows)
+            };
+            let (plain, expected) = read(None);
+            let (labelled, actual) = read(Some(catalog.clone()));
+            assert_ne!(plain, labelled);
+            assert!(expected == actual);
+        }
+    }
+
     #[test]
     fn sas_reader_uses_distinct_open_data_and_catalog() {
         let mut catalog = anonymous_fixture("sas/missing_formats.sas7bcat");
         for (name, expected) in [("ta", "TA"), ("dm", "DM")] {
-            let data = anonymous_fixture(&format!("synthetic-sas/{name}.sas7bdat"));
-            let mut dataset = Dataset::open(fixture_descriptor(&data)).unwrap();
+            let mut data = anonymous_fixture(&format!("synthetic-sas/{name}.sas7bdat"));
+            let digest = fingerprint(&mut data).ok().unwrap();
+            let mut dataset = sas::open(&data, &digest).ok().unwrap();
             assert_eq!(dataset.metadata().table_name.as_deref(), Some(expected));
             catalog.rewind().unwrap();
             dataset

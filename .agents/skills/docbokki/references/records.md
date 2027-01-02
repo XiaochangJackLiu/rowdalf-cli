@@ -24,6 +24,58 @@ Use `link SOURCE TARGET` to append a validated link using the current target tit
 
 Use repository-relative paths for local supporting files and absolute HTTP(S) URLs for external material. The checker verifies local files. External destinations are checked syntactically. Raw HTML and arbitrary local fragments are outside the supported profile.
 
+## Roadmaps
+
+Roadmaps organize outcomes by priority. They have independent IDs and paths such as `docs/roadmaps/R-00001-product.md`. Use docbokki 0.4.0 on every checkout and in CI. Version 0.3.3 cannot validate register version 3. Preview the upgrade with `docbokki init --planning --dry-run` at the root of a version 2 project, then run `docbokki init --planning`. Commit the settings and attributes together. Legacy `records/` projects cannot opt in directly.
+
+Create a draft with `docbokki new roadmap --title Product --text "Plan the next release."`. This creates three empty sections. For a complete body use `--body-file FILE` with an introduction and the following headings in order. Omit the H1 and front matter.
+
+```markdown
+Plan the next release.
+
+## Now
+
+- Agree on the release scope.
+
+## Next
+
+- Resume an unfinished task.
+
+## Later
+```
+
+Keep each section empty or use one flat bullet list. Keep related documents as bound links. The `link` command adds context to the introduction. To give a Milestone a priority, put its link at the beginning of an outcome.
+
+1. Commit the draft. Have a maintainer review `docbokki show R-00001`, then activate that exact commit with `docbokki state R-00001 active --reviewed REV`. Commit the receipt, settings and index together.
+2. Read the default with `docbokki roadmap`. Use `docbokki roadmap R-00002` to inspect another plan without changing the default. Both accept `--json`. Check `revision` and `dirty` before reporting what was published. With no active plan, both default IDs are null and `sections` is empty.
+3. The first active plan becomes primary. Switch with `docbokki roadmap primary R-00002`. Commit the settings and index. Resolve competing selections explicitly before regenerating the index after a merge.
+4. To revise an active plan, reopen it with `docbokki state R-00002 draft`. To close it permanently, use `retired` instead. If another plan is active and this is the primary, include `--replace-primary R-00001` in the same command. The last active plan needs no replacement.
+5. Commit a reopening before editing. Use `docbokki edit R-00002 --body-file FILE`, commit, review and activate the new revision. Select it explicitly if it should become primary again.
+
+## Milestones
+
+Use a CLI that supports `milestone --help` on every checkout and in CI. Enable planning first. Create a Milestone with `docbokki new milestone --title Reporting --text "Export the selected rows." --feature F-00001 --feature F-00002`. The first Milestone adds a scoped LF rule. Commit `docs/.gitattributes`, the generated index and the new file together.
+
+The Milestone owns membership. To add work, use `docbokki link M-00001 F-00003`. To remove or reorder work, use `edit M-00001 --body-file FILE`. Write a goal followed by a single `## Scope` heading and an optional flat list. Each bullet contains one bound Feature link. For example, a Feature titled Export reports with the default slug would appear as follows.
+
+```markdown
+Export the selected rows.
+
+## Scope
+
+- [Export reports](../features/F-00001/F-00001-export-reports.md "F-00001")
+```
+
+Start with `state M-00001 active`. You can revise planned and active scope without editing the linked Features. To prioritize a goal, add a bullet to a draft Roadmap under Now, Next or Later. Use the actual path and ID.
+
+```markdown
+- [Export the selected reports](../milestones/M-00001-reporting.md "M-00001"). Accounting needs the file before month end.
+```
+
+A plan can include each Milestone once. Several plans may share it. `roadmap --json` counts a shared Feature once across the selected plan and once per participating Milestone. `milestone M-00001 --json` shows the current goal, member states, outstanding IDs, referring plans, revision and local edits.
+
+For a nonempty, fully accepted scope, review the committed goal and the evidence on each Feature. After a maintainer explicitly confirms that revision, run `docbokki state M-00001 completed --reviewed REV`. Check and commit the receipt and index. The reviewed commit must contain the same active Milestone and the same accepted Feature versions. A changed scope requires fresh review. Completed scope is immutable.
+
 ## LF checkouts and existing registers
 
 Commit the `docs/.gitattributes` created by `init` with the scaffold. The grouped index is `docs/index.md`. Keep hand-written guides alongside it. It scopes LF checkout to the scaffold and formal filenames. A repository policy already setting `text eol=lf` on these paths is also sufficient.

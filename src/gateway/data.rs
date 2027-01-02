@@ -44,6 +44,29 @@ impl Query {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Command {
+    Inventory {},
+    Initialize {
+        base: u64,
+        epoch: u64,
+        datasets: Vec<String>,
+    },
+    Refresh {
+        base: u64,
+        epoch: u64,
+        datasets: Vec<String>,
+    },
+    Apply {
+        base: u64,
+        epoch: u64,
+        project: String,
+    },
+    Lookup {
+        role: String,
+    },
+    Explain {
+        dataset: String,
+        field: String,
+    },
     Discover {},
     Describe {
         dataset: String,
@@ -74,6 +97,15 @@ pub(super) enum Command {
 impl Command {
     pub fn valid(&self) -> bool {
         match self {
+            Self::Inventory {} => true,
+            Self::Initialize { datasets, .. } | Self::Refresh { datasets, .. } => {
+                crate::valid_columns(datasets) && datasets.iter().all(|id| super::component(id))
+            }
+            Self::Apply { project, .. } => !project.is_empty(),
+            Self::Lookup { role } => super::component(role),
+            Self::Explain { dataset, field } => {
+                super::component(dataset) && super::component(field)
+            }
             Self::Discover {} | Self::OpenAsyncSession {} => true,
             Self::Describe { dataset } => crate::valid_dataset(dataset),
             Self::Validate {

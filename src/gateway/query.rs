@@ -9,7 +9,7 @@ use crate::{Equality, Scalar};
 use rusqlite::{OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) enum Cell {
     Missing,
     Text(String),
@@ -19,7 +19,7 @@ pub(super) enum Cell {
 }
 
 impl Cell {
-    fn into_json(self) -> Result<serde_json::Value> {
+    pub(super) fn into_json(self) -> Result<serde_json::Value> {
         use serde_json::{Number, Value};
         Ok(match self {
             Self::Missing => Value::Null,
@@ -212,6 +212,13 @@ pub(super) struct Selection {
 }
 
 impl Selection {
+    pub fn profile(projection: Vec<usize>) -> Self {
+        Self {
+            predicates: Vec::new(),
+            projection,
+        }
+    }
+
     pub fn indices(&self) -> Vec<usize> {
         let mut indices = self.projection.clone();
         indices.extend(self.predicates.iter().map(|(i, _)| *i));
@@ -223,7 +230,7 @@ impl Selection {
     pub fn visit(
         &self,
         cell: impl Fn(usize) -> Result<Cell>,
-        emit: &mut impl FnMut(Vec<Cell>),
+        emit: &mut impl FnMut(Vec<Cell>) -> Result<()>,
     ) -> Result<()> {
         let mut matched = true;
         for (index, literal) in &self.predicates {
@@ -235,7 +242,7 @@ impl Selection {
             .map(|i| cell(*i))
             .collect::<Result<_>>()?;
         if matched {
-            emit(projected);
+            emit(projected)?;
         }
         Ok(())
     }
