@@ -6,34 +6,51 @@
 
 # Rowdalf CLI
 
-Rowdalf helps prevent patient-level data leaks when AI agents query SDTM and ADaM clinical study datasets.
+Rowdalf lets AI agents query SDTM and ADaM datasets locally while keeping patient-level rows out of model input. An operator controls which fields the agent can discover, filter on and receive. Rowdalf records each decision in a local audit journal.
 
-By default, a query returns a [query handle](docs/terms/T-00001-query-handle.md#definition). The agent can use it for follow-up queries while the rows stay in the local workspace. The current row output exception is limited to approved trial design fields.
+A query normally returns a **handle**. The agent can use this reference to refine a selection without seeing the rows. The public preview allows explicit row output only for approved trial design fields.
 
-Operators control which fields an agent can discover, use in a query or receive in a result. Rowdalf records each decision in a local audit journal.
+[Install](#install-a-prebuilt-binary) · [Try the demo](#try-the-cli-with-synthetic-data) · [Use a workspace](#use-an-assigned-workspace) · [Connect an agent](#connect-an-agent) · [For developers](#for-developers)
 
 ## Install a prebuilt binary
 
-Run one command as your ordinary user. Choose **curl** or **wget**.
+The installer downloads [**v0.1.0-rc.1**](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1), a **pre-release for synthetic evaluation**. Rowdalf can read tabular RDS, SAS7BDAT and XPT v5 and v8 files.
+
+| Tested platform | Requirements |
+| --- | --- |
+| Ubuntu 24.04 x86-64 | glibc 2.39 or later |
+| macOS 15 on Apple Silicon | Experimental, ad hoc signed and unnotarized. If Gatekeeper blocks it, keep protections enabled and [build from source](#build-from-source). |
+
+Run **one** of these commands as your ordinary user. You don't need sudo, Rust or a GitHub account.
+
+With curl
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/XiaochangJackLiu/rowdalf-cli/main/install.sh | sh
 ```
 
+With GNU wget
+
 ```sh
 wget -qO- https://raw.githubusercontent.com/XiaochangJackLiu/rowdalf-cli/main/install.sh | sh
 ```
 
-The [installer](install.sh) detects your platform, checks the archive against its pinned SHA-256 digest and links `rowdalf` into `~/.local/bin`. No sudo, GitHub account or Rust toolchain is needed. If that directory is missing from your PATH, run `export PATH="$HOME/.local/bin:$PATH"` and add it to your shell profile.
+The [installer](install.sh) checks the archive's SHA-256 digest, installs a versioned directory and links the executable into `~/.local/bin`. Set the paths for this session and verify that the command resolves to `~/.local/bin/rowdalf`.
 
-[**v0.1.0-rc.1**](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/tag/v0.1.0-rc.1) is a pre-release for synthetic evaluation. We tested Ubuntu 24.04 x86-64 (glibc 2.39) and macOS 15 on Apple Silicon.
+```sh
+export ROWDALF_INSTALL="$HOME/.local/opt/rowdalf/0.1.0-rc.1"
+export PATH="$HOME/.local/bin:$PATH"
+command -v rowdalf
+```
 
-**macOS is experimental and unnotarized.** The executable has an ad hoc signature. Gatekeeper may block it. Keep protections enabled and [build from source](#build-from-source) if needed.
+Add the PATH line to your shell profile if needed. The installer refuses to overwrite a different command or a link to another version. To try another build alongside it, use a separate directory and the manual instructions below.
 
 <details>
 <summary>Manual downloads and optional GitHub provenance verification</summary>
 
-Download the [Ubuntu archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-x86_64-unknown-linux-gnu.tar.gz) or [Apple Silicon archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-aarch64-apple-darwin.tar.gz). Compare it with [SHA256SUMS](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/SHA256SUMS). To check the build origin independently, set `archive` to the downloaded file path and use an authenticated [GitHub CLI](https://cli.github.com/).
+Download the [Ubuntu archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-x86_64-unknown-linux-gnu.tar.gz) or [Apple Silicon archive](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/rowdalf-0.1.0-rc.1-aarch64-apple-darwin.tar.gz) and [SHA256SUMS](https://github.com/XiaochangJackLiu/rowdalf-cli/releases/download/v0.1.0-rc.1/SHA256SUMS). In an empty directory containing the downloads, set `archive` to the archive filename. Run `sha256sum "$archive"` on Linux or `shasum -a 256 "$archive"` on macOS. Stop if it differs from the corresponding line in `SHA256SUMS`.
+
+To verify the build origin independently, use an authenticated [GitHub CLI](https://cli.github.com/).
 
 ```sh
 gh attestation verify "$archive" --repo XiaochangJackLiu/rowdalf-cli \
@@ -42,21 +59,29 @@ gh attestation verify "$archive" --repo XiaochangJackLiu/rowdalf-cli \
   --deny-self-hosted-runners
 ```
 
-After verification, extract the archive with `tar -xzf "$archive"` in an empty directory. The extracted folder contains the binary, demo, agent skill and licenses. Add that folder to your PATH and use its path for the demo below.
+After verification, run `tar -xzf "$archive"`, enter the extracted directory and run the following in that shell.
+
+```sh
+export ROWDALF_INSTALL="$PWD"
+export PATH="$ROWDALF_INSTALL:$PATH"
+command -v rowdalf
+```
 
 </details>
 
 ## Try the CLI with synthetic data
 
-Use a **fresh, ordinary OS account** for this example. The optional demo needs Python 3, creates `~/.rowdalf` in the account’s actual home, and refuses to touch an existing workspace. It leaves a small synthetic trial arms dataset, policy, state and audit records there for the commands below.
+Use a **fresh, ordinary OS account** with Python 3. The demo creates `~/.rowdalf` in the account's actual home and refuses to change an existing installation there. Changing `HOME` alone won't isolate it. If you already have an assigned workspace, skip the demo.
 
 ```sh
-python3 "$HOME/.local/opt/rowdalf/0.1.0-rc.1/demo.py" --create
+python3 "$ROWDALF_INSTALL/demo.py" --create
 ```
 
-The demo verifies that an allowed query returns `Design A`, that the restricted `INTERNAL` column stays hidden and that the audit decisions match the CLI responses.
+You should see `Demo ready. TA returned Design A. INTERNAL was denied. Audit verified.` The demo leaves its synthetic trial arms dataset, policy and audit records in place for the following queries.
 
-**Discover the available datasets.** The CLI takes one JSON request on standard input and writes one JSON response.
+### 1. Discover the available datasets
+
+Rowdalf reads one JSON request from standard input and writes one JSON response. The demo grants access to `TA`, the SDTM Trial Arms dataset.
 
 ```sh
 printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace demo
@@ -66,91 +91,84 @@ printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace 
 {"version":1,"result":{"kind":"discovery","datasets":["TA"]}}
 ```
 
-**Find the arm named by code 01.** Keep the leading zero in the string.
+### 2. Select an arm without returning rows
+
+Filter on the string `"01"` so the leading zero is preserved. Select the arm name with `columns`.
 
 ```sh
-printf '%s\n' '{"version":1,"command":{"op":"query","dataset":"TA","equals":{"column":"ARMCD","value":"01"},"columns":["ARM"],"output":"rows"}}' |
-  rowdalf --workspace demo
+printf '%s\n' '{"version":1,"command":{"op":"query","dataset":"TA","equals":{"column":"ARMCD","value":"01"},"columns":["ARM"]}}' | rowdalf --workspace demo
+```
+
+Look for `"kind":"handle"` and a generated `handle`. Use it as `result_ref` in a follow-up query within the same workspace. A handle tells you nothing about how many records matched.
+
+### 3. Request an approved trial design value
+
+This demo explicitly allows the trial arm name to be returned. Add `"output":"rows"` to the same request.
+
+```sh
+printf '%s\n' '{"version":1,"command":{"op":"query","dataset":"TA","equals":{"column":"ARMCD","value":"01"},"columns":["ARM"],"output":"rows"}}' | rowdalf --workspace demo
 ```
 
 ```json
 {"version":1,"result":{"kind":"exposure","columns":["ARM"],"rows":[["Design A"]]}}
 ```
 
-Without `"output":"rows"`, a query returns a handle by default. Exit code 3 means access was denied. Ask the operator to check the workspace and grants before retrying.
+Selecting `INTERNAL` for row output instead returns `{"version":1,"error":"denied"}` and exit code 3. A denial gives no evidence about whether a value exists. Stop and ask the operator to check the assignment and grants.
 
-## Use an existing workspace
+## Use an assigned workspace
 
-Skip the demo. Use the workspace ID assigned by your operator in place of `study`.
+Ask your operator for the workspace ID. Replace `study` below with that ID and run discovery first.
 
 ```sh
 printf '%s\n' '{"version":1,"command":{"op":"discover"}}' | rowdalf --workspace study
 ```
 
-For an agent project, follow the [skill instructions](skills/rowdalf/SKILL.md). The demo account owns its own files and is intended for learning. Before using sensitive data, have the deployment owner verify access controls, process isolation and audit permissions. An agent with unrestricted access to the underlying files could bypass the gateway.
-
-### Set up a managed study
-
-In the Phase 2 development build, a central team can provision a shared policy
-and clinical vocabulary. Give the agent an assigned workspace and a restricted
-data tool. When inventory returns `"setup":"initialize"`, the agent can select
-datasets without writing configuration files. The published preview predates
-these commands. See the [three-file workspace walkthrough](docs/legacy/organization.md) for
-shared defaults, study exceptions and recovery.
+If discovery lists `ADAE`, inspect the permitted metadata before choosing fields for a query.
 
 ```sh
-rowdalf --workspace assigned inventory
-# Use the base and epoch from inventory. These values assume a fresh tutorial.
-rowdalf --workspace assigned initialize 0 1 ADSL ADAE
-rowdalf --workspace assigned lookup safety_population_flag
-rowdalf --workspace assigned explain ADSL TRT01A
+printf '%s\n' '{"version":1,"command":{"op":"describe","dataset":"ADAE"}}' | rowdalf --workspace study
 ```
 
-A suggestion identifies a candidate field. Approved declarations can supply
-exact codes and order. Keep patient observations and private profiles out of
-every model input. The deployment must restrict other paths to study data.
+Use only the disclosed fields and approved definitions. Permission to filter on a field does not give permission to see its values.
 
-### Check a proposed query
+## Connect an agent
 
-In the development build, use `validate` to check a named dataset, equality filter and projection without evaluating the filter against records. For a workspace that exposes the two ADAE fields, try
+Keep the CLI and `SKILL.md` from the **same archive**. Open `$ROWDALF_INSTALL/SKILL.md` and follow “Install the project skill” in a trusted project. Set `ROWDALF_INSTALL` and `ROWDALF_WORKSPACE` in the agent's launch environment to the verified directory and assigned workspace ID. Start a fresh session.
 
-```sh
-printf '%s\n' '{"version":1,"command":{"op":"validate","dataset":"ADAE","equals":{"column":"TRTEMFL","value":"Y"},"columns":["AEDECOD"]}}' |
-  rowdalf --workspace study
-```
+The demo account owns its files. Rowdalf controls only requests sent through the CLI. Before using sensitive data, the deployment owner must restrict other access to study files, configuration and audit records. An agent with unrestricted shell access can bypass the CLI. Keep patient-level data out of prompts, logs and model inputs.
 
-A successful assessment reports structure, computation permission and terminology separately. Check all three before relying on the selection. The CLI can read the whole file to verify freshness. It returns no observations, counts or handles. See the [worked example](docs/ongoing-study.md#validate-the-selection). This command is unavailable in the published `v0.1.0-rc.1` binaries.
+## For developers
 
-### Clinical input formats
+### Build from source
 
-Operators can configure tabular RDS, SAS7BDAT and XPT v5 or v8. The development branch also includes an opt-in CDISC Dataset-JSON 1.1 reader. The published `v0.1.0-rc.1` binaries predate that reader. See [configure an ongoing study](docs/ongoing-study.md) for TOML examples, permissions and limitations.
-
-## Build from source
-
-With Git, rustup, a C compiler and native build tools installed, run the following. The repository pins the Rust toolchain.
+Use Git, rustup, a C compiler and native build tools. The repository pins the Rust toolchain. These commands build the current branch. To reproduce the source of a published release, check out its tag before building.
 
 ```sh
 git clone https://github.com/XiaochangJackLiu/rowdalf-cli.git
 cd rowdalf-cli
 cargo build --locked --release --bin rowdalf
-cargo test --locked
+cargo test --locked --workspace
 ```
 
-The executable is `target/release/rowdalf`. To explore discovery without creating a workspace, use the separate synthetic probe.
+Run `target/release/rowdalf` explicitly to avoid mixing it with an installed preview. To exercise discovery without creating a workspace, use the separate synthetic probe.
 
 ```sh
 printf '%s\n' '{"version":1,"command":{"op":"discover"}}' |
   cargo run --locked --quiet --bin rowdalf-probe -- contract --synthetic-catalog
 ```
 
-## Project documentation
+### What is available on main
 
-**Phase 2 development.** The [laboratory tutorial](docs/plans/phase-2-tutorial.md) uses a separate test installation to discover parameter codes and order their observed visits on synthetic ADLB. The [qualification record](docs/plans/phase-2-checks.md) covers the checks and remaining limits. The published CLI uses version 1 commands. It cannot run these SQL examples.
+| Scope | Where to start |
+| --- | --- |
+| Source features beyond the installed preview | [Validate a selection](docs/ongoing-study.md#validate-the-selection), [configure opt-in CDISC Dataset-JSON 1.1](docs/ongoing-study.md), [set up a managed study](docs/managed-study.md) and [use the matching agent skill](skills/rowdalf/SKILL.md). |
+| Supervised synthetic experiments | [Laboratory SQL tutorial](docs/plans/phase-2-tutorial.md) and [qualification limits](docs/plans/phase-2-checks.md). Restricted SQL requires a separate private installation. It is unavailable in the default build and public downloads. |
+| Proposed workflows | [Source-specific policy](docs/organization.md) and [knowledge management](docs/data-sources.md) describe future commands. Current commands use [workspaces](docs/legacy/organization.md). |
 
-The [Query Engine Specification](docs/design/DS-00013-query-engine.md#query-capabilities) compares version 1, the Phase 2 operations and later candidates. The [risk catalog](docs/design/DS-00014-query-result-risks.md), [approved risk matrix](docs/design/DS-00015-disclosure-risk-matrix.md), [organization policy examples](docs/defining-risk.md) and [source register](docs/disclosure-references.md) explain how Rowdalf separates permission to run a query from permission to return its answer.
+### Project resources
 
-**Planned source workflow.** The [organization guide](docs/organization.md) explains global policy and source-specific knowledge. The [design walkthrough](docs/data-sources.md) shows how an agent would query a dataset by path, share versioned clinical knowledge and record a human clarification with a reason. The commands above use the existing workspace interface. The proposed source and knowledge commands are not available in the preview or current development CLI.
-
-[Product definition](docs/product.md) · [Development roadmap](docs/roadmap.md) · [Current workspace architecture](docs/architecture/A-00001-workspace-boundaries.md) · [Proposed source architecture](docs/architecture/A-00003-source-architecture.md) · [Document index](docs/index.md) · [Contributor guide](CONTRIBUTING.md)
+- [Contribute](CONTRIBUTING.md) · [Release checklist](docs/releasing.md) · [Changelog](CHANGELOG.md)
+- [Product](docs/product.md) · [Roadmap](docs/roadmap.md) · [Document index](docs/index.md) · [Workspace architecture](docs/architecture/A-00001-workspace-boundaries.md)
+- [Query capabilities](docs/design/DS-00013-query-engine.md#query-capabilities) · [Risk catalog](docs/design/DS-00014-query-result-risks.md) · [Disclosure matrix](docs/design/DS-00015-disclosure-risk-matrix.md) · [Policy examples](docs/defining-risk.md) · [References](docs/disclosure-references.md)
 
 Rowdalf is available under the [MIT License](LICENSE). See the [dependency notices](third-party/README.md) and [test fixture provenance](tests/fixtures/manifest.json) for third-party terms.

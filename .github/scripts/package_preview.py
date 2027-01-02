@@ -14,6 +14,7 @@ import tempfile
 import tomllib
 
 from check_package import check_package, require
+from check_guide import archive_readme, check_demo
 from check_study import check_study
 from check_managed import check_managed
 from check_organization import check_organization
@@ -92,7 +93,8 @@ def assemble(build, target, destination):
         "rowdalf": (build / "rowdalf").read_bytes(),
         "SKILL.md": Path("skills/rowdalf/SKILL.md").read_bytes(),
         "demo.py": Path("examples/demo.py").read_bytes(),
-        "README.md": Path("README.md").read_bytes(),
+        "README.md": archive_readme(version, Path("README.md").read_text()).encode(),
+        "CHANGELOG.md": Path("CHANGELOG.md").read_bytes(),
         "LICENSE": Path("LICENSE").read_bytes(),
         "THIRD-PARTY-NOTICES.txt": notices(target),
         "RUST-COPYRIGHT.html": (rust / "COPYRIGHT-library.html").read_bytes(),
@@ -121,6 +123,7 @@ def assemble(build, target, destination):
             check_organization(install)
             check_walkthrough(install / "rowdalf")
             subprocess.run([sys.executable, install / "demo.py", "--create"], check=True, timeout=90)
+            check_demo(install / "rowdalf", (install / "README.md").read_text())
             again = subprocess.run([sys.executable, install / "demo.py", "--create"],
                                    capture_output=True, text=True, timeout=15)
             require(again.returncode != 0 and "Refusing" in again.stderr, "demo overwrote an existing account")

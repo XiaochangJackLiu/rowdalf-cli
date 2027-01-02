@@ -33,6 +33,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -43,6 +44,7 @@ jobs:
           BUILD_HOST: ${{ runner.environment }}
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python -B .github/scripts/check_release.py --candidate
           bash .github/scripts/native.sh "$TARGET" "$RUNNER_TEMP/candidate"
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
