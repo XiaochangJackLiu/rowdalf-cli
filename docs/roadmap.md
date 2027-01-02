@@ -1,6 +1,6 @@
 # Rowdalf development roadmap
 
-**Phase 2 · Read-only clinical queries · 1 January 2027**
+**Phase 2 · Implementation merged, qualification open · 2 January 2027**
 
 Rowdalf is a configuration-first CLI for reading and querying SDTM and ADaM datasets. The [product definition](product.md) explains how a programmer and an agent can investigate study definitions, resolve missing evidence and draft downstream programs. **No patient-level data may enter any model used by the agent.** Rowdalf governs its own responses. The deployment must protect other access paths.
 
@@ -13,8 +13,8 @@ Each phase has [one branch and one pull request](../CONTRIBUTING.md#one-branch-a
 | Phase | Branch | Status or prerequisite |
 | --- | --- | --- |
 | [1 · Study queries and validation](plans/phase-1.md) | `phase/1-study-queries` | Merged in [PR #6](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/6) |
-| [2 · Read-only clinical queries](plans/phase-2.md) | `phase/2-repeatable-adoption` | [Draft PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · [Synthetic evaluation](plans/phase-2-evaluation.md) completed. SQL feasible on both cases. Original usefulness threshold unmet. Deployment open. |
-| [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Owner merges Phase 2 |
+| [2 · Read-only clinical queries](plans/phase-2.md) | `phase/2-repeatable-adoption` | Merged in [PR #7](https://github.com/XiaochangJackLiu/rowdalf-cli/pull/7) · [Synthetic evaluation](plans/phase-2-evaluation.md) completed. SQL feasible on both cases. Original usefulness threshold unmet. Deployment open. |
+| [3 · Stable distribution](plans/phase-3.md) | `phase/3-stable-distribution` | Planned. Agree on the support matrix and the prior version for upgrade tests. |
 
 ## Product boundary
 

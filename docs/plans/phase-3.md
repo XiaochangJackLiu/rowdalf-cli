@@ -2,7 +2,7 @@
 
 **Planned** · `phase/3-stable-distribution` → `main`
 
-Start from updated `main` after the owner merges [Phase 2](phase-2.md). Open one draft PR using the [phase workflow](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase). Agree on the support matrix and the prior version used in upgrade tests.
+Start from updated `main` with the [Phase 2 implementation](phase-2.md) merged. Open one draft PR using the [phase workflow](../../CONTRIBUTING.md#one-branch-and-one-pull-request-per-phase). Agree on the support matrix and the prior version used in upgrade tests. Use the [release checklist](../releasing.md) for each version change.
 
 ## Implementation order
 

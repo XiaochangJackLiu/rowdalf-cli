@@ -66,8 +66,13 @@ The normal suite uses synthetic RDS, SAS7BDAT, XPT and CDISC Dataset-JSON files.
 
 The jobs discard the packages. They do not sign, upload or publish binaries. A successful build alone does not qualify an installer. See the [distribution decision](docs/decisions/D-00001-separate-publication.md) for the remaining release work.
 
-## Pre-release candidates
+## Version changes and publication
 
-Only maintainers can dispatch [candidate staging](.github/workflows/candidate.yml). Select main and enter its full reviewed revision. Each hosted job runs the same installation checks as the PR, generates build provenance and stages its archive for one day. Artifacts on this public repository are accessible to signed-in readers. Never use private data or signing keys in the builds.
+Follow the [release checklist](docs/releasing.md) before changing a version. It distinguishes source preparation, candidate staging, publication and the later installer update. Keep user-facing changes in [Unreleased](CHANGELOG.md#unreleased) as development proceeds.
 
-Verify both archive hashes and the GitHub attestations against the selected revision and workflow. Review native dependencies and platform warnings. Promote those exact files after approval, with a checksum list and the matching release tag. The workflow cannot write release contents.
+Run the same offline checks used by the documentation job with a current `origin/main`.
+
+```sh
+python3.13 -B .github/scripts/test_release.py
+python3.13 -B .github/scripts/check_release.py --base origin/main
+```

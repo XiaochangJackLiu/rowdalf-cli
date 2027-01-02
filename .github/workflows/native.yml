@@ -27,11 +27,31 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
+      - name: Check version changes, user documentation and installer pins
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python -B .github/scripts/test_release.py
+          if [[ -n "$BASE" ]]; then
+            python -B .github/scripts/check_release.py --base "$BASE"
+          else
+            python -B .github/scripts/check_release.py
+          fi
       - name: Check the committed register
         run: |
           python -m pip install --only-binary=:all: --require-hashes -r .github/docbokki-requirements.txt
           docbokki --version
           docbokki check
+      - name: Try the README on the published Ubuntu binary in a fresh account
+        env:
+          BUILD_HOST: ${{ runner.environment }}
+        run: |
+          test "$BUILD_HOST" = github-hosted
+          sh install.sh
+          binary="$HOME/.local/bin/rowdalf"
+          package=$(dirname "$(readlink "$binary")")
+          python "$package/demo.py" --create
+          python -B .github/scripts/check_guide.py "$binary"
       - name: Check ID allocations between the original branch tips
         if: github.event_name == 'pull_request'
         env:

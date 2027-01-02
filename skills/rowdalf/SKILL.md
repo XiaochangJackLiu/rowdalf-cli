@@ -6,6 +6,10 @@ description: Set up assigned clinical studies, look up approved SDTM and ADaM de
 
 # Rowdalf CLI skill
 
+Use this skill with the CLI supplied in the same package or built from the
+same commit. If the operator installed a release, use its bundled `SKILL.md`.
+The copy on `main` can describe commands that an older release lacks.
+
 Use the governed CLI to draft a downstream program from permitted study facts.
 Use `validate` for a proposed selection. Only request a query handle when the
 task calls for execution. Keep intermediate results inside the workspace.
@@ -35,7 +39,7 @@ Confirm that the harness resolves the expected skill and executable. Begin a fre
 
 ## Set up an assigned managed study
 
-Use this section only for the Phase 2 build and a managed assignment. An
+Use this section only for a managed assignment with inventory support. An
 operator provisions the trust policy. Use the restricted data tool supplied by
 the deployment. Never inspect study paths, run admin commands, read private
 reviews or send populated output, screenshots or logs to a model. Where the
@@ -131,8 +135,8 @@ caller. The installed CLI itself runs without it.
 
 ## Draft a selection without running it
 
-This operation requires a matching development build. The published
-`v0.1.0-rc.1` binary predates it. If the CLI rejects the operation, stop and
+This operation requires validation support. The `v0.1.0-rc.1` binary
+predates it. If the CLI rejects the operation, stop and
 check the version with the operator. Never substitute an executed query.
 
 1. Use `discover`, then `describe` the authorized dataset. Do not guess a

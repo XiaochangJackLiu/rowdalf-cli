@@ -13,6 +13,8 @@ Link the roadmap phase, implementation plan and relevant feature records. Identi
 
 Record the tested commit, commands, environments, results and links. Keep patient data, raw traces and held-out answers out of the PR.
 
+For a version or download change, follow the [release checklist](https://github.com/XiaochangJackLiu/rowdalf-cli/blob/main/docs/releasing.md). Record the old and new source and installer versions, README and skill changes, changelog entry, compatibility decision and release check results.
+
 ## Risks and recovery
 
 Describe known limitations, unresolved decisions and rollback steps.
